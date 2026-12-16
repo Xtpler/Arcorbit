@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://quantumgate.dev/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/services?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/services?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/services?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/services" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/services?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/services?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/services?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/services" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/portfolio?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/portfolio?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/portfolio?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/portfolio" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/portfolio?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/portfolio?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/portfolio?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/portfolio" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/process?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/process?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/process?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/process" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/process?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/process?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/process?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/process" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/start?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/start?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/start?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/start" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/start?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/start?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/start?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/start" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/about?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/about?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/about?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/about" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/about?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/about?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/about?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/about" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/blog?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/blog?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/blog?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/blog" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/blog?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/blog?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/blog?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/blog" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/privacy?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/privacy?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/privacy" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/privacy?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/privacy?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/privacy" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/terms?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/terms?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/terms?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/terms" />
+  </url>
+  <url>
+    <loc>https://quantumgate.dev/terms?lang=ar</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/terms?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/terms?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/terms" />
+  </url>
+</urlset>

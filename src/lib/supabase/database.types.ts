@@ -1,0 +1,222 @@
+type TableDefinition<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
+  Row: Row
+  Insert: Insert
+  Update: Update
+  Relationships: []
+}
+
+type Timestamps = {
+  created_at: string
+  updated_at: string
+}
+
+export type ProjectRequestStatus = 'new' | 'contacted' | 'in_progress' | 'closed'
+export type ProjectStatus = 'planning' | 'in_progress' | 'review' | 'completed' | 'on_hold'
+export type IdeaSubmissionStatus = 'new' | 'reviewed' | 'archived'
+
+type ContentFields = Timestamps & {
+  id: string
+  title_ar: string
+  title_en: string
+  description_ar: string
+  description_en: string
+  slug: string
+  is_published: boolean
+  sort_order: number
+}
+
+type ProfileRow = Timestamps & {
+  id: string
+  full_name: string | null
+  email: string | null
+  avatar_url: string | null
+}
+
+type UserRoleRow = Timestamps & {
+  id: string
+  user_id: string
+  role: 'admin' | 'client'
+}
+
+type ServiceRow = ContentFields & {
+  features_ar: string[]
+  features_en: string[]
+  technologies_ar: string[]
+  technologies_en: string[]
+  timeline_ar: string
+  timeline_en: string
+}
+
+type PortfolioRow = ContentFields & {
+  image_url: string | null
+  project_url: string | null
+  category_ar: string | null
+  category_en: string | null
+}
+
+type PackageRow = ContentFields & {
+  features_ar: string[]
+  features_en: string[]
+  price_label_ar: string
+  price_label_en: string
+  duration_ar: string
+  duration_en: string
+}
+
+export type ProjectRequestRow = Timestamps & {
+  id: string
+  user_id: string | null
+  name: string
+  email: string | null
+  phone: string | null
+  whatsapp: string | null
+  telegram: string | null
+  service: string | null
+  features: string[]
+  budget: string | null
+  scope: Json
+  tech_choice: Json
+  timeline: Json
+  details: Json
+  quote: string | null
+  idea: string
+  package: string | null
+  attachment_path: string | null
+  message: string | null
+  status: ProjectRequestStatus
+}
+
+type ProjectRequestNoteRow = Timestamps & {
+  id: string
+  request_id: string
+  admin_id: string
+  notes: string
+}
+
+type IdeaSubmissionRow = Timestamps & {
+  id: string
+  user_id: string | null
+  idea: string
+  template: string | null
+  status: IdeaSubmissionStatus
+}
+
+type ProjectRow = Timestamps & {
+  id: string
+  client_id: string
+  title: string
+  description: string
+  status: ProjectStatus
+}
+
+type ProjectMilestoneRow = Timestamps & {
+  id: string
+  project_id: string
+  title: string
+  description: string
+  due_at: string | null
+  completed_at: string | null
+  sort_order: number
+}
+
+type ProjectFileRow = Timestamps & {
+  id: string
+  project_id: string
+  user_id: string
+  storage_path: string
+  file_name: string
+}
+
+type MessageRow = Timestamps & {
+  id: string
+  project_id: string
+  sender_id: string
+  body: string
+}
+
+type TestimonialRow = ContentFields & {
+  client_name_ar: string
+  client_name_en: string
+  role_ar: string
+  role_en: string
+}
+
+type BlogPostRow = ContentFields & {
+  excerpt_ar: string
+  excerpt_en: string
+  content_ar: string
+  content_en: string
+  image_url: string | null
+  published_at: string | null
+  reading_time: number
+  category: string
+  cover_seed: string
+  author: string
+}
+
+type SiteSettingRow = Timestamps & {
+  key: string
+  value: Json
+}
+
+type NotificationRow = Timestamps & {
+  id: string
+  user_id: string
+  title: string
+  body: string
+  read_at: string | null
+}
+
+type RequestRateLimitRow = Timestamps & {
+  ip_hash: string
+  window_started_at: string
+  request_count: number
+  last_request_at: string
+}
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: TableDefinition<ProfileRow>
+      user_roles: TableDefinition<UserRoleRow>
+      services: TableDefinition<ServiceRow>
+      portfolio_items: TableDefinition<PortfolioRow>
+      packages: TableDefinition<PackageRow>
+      project_requests: TableDefinition<ProjectRequestRow>
+      project_request_notes: TableDefinition<ProjectRequestNoteRow>
+      idea_submissions: TableDefinition<IdeaSubmissionRow>
+      projects: TableDefinition<ProjectRow>
+      project_milestones: TableDefinition<ProjectMilestoneRow>
+      project_files: TableDefinition<ProjectFileRow>
+      messages: TableDefinition<MessageRow>
+      testimonials: TableDefinition<TestimonialRow>
+      blog_posts: TableDefinition<BlogPostRow>
+      site_settings: TableDefinition<SiteSettingRow>
+      notifications: TableDefinition<NotificationRow>
+      project_request_rate_limits: TableDefinition<RequestRateLimitRow>
+    }
+    Views: Record<string, never>
+    Functions: {
+      has_role: {
+        Args: { _user_id: string; _role: 'admin' | 'client' }
+        Returns: boolean
+      }
+      consume_project_request_rate_limit: {
+        Args: { _ip_hash: string }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: 'admin' | 'client'
+    }
+    CompositeTypes: Record<string, never>
+  }
+}

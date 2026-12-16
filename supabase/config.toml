@@ -1,0 +1,2 @@
+[functions.submit-project-request]
+verify_jwt = false

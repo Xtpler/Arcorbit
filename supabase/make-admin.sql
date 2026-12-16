@@ -1,0 +1,7 @@
+-- Example: grant admin access to an existing account by email.
+-- Replace the email below, then run this in the Supabase SQL Editor.
+-- INSERT INTO public.user_roles (user_id, role)
+-- SELECT id, 'admin'::public.app_role
+-- FROM auth.users
+-- WHERE email = 'admin@example.com'
+-- ON CONFLICT (user_id, role) DO NOTHING;

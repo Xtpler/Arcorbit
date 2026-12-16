@@ -1,0 +1,820 @@
+create extension if not exists pgcrypto;
+
+do $$
+begin
+  create type public.app_role as enum ('admin', 'client');
+exception
+  when duplicate_object then null;
+end
+$$;
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  full_name varchar(120),
+  email varchar(254),
+  avatar_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.user_roles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  role public.app_role not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, role)
+);
+
+create table if not exists public.services (
+  id uuid primary key default gen_random_uuid(),
+  title_ar text not null,
+  title_en text not null,
+  description_ar text not null,
+  description_en text not null,
+  slug text not null unique,
+  is_published boolean not null default false,
+  sort_order integer not null default 0,
+  features_ar text[] not null default '{}',
+  features_en text[] not null default '{}',
+  technologies_ar text[] not null default '{}',
+  technologies_en text[] not null default '{}',
+  timeline_ar text not null default '',
+  timeline_en text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.portfolio_items (
+  id uuid primary key default gen_random_uuid(),
+  title_ar text not null,
+  title_en text not null,
+  description_ar text not null,
+  description_en text not null,
+  slug text not null unique,
+  is_published boolean not null default false,
+  sort_order integer not null default 0,
+  image_url text,
+  project_url text,
+  category_ar text,
+  category_en text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.packages (
+  id uuid primary key default gen_random_uuid(),
+  title_ar text not null,
+  title_en text not null,
+  description_ar text not null,
+  description_en text not null,
+  slug text not null unique,
+  is_published boolean not null default false,
+  sort_order integer not null default 0,
+  features_ar text[] not null default '{}',
+  features_en text[] not null default '{}',
+  price_label_ar text not null default '',
+  price_label_en text not null default '',
+  duration_ar text not null default '',
+  duration_en text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.project_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users (id) on delete set null,
+  name varchar(120) not null,
+  email varchar(254),
+  phone varchar(40),
+  whatsapp varchar(40),
+  telegram varchar(40),
+  service varchar(80),
+  features text[] not null default '{}',
+  budget varchar(24),
+  scope jsonb not null default '{}'::jsonb,
+  tech_choice jsonb not null default '{}'::jsonb,
+  timeline jsonb not null default '{}'::jsonb,
+  details jsonb not null default '{}'::jsonb,
+  quote varchar(1000),
+  idea text not null,
+  package varchar(80),
+  attachment_path text,
+  message varchar(2000),
+  status varchar(24) not null default 'new',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint project_requests_name_length check (char_length(name) between 1 and 120),
+  constraint project_requests_email_length check (email is null or char_length(email) between 3 and 254),
+  constraint project_requests_phone_length check (phone is null or char_length(phone) <= 40),
+  constraint project_requests_whatsapp_length check (whatsapp is null or char_length(whatsapp) <= 40),
+  constraint project_requests_telegram_length check (telegram is null or char_length(telegram) <= 40),
+  constraint project_requests_service_length check (service is null or char_length(service) <= 80),
+  constraint project_requests_features_limit check (cardinality(features) <= 12),
+  constraint project_requests_scope_object check (jsonb_typeof(scope) = 'object'),
+  constraint project_requests_tech_choice_object check (jsonb_typeof(tech_choice) = 'object'),
+  constraint project_requests_timeline_object check (jsonb_typeof(timeline) = 'object'),
+  constraint project_requests_details_object check (jsonb_typeof(details) = 'object'),
+  constraint project_requests_details_description_length check (
+    not (details ? 'description')
+    or (
+      jsonb_typeof(details->'description') = 'string'
+      and char_length(details->>'description') between 10 and 5000
+    )
+  ),
+  constraint project_requests_details_references_limit check (
+    not (details ? 'references')
+    or case
+      when jsonb_typeof(details->'references') = 'array'
+        then jsonb_array_length(details->'references') <= 5
+      else false
+    end
+  ),
+  constraint project_requests_quote_length check (quote is null or char_length(quote) <= 1000),
+  constraint project_requests_idea_length check (char_length(idea) between 1 and 2000),
+  constraint project_requests_package_length check (package is null or char_length(package) <= 80),
+  constraint project_requests_message_length check (message is null or char_length(message) between 1 and 2000),
+  constraint project_requests_contact_method check (
+    coalesce(nullif(btrim(email), ''), null) is not null
+    or coalesce(nullif(btrim(phone), ''), null) is not null
+    or coalesce(nullif(btrim(whatsapp), ''), null) is not null
+    or coalesce(nullif(btrim(telegram), ''), null) is not null
+  )
+);
+
+create table if not exists public.project_request_notes (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null unique references public.project_requests (id) on delete cascade,
+  admin_id uuid not null references auth.users (id) on delete cascade,
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint project_request_notes_length check (char_length(notes) <= 3000)
+);
+
+create table if not exists public.idea_submissions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users (id) on delete set null,
+  idea varchar(140) not null check (char_length(idea) between 1 and 140),
+  template varchar(40),
+  status varchar(24) not null default 'new',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.project_request_rate_limits (
+  ip_hash varchar(64) primary key,
+  window_started_at timestamptz not null default now(),
+  request_count integer not null default 0,
+  last_request_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint project_request_rate_limits_count_nonnegative check (request_count >= 0)
+);
+
+alter table public.project_requests add column if not exists whatsapp varchar(40);
+alter table public.project_requests add column if not exists telegram varchar(40);
+alter table public.project_requests add column if not exists budget varchar(24);
+alter table public.project_requests add column if not exists attachment_path text;
+alter table public.project_requests drop constraint if exists project_requests_timeline_valid;
+do $$
+declare
+  timeline_data_type text;
+begin
+  select data_type into timeline_data_type
+  from information_schema.columns
+  where table_schema = 'public'
+    and table_name = 'project_requests'
+    and column_name = 'timeline';
+
+  if timeline_data_type is not null and timeline_data_type <> 'jsonb' then
+    execute 'alter table public.project_requests alter column timeline type jsonb using jsonb_build_object(''legacy'', timeline::text)';
+  end if;
+end
+$$;
+alter table public.project_requests add column if not exists scope jsonb not null default '{}'::jsonb;
+alter table public.project_requests add column if not exists tech_choice jsonb not null default '{}'::jsonb;
+alter table public.project_requests add column if not exists timeline jsonb not null default '{}'::jsonb;
+alter table public.project_requests add column if not exists details jsonb not null default '{}'::jsonb;
+alter table public.project_requests add column if not exists quote varchar(1000);
+alter table public.project_requests
+  alter column scope set default '{}'::jsonb,
+  alter column scope set not null,
+  alter column tech_choice set default '{}'::jsonb,
+  alter column tech_choice set not null,
+  alter column timeline set default '{}'::jsonb,
+  alter column timeline set not null,
+  alter column details set default '{}'::jsonb,
+  alter column details set not null;
+alter table public.profiles add column if not exists email varchar(254);
+update public.profiles p
+set email = u.email
+from auth.users u
+where p.id = u.id and p.email is distinct from u.email;
+alter table public.project_requests alter column email drop not null;
+alter table public.project_requests alter column idea type text using idea::text;
+update public.project_requests
+set idea = coalesce(nullif(btrim(idea), ''), nullif(btrim(message), ''), 'Project request')
+where idea is null or btrim(idea) = '';
+alter table public.project_requests alter column idea set not null;
+
+alter table public.project_requests drop constraint if exists project_requests_name_check;
+alter table public.project_requests drop constraint if exists project_requests_email_check;
+alter table public.project_requests drop constraint if exists project_requests_phone_check;
+alter table public.project_requests drop constraint if exists project_requests_service_check;
+alter table public.project_requests drop constraint if exists project_requests_idea_check;
+alter table public.project_requests drop constraint if exists project_requests_package_check;
+alter table public.project_requests drop constraint if exists project_requests_message_check;
+alter table public.project_requests drop constraint if exists project_requests_name_length;
+alter table public.project_requests drop constraint if exists project_requests_email_length;
+alter table public.project_requests drop constraint if exists project_requests_phone_length;
+alter table public.project_requests drop constraint if exists project_requests_whatsapp_length;
+alter table public.project_requests drop constraint if exists project_requests_telegram_length;
+alter table public.project_requests drop constraint if exists project_requests_service_length;
+alter table public.project_requests drop constraint if exists project_requests_features_limit;
+alter table public.project_requests drop constraint if exists project_requests_budget_valid;
+alter table public.project_requests drop constraint if exists project_requests_timeline_valid;
+alter table public.project_requests drop constraint if exists project_requests_scope_object;
+alter table public.project_requests drop constraint if exists project_requests_tech_choice_object;
+alter table public.project_requests drop constraint if exists project_requests_timeline_object;
+alter table public.project_requests drop constraint if exists project_requests_details_object;
+alter table public.project_requests drop constraint if exists project_requests_details_description_length;
+alter table public.project_requests drop constraint if exists project_requests_details_references_limit;
+alter table public.project_requests drop constraint if exists project_requests_quote_length;
+alter table public.project_requests drop constraint if exists project_requests_idea_length;
+alter table public.project_requests drop constraint if exists project_requests_package_length;
+alter table public.project_requests drop constraint if exists project_requests_message_length;
+alter table public.project_requests drop constraint if exists project_requests_contact_method;
+alter table public.project_requests
+  add constraint project_requests_name_length check (char_length(name) between 1 and 120),
+  add constraint project_requests_email_length check (email is null or char_length(email) between 3 and 254),
+  add constraint project_requests_phone_length check (phone is null or char_length(phone) <= 40),
+  add constraint project_requests_whatsapp_length check (whatsapp is null or char_length(whatsapp) <= 40),
+  add constraint project_requests_telegram_length check (telegram is null or char_length(telegram) <= 40),
+  add constraint project_requests_service_length check (service is null or char_length(service) <= 80),
+  add constraint project_requests_features_limit check (cardinality(features) <= 12),
+  add constraint project_requests_scope_object check (jsonb_typeof(scope) = 'object'),
+  add constraint project_requests_tech_choice_object check (jsonb_typeof(tech_choice) = 'object'),
+  add constraint project_requests_timeline_object check (jsonb_typeof(timeline) = 'object'),
+  add constraint project_requests_details_object check (jsonb_typeof(details) = 'object'),
+  add constraint project_requests_details_description_length check (
+    not (details ? 'description')
+    or (
+      jsonb_typeof(details->'description') = 'string'
+      and char_length(details->>'description') between 10 and 5000
+    )
+  ),
+  add constraint project_requests_details_references_limit check (
+    not (details ? 'references')
+    or case
+      when jsonb_typeof(details->'references') = 'array'
+        then jsonb_array_length(details->'references') <= 5
+      else false
+    end
+  ),
+  add constraint project_requests_quote_length check (quote is null or char_length(quote) <= 1000),
+  add constraint project_requests_idea_length check (char_length(idea) between 1 and 2000),
+  add constraint project_requests_package_length check (package is null or char_length(package) <= 80),
+  add constraint project_requests_message_length check (message is null or char_length(message) between 1 and 2000),
+  add constraint project_requests_contact_method check (
+    coalesce(nullif(btrim(email), ''), null) is not null
+    or coalesce(nullif(btrim(phone), ''), null) is not null
+    or coalesce(nullif(btrim(whatsapp), ''), null) is not null
+    or coalesce(nullif(btrim(telegram), ''), null) is not null
+  );
+
+create index if not exists project_request_rate_limits_window_idx
+  on public.project_request_rate_limits (window_started_at);
+
+create table if not exists public.projects (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references auth.users (id) on delete cascade,
+  title text not null,
+  description text not null default '',
+  status varchar(32) not null default 'planning',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.project_milestones (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects (id) on delete cascade,
+  title text not null,
+  description text not null default '',
+  due_at timestamptz,
+  completed_at timestamptz,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.project_files (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  storage_path text not null,
+  file_name text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects (id) on delete cascade,
+  sender_id uuid not null references auth.users (id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 5000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.testimonials (
+  id uuid primary key default gen_random_uuid(),
+  title_ar text not null,
+  title_en text not null,
+  description_ar text not null,
+  description_en text not null,
+  slug text not null unique,
+  is_published boolean not null default false,
+  sort_order integer not null default 0,
+  client_name_ar text not null,
+  client_name_en text not null,
+  role_ar text not null default '',
+  role_en text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.blog_posts (
+  id uuid primary key default gen_random_uuid(),
+  title_ar text not null,
+  title_en text not null,
+  description_ar text not null,
+  description_en text not null,
+  slug text not null unique,
+  is_published boolean not null default false,
+  sort_order integer not null default 0,
+  excerpt_ar text not null default '',
+  excerpt_en text not null default '',
+  content_ar text not null default '',
+  content_en text not null default '',
+  image_url text,
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.site_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  title text not null,
+  body text not null default '',
+  read_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.has_role(_user_id uuid, _role public.app_role)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+    from public.user_roles
+    where user_id = _user_id and role = _role
+  );
+$$;
+
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create or replace function public.consume_project_request_rate_limit(_ip_hash text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  current_count integer;
+begin
+  if _ip_hash !~ '^[a-f0-9]{64}$' then
+    raise exception 'Invalid rate-limit key';
+  end if;
+
+  delete from public.project_request_rate_limits
+  where window_started_at < now() - interval '2 days';
+
+  insert into public.project_request_rate_limits as limits (
+    ip_hash, window_started_at, request_count, last_request_at
+  )
+  values (_ip_hash, now(), 1, now())
+  on conflict (ip_hash) do update set
+    window_started_at = case
+      when limits.window_started_at <= now() - interval '1 hour' then now()
+      else limits.window_started_at
+    end,
+    request_count = case
+      when limits.window_started_at <= now() - interval '1 hour' then 1
+      else limits.request_count + 1
+    end,
+    last_request_at = now(),
+    updated_at = now()
+  returning request_count into current_count;
+
+  return current_count <= 5;
+end;
+$$;
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into public.profiles (id, full_name, email)
+  values (
+    new.id,
+    left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120),
+    new.email
+  )
+  on conflict (id) do update
+  set full_name = excluded.full_name, email = excluded.email;
+  insert into public.user_roles (user_id, role)
+  values (new.id, 'client')
+  on conflict (user_id, role) do nothing;
+  return new;
+end;
+$$;
+
+create or replace function public.sync_user_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  update public.profiles
+  set email = new.email,
+      full_name = coalesce(
+        nullif(left(new.raw_user_meta_data ->> 'full_name', 120), ''),
+        full_name
+      )
+  where id = new.id;
+  return new;
+end;
+$$;
+
+create or replace function public.set_submission_owner()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if auth.uid() is not null then
+    new.user_id = auth.uid();
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+drop trigger if exists on_auth_user_profile_updated on auth.users;
+create trigger on_auth_user_profile_updated
+  after update of email, raw_user_meta_data on auth.users
+  for each row execute function public.sync_user_profile();
+
+drop trigger if exists set_project_request_owner on public.project_requests;
+create trigger set_project_request_owner
+  before insert on public.project_requests
+  for each row execute function public.set_submission_owner();
+drop trigger if exists set_idea_submission_owner on public.idea_submissions;
+create trigger set_idea_submission_owner
+  before insert on public.idea_submissions
+  for each row execute function public.set_submission_owner();
+
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array[
+    'profiles', 'user_roles', 'services', 'portfolio_items', 'packages',
+    'project_requests', 'idea_submissions', 'projects', 'project_milestones',
+    'project_files', 'messages', 'testimonials', 'blog_posts', 'site_settings',
+    'notifications', 'project_request_rate_limits', 'project_request_notes'
+  ]
+  loop
+    execute format('drop trigger if exists set_updated_at on public.%I', table_name);
+    execute format(
+      'create trigger set_updated_at before update on public.%I for each row execute function public.set_updated_at()',
+      table_name
+    );
+    execute format('alter table public.%I enable row level security', table_name);
+  end loop;
+end
+$$;
+
+drop policy if exists "Published services are public" on public.services;
+create policy "Published services are public" on public.services
+  for select to anon, authenticated using (is_published);
+drop policy if exists "Admins manage services" on public.services;
+create policy "Admins manage services" on public.services
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Published portfolio is public" on public.portfolio_items;
+create policy "Published portfolio is public" on public.portfolio_items
+  for select to anon, authenticated using (is_published);
+drop policy if exists "Admins manage portfolio" on public.portfolio_items;
+create policy "Admins manage portfolio" on public.portfolio_items
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Published packages are public" on public.packages;
+create policy "Published packages are public" on public.packages
+  for select to anon, authenticated using (is_published);
+drop policy if exists "Admins manage packages" on public.packages;
+create policy "Admins manage packages" on public.packages
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Published testimonials are public" on public.testimonials;
+create policy "Published testimonials are public" on public.testimonials
+  for select to anon, authenticated using (is_published);
+drop policy if exists "Admins manage testimonials" on public.testimonials;
+create policy "Admins manage testimonials" on public.testimonials
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Published blog posts are public" on public.blog_posts;
+create policy "Published blog posts are public" on public.blog_posts
+  for select to anon, authenticated using (is_published);
+drop policy if exists "Admins manage blog posts" on public.blog_posts;
+create policy "Admins manage blog posts" on public.blog_posts
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Site settings are public" on public.site_settings;
+create policy "Site settings are public" on public.site_settings
+  for select to anon, authenticated using (true);
+drop policy if exists "Admins manage site settings" on public.site_settings;
+create policy "Admins manage site settings" on public.site_settings
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Users read own profile" on public.profiles;
+create policy "Users read own profile" on public.profiles
+  for select to authenticated using (id = auth.uid());
+drop policy if exists "Users update own profile" on public.profiles;
+create policy "Users update own profile" on public.profiles
+  for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+drop policy if exists "Admins manage profiles" on public.profiles;
+create policy "Admins manage profiles" on public.profiles
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Users read own roles" on public.user_roles;
+create policy "Users read own roles" on public.user_roles
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Admins manage user roles" on public.user_roles;
+create policy "Admins manage user roles" on public.user_roles
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Anonymous project request insert" on public.project_requests;
+create policy "Anonymous project request insert" on public.project_requests
+  for insert to anon with check (user_id is null);
+drop policy if exists "Authenticated project request insert" on public.project_requests;
+drop policy if exists "Users read own project requests" on public.project_requests;
+create policy "Users read own project requests" on public.project_requests
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Admins manage project requests" on public.project_requests;
+create policy "Admins manage project requests" on public.project_requests
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Anonymous idea submission insert" on public.idea_submissions;
+create policy "Anonymous idea submission insert" on public.idea_submissions
+  for insert to anon with check (user_id is null);
+drop policy if exists "Authenticated idea submission insert" on public.idea_submissions;
+create policy "Authenticated idea submission insert" on public.idea_submissions
+  for insert to authenticated with check (user_id is null or user_id = auth.uid());
+drop policy if exists "Users read own idea submissions" on public.idea_submissions;
+create policy "Users read own idea submissions" on public.idea_submissions
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Admins manage idea submissions" on public.idea_submissions;
+create policy "Admins manage idea submissions" on public.idea_submissions
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Admins manage project request notes" on public.project_request_notes;
+create policy "Admins manage project request notes" on public.project_request_notes
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Clients manage own projects" on public.projects;
+drop policy if exists "Clients read own projects" on public.projects;
+create policy "Clients read own projects" on public.projects
+  for select to authenticated using (client_id = auth.uid());
+drop policy if exists "Admins manage projects" on public.projects;
+create policy "Admins manage projects" on public.projects
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Clients manage own project milestones" on public.project_milestones;
+drop policy if exists "Clients read own project milestones" on public.project_milestones;
+create policy "Clients read own project milestones" on public.project_milestones
+  for select to authenticated
+  using (exists (select 1 from public.projects p where p.id = project_id and p.client_id = auth.uid()));
+drop policy if exists "Admins manage project milestones" on public.project_milestones;
+create policy "Admins manage project milestones" on public.project_milestones
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Clients manage own project files" on public.project_files;
+drop policy if exists "Clients read own project files" on public.project_files;
+create policy "Clients read own project files" on public.project_files
+  for select to authenticated
+  using (user_id = auth.uid() and exists (select 1 from public.projects p where p.id = project_id and p.client_id = auth.uid()));
+drop policy if exists "Clients add own project files" on public.project_files;
+create policy "Clients add own project files" on public.project_files
+  for insert to authenticated
+  with check (user_id = auth.uid() and exists (select 1 from public.projects p where p.id = project_id and p.client_id = auth.uid()));
+drop policy if exists "Admins manage project files" on public.project_files;
+create policy "Admins manage project files" on public.project_files
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "Clients read own project messages" on public.messages;
+create policy "Clients read own project messages" on public.messages
+  for select to authenticated
+  using (exists (select 1 from public.projects p where p.id = project_id and p.client_id = auth.uid()));
+drop policy if exists "Clients send own project messages" on public.messages;
+create policy "Clients send own project messages" on public.messages
+  for insert to authenticated
+  with check (sender_id = auth.uid() and exists (select 1 from public.projects p where p.id = project_id and p.client_id = auth.uid()));
+drop policy if exists "Clients update own project messages" on public.messages;
+drop policy if exists "Clients delete own project messages" on public.messages;
+drop policy if exists "Admins manage messages" on public.messages;
+create policy "Admins manage messages" on public.messages
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+alter table public.project_request_rate_limits enable row level security;
+revoke all on public.project_request_rate_limits from public, anon, authenticated, service_role;
+revoke all on function public.consume_project_request_rate_limit(text) from public, anon, authenticated;
+grant execute on function public.consume_project_request_rate_limit(text) to service_role;
+
+drop policy if exists "Users read own notifications" on public.notifications;
+create policy "Users read own notifications" on public.notifications
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "Users update own notifications" on public.notifications;
+create policy "Users update own notifications" on public.notifications
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "Admins manage notifications" on public.notifications;
+create policy "Admins manage notifications" on public.notifications
+  for all to authenticated using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+grant usage on schema public to anon, authenticated;
+grant select on public.services, public.portfolio_items, public.packages, public.testimonials, public.blog_posts, public.site_settings to anon, authenticated;
+revoke insert on public.project_requests from anon;
+grant insert on public.idea_submissions to anon, authenticated;
+grant select, insert, update, delete on
+  public.profiles, public.user_roles, public.services, public.portfolio_items,
+  public.packages, public.project_requests, public.idea_submissions, public.projects,
+  public.project_milestones, public.project_files, public.messages, public.testimonials,
+  public.blog_posts, public.site_settings, public.notifications, public.project_request_notes
+to authenticated;
+
+insert into public.services (
+  title_ar, title_en, description_ar, description_en, slug, is_published, sort_order,
+  features_ar, features_en, technologies_ar, technologies_en, timeline_ar, timeline_en
+) values
+('مواقع إلكترونية', 'Websites', 'مواقع سريعة وواضحة تعرض قصتك وتحوّل الزوار إلى عملاء.', 'Fast, clear websites that tell your story and turn visitors into clients.', 'websites', true, 1, array['تصميم متجاوب مخصص','محتوى وصفحات قابلة للتعديل','أساسيات الظهور والأداء'], array['Custom responsive design','Editable content and pages','Search visibility and performance basics'], array['React','Next.js','Tailwind CSS'], array['React','Next.js','Tailwind CSS'], '٢–٣ أسابيع', '2–3 weeks'),
+('تطبيقات ويب', 'Web Apps', 'منصات عملية تجمع البيانات والمهام والصلاحيات في تجربة واحدة.', 'Practical platforms that bring data, tasks and permissions into one experience.', 'web-apps', true, 2, array['تسجيل دخول وصلاحيات','لوحات بيانات مخصصة','بحث وفلاتر وتكاملات'], array['Authentication and roles','Custom dashboards','Search, filters and integrations'], array['React','TypeScript','Supabase'], array['React','TypeScript','Supabase'], '٤–٦ أسابيع', '4–6 weeks'),
+('تطبيقات جوال', 'Mobile Apps', 'تجارب جوال سهلة الاستخدام مبنية لتعمل على المنصات الرئيسية.', 'Easy-to-use mobile experiences built for the major platforms.', 'mobile-apps', true, 3, array['تجربة متوافقة مع الجوال','إشعارات ومزامنة','دعم النشر'], array['Cross-platform experience','Notifications and sync','Release support'], array['React Native','Expo','TypeScript'], array['React Native','Expo','TypeScript'], '٤–٧ أسابيع', '4–7 weeks'),
+('تصميم واجهات وتجربة المستخدم', 'UI/UX Design', 'واجهات مدروسة حول احتياجات المستخدم ونظام تصميم واضح.', 'Thoughtful interfaces shaped around user needs and a clear design system.', 'ui-ux', true, 4, array['رحلات المستخدم','نماذج أولية تفاعلية','نظام تصميم وتسليم للمطورين'], array['User journeys','Interactive prototypes','Design system and developer handoff'], array['Figma','Prototyping','Design systems'], array['Figma','Prototyping','Design systems'], '٢–٤ أسابيع', '2–4 weeks'),
+('متاجر إلكترونية', 'E-commerce', 'متاجر تعرض المنتجات بوضوح وتسهّل تجربة الطلب والدفع.', 'Stores that present products clearly and simplify ordering and checkout.', 'ecommerce', true, 5, array['كتالوج منتجات وفلاتر','سلة ودفع آمن','إدارة الطلبات والمخزون'], array['Product catalogue and filters','Cart and secure checkout','Order and inventory management'], array['Next.js','Shopify','Payments'], array['Next.js','Shopify','Payments'], '٣–٥ أسابيع', '3–5 weeks'),
+('صيانة ودعم', 'Maintenance & Support', 'متابعة مستمرة للمنتج مع تحديثات ومراقبة وتحسينات عملية.', 'Ongoing product care with updates, monitoring and practical improvements.', 'maintenance', true, 6, array['مراقبة الأداء والأخطاء','تحديثات ونسخ احتياطي','تحسينات دورية'], array['Performance and error monitoring','Updates and backups','Regular improvements'], array['Monitoring','CI/CD','Analytics'], array['Monitoring','CI/CD','Analytics'], 'شهريًا', 'Monthly')
+on conflict (slug) do update set
+  title_ar = excluded.title_ar, title_en = excluded.title_en,
+  description_ar = excluded.description_ar, description_en = excluded.description_en,
+  is_published = excluded.is_published, sort_order = excluded.sort_order,
+  features_ar = excluded.features_ar, features_en = excluded.features_en,
+  technologies_ar = excluded.technologies_ar, technologies_en = excluded.technologies_en,
+  timeline_ar = excluded.timeline_ar, timeline_en = excluded.timeline_en;
+
+insert into public.portfolio_items (
+  title_ar, title_en, description_ar, description_en, slug, is_published, sort_order, category_ar, category_en
+) values
+('مساحة أعمال إبداعية', 'Creative Portfolio', 'موقع بصري يعرض المشاريع والخدمات بوضوح ويشجع على التواصل.', 'A visual website that presents projects and services clearly and invites enquiries.', 'creative-portfolio', true, 1, 'موقع إلكتروني', 'Website'),
+('منصة إدارة داخلية', 'Operations Platform', 'لوحة تحكم تجمع المهام والبيانات في مساحة عمل سهلة.', 'A dashboard bringing tasks and data together in a simple workspace.', 'operations-platform', true, 2, 'تطبيق ويب', 'Web app'),
+('متجر منتجات مختارة', 'Curated Store', 'تجربة تسوق منظمة تساعد العملاء على اكتشاف المنتجات وإتمام الطلب.', 'An organized shopping experience that helps customers discover products and place orders.', 'curated-store', true, 3, 'تجارة إلكترونية', 'E-commerce'),
+('تجربة حجز مبسطة', 'Simple Booking Experience', 'تدفق حجز مباشر يجعل اختيار الخدمة والموعد واضحًا.', 'A direct booking flow that makes choosing a service and time straightforward.', 'simple-booking', true, 4, 'تطبيق ويب', 'Web app')
+on conflict (slug) do update set
+  title_ar = excluded.title_ar, title_en = excluded.title_en,
+  description_ar = excluded.description_ar, description_en = excluded.description_en,
+  is_published = excluded.is_published, sort_order = excluded.sort_order,
+  category_ar = excluded.category_ar, category_en = excluded.category_en;
+
+insert into public.testimonials (
+  title_ar, title_en, description_ar, description_en, slug, is_published, sort_order,
+  client_name_ar, client_name_en, role_ar, role_en
+) values
+('تعاون واضح ونتيجة متقنة', 'Clear collaboration and a polished result', 'فهم الفريق احتياجاتنا وحوّلها إلى تجربة سهلة الاستخدام.', 'The team understood our needs and turned them into an easy-to-use experience.', 'clear-collaboration', true, 1, 'سارة', 'Sarah', 'صاحبة مشروع', 'Founder'),
+('تجربة عمل منظمة', 'A well-organized process', 'كان التواصل مستمرًا والخطوات واضحة من البداية حتى الإطلاق.', 'Communication stayed consistent and each step was clear from kickoff through launch.', 'organized-process', true, 2, 'عمر', 'Omar', 'مدير منتج', 'Product Manager'),
+('تفاصيل تصنع الفرق', 'Thoughtful details make a difference', 'التصميم والأداء يعكسان اهتمامًا حقيقيًا بالتفاصيل.', 'The design and performance show genuine care for the details.', 'thoughtful-details', true, 3, 'ليلى', 'Layla', 'مديرة إبداعية', 'Creative Director')
+on conflict (slug) do update set
+  title_ar = excluded.title_ar, title_en = excluded.title_en,
+  description_ar = excluded.description_ar, description_en = excluded.description_en,
+  is_published = excluded.is_published, sort_order = excluded.sort_order,
+  client_name_ar = excluded.client_name_ar, client_name_en = excluded.client_name_en,
+  role_ar = excluded.role_ar, role_en = excluded.role_en;
+
+insert into public.blog_posts (
+  title_ar, title_en, description_ar, description_en, slug, is_published, sort_order,
+  excerpt_ar, excerpt_en, content_ar, content_en, published_at
+) values
+('كيف تبدأ مشروعك الرقمي بخطوات واضحة', 'How to start a digital project with clarity', 'دليل عملي لتحويل الفكرة إلى نطاق عمل قابل للتنفيذ.', 'A practical guide to turning an idea into an actionable scope.', 'start-a-digital-project', true, 1, 'ابدأ بتحديد المشكلة والجمهور والنتيجة التي تريد الوصول إليها.', 'Start by defining the problem, audience and outcome you want to achieve.', 'حدد المشكلة التي تريد حلها، ثم رتب احتياجات المستخدمين وحدد أول نسخة قابلة للإطلاق. يساعدك ذلك على اتخاذ قرارات واضحة حول النطاق والوقت.', 'Define the problem you want to solve, organize user needs and identify the first releasable version. This helps make clear decisions about scope and timing.', now()),
+('اختيار الموقع أو التطبيق المناسب', 'Choosing between a website and an app', 'تعرف على الأسئلة التي تساعدك على اختيار شكل منتجك الرقمي.', 'Explore the questions that help choose the right shape for your digital product.', 'website-or-app', true, 2, 'الاختيار الأفضل يعتمد على سلوك المستخدم والمهام الأساسية.', 'The best choice depends on user behavior and the core tasks.', 'ابدأ من طريقة استخدام جمهورك للخدمة. المواقع مناسبة للوصول السريع والمحتوى، بينما التطبيقات تخدم الاستخدام المتكرر والتجارب المتخصصة.', 'Begin with how your audience uses the service. Websites work well for quick access and content, while apps can support frequent use and specialized experiences.', now()),
+('أساسيات تجربة مستخدم أفضل', 'Foundations of a better user experience', 'مبادئ بسيطة تجعل المنتجات الرقمية أوضح وأسهل في الاستخدام.', 'Simple principles that make digital products clearer and easier to use.', 'better-user-experience', true, 3, 'الوضوح والاتساق وسهولة الوصول تصنع تجربة يومية أفضل.', 'Clarity, consistency and accessibility make everyday experiences better.', 'استخدم لغة مباشرة، واجعل الخطوات متوقعة، واختبر الواجهة مع أشخاص حقيقيين. التحسين المستمر يبدأ بملاحظة التفاصيل التي تعيق المستخدم.', 'Use direct language, make steps predictable and test the interface with real people. Continuous improvement begins by noticing details that slow users down.', now())
+on conflict (slug) do update set
+  title_ar = excluded.title_ar, title_en = excluded.title_en,
+  description_ar = excluded.description_ar, description_en = excluded.description_en,
+  is_published = excluded.is_published, sort_order = excluded.sort_order,
+  excerpt_ar = excluded.excerpt_ar, excerpt_en = excluded.excerpt_en,
+  content_ar = excluded.content_ar, content_en = excluded.content_en,
+  published_at = excluded.published_at;
+
+insert into public.site_settings (key, value) values
+('brand', '{"name_ar":"كوانتم جيت","name_en":"Quantum Gate"}'::jsonb),
+('contact', '{"email":"","phone":""}'::jsonb),
+('social_links', '{"instagram":"","linkedin":""}'::jsonb)
+on conflict (key) do update set value = excluded.value;
+
+insert into storage.buckets (id, name, public)
+values
+  ('portfolio', 'portfolio', true),
+  ('project-files', 'project-files', false),
+  ('avatars', 'avatars', true)
+on conflict (id) do update set public = excluded.public;
+
+drop policy if exists "Public portfolio and avatar reads" on storage.objects;
+create policy "Public portfolio and avatar reads" on storage.objects
+  for select to anon, authenticated
+  using (bucket_id in ('portfolio', 'avatars'));
+drop policy if exists "Users upload portfolio files to own folder" on storage.objects;
+drop policy if exists "Users manage own avatars" on storage.objects;
+create policy "Users manage own avatars" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Users manage own project files" on storage.objects;
+create policy "Users manage own project files" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'project-files' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'project-files' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Admins manage storage objects" on storage.objects;
+create policy "Admins manage storage objects" on storage.objects
+  for all to authenticated
+  using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages'
+  ) then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'projects'
+  ) then
+    alter publication supabase_realtime add table public.projects;
+  end if;
+end
+$$;

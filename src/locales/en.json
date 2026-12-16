@@ -1,0 +1,890 @@
+{
+  "brand": {
+    "name": "Quantum Gate",
+    "tagline": "From Idea to Reality",
+    "studio": "Digital product studio"
+  },
+  "nav": {
+    "home": "Home",
+    "services": "Services",
+    "portfolio": "Portfolio",
+    "process": "Process",
+    "about": "About",
+    "blog": "Blog",
+    "startProject": "Start a Project",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "primary": "Primary navigation",
+    "mobile": "Mobile navigation"
+  },
+  "actions": {
+    "exploreWork": "Explore our work",
+    "viewAll": "View all",
+    "learnMore": "Learn more",
+    "backHome": "Back to home",
+    "talkToUs": "Talk to us"
+  },
+  "content": {
+    "loading": "Loading published content…",
+    "error": "Content could not be loaded. Please try again later.",
+    "empty": "Nothing has been published here yet.",
+    "saving": "Saving your idea…",
+    "submitError": "Your idea could not be saved. Please try again.",
+    "readMore": "Read more",
+    "projectDetails": "Open project details",
+    "backPortfolio": "Back to portfolio",
+    "portfolioDescription": "A selection of published projects and work.",
+    "blogDescription": "Notes and practical guidance from our studio."
+  },
+  "blog": {
+    "eyebrow": "Field notes",
+    "featured": "Featured article",
+    "filterLabel": "Filter articles by topic",
+    "searchLabel": "Search articles",
+    "searchPlaceholder": "Search the blog",
+    "noResults": "No articles match these filters.",
+    "loadMore": "Load more articles",
+    "readingTime": "{{count}} min read",
+    "tableOfContents": "On this page",
+    "share": "Share this article",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "aboutAuthor": "About the author",
+    "authorDescription": "Practical notes on product planning, design and engineering from the studio.",
+    "related": "Related articles",
+    "stickyPrompt": "Have a project in mind?",
+    "backToBlog": "Back to the blog",
+    "categories": {
+      "all": "All topics",
+      "planning": "Project planning",
+      "engineering": "Engineering",
+      "design": "Design"
+    }
+  },
+  "security": {
+    "turnstileLabel": "Human verification",
+    "turnstileMissing": "Verification is not configured. Please contact the site owner.",
+    "turnstileFailed": "Verification failed. Please try again.",
+    "waitBeforeSubmit": "Please review the form for a few seconds before sending it.",
+    "throttle": "Please wait 30 seconds before sending another request."
+  },
+  "artwork": {
+    "alt": "Abstract gate and orbit illustration for {{title}}"
+  },
+  "home": {
+    "technologyMarqueeLabel": "Technologies used in our work"
+  },
+  "intro": {
+    "label": "Quantum Gate opening",
+    "skip": "Skip intro"
+  },
+  "start": {
+    "eyebrow": "A clear brief, a thoughtful proposal",
+    "title": "Start a Project",
+    "description": "Tell us what you are building. We will review the full brief before recommending a scope, stack, timeline and price.",
+    "step": "Step {{current}} of {{total}}",
+    "progress": "Project brief progress",
+    "draftSaved": "Your draft is saved automatically on this device.",
+    "steps": {
+      "project": "Project type",
+      "scope": "Scope",
+      "technology": "Technology",
+      "timeline": "Timeline",
+      "details": "Project details",
+      "contact": "Contact"
+    },
+    "projectTypeTitle": "What kind of project do you have in mind?",
+    "projectTypeHint": "Choose the closest fit. We can refine the scope together.",
+    "projectTypes": {
+      "websites": "Website",
+      "web-apps": "Web app or system",
+      "mobile-apps": "Mobile app",
+      "ecommerce": "E-commerce",
+      "ui-ux": "UI/UX design only",
+      "maintenance": "Maintenance"
+    },
+    "scopeTitle": "What should the product include?",
+    "scopeHint": "Select the pages or modules you expect. It is fine to leave details open for discussion.",
+    "featuresTitle": "Features and integrations",
+    "expectedUsers": "Expected number of users",
+    "projectStage": "Project stage",
+    "technologyMode": "How should we choose the technology?",
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "database": "Database",
+    "mobileStack": "Mobile stack",
+    "recommendHint": "We will recommend a suitable stack after reviewing your goals, constraints and expected growth.",
+    "targetDate": "Target date (if known)",
+    "timelineFlexibility": "How fixed is the date?",
+    "deliveryPlan": "What should the first release include?",
+    "descriptionField": "Describe the idea and the outcome you need",
+    "references": "Reference links (optional)",
+    "referencesHint": "Add up to five links, one per line.",
+    "attachFile": "Attach a reference file (optional)",
+    "fileHint": "PDF, PNG, JPG or ZIP · up to 10 MB",
+    "name": "Name",
+    "email": "Email (optional)",
+    "whatsapp": "WhatsApp (optional)",
+    "telegram": "Telegram (optional)",
+    "preferredContactTime": "Preferred contact time",
+    "contactHint": "Add at least one email, WhatsApp number or Telegram handle.",
+    "summaryTitle": "Your project summary",
+    "summaryDescription": "This updates as you complete the brief.",
+    "summaryProjectType": "Project type",
+    "summaryScope": "Scope and features",
+    "summaryTechnology": "Technology",
+    "summaryTimeline": "Timeline",
+    "summaryContact": "Contact details",
+    "notSelected": "Not selected yet",
+    "chooseTechnology": "Choose an option",
+    "continue": "Continue",
+    "back": "Back",
+    "submit": "Send project brief",
+    "sending": "Sending brief…",
+    "submitError": "Your project brief could not be sent. Please try again.",
+    "successTitle": "Your brief is with us",
+    "successDescription": "Thank you. We will review the details and follow up using your preferred contact method.",
+    "reference": "Your reference number",
+    "nextTitle": "What happens next",
+    "fileSize": "Choose a file no larger than 10 MB.",
+    "fileType": "Attach a PDF, PNG, JPG, WebP or ZIP file.",
+    "validation": {
+      "project": "Choose the project type to continue.",
+      "scope": "Choose at least one page, module or feature.",
+      "technology": "Complete the technology choices or select “Recommend for me”.",
+      "timeline": "Choose a delivery plan and enter a target date for a fixed timeline.",
+      "details": "Write at least 10 characters and check that each reference is a valid web link.",
+      "contact": "Enter your name and at least one valid way for us to reach you."
+    },
+    "modules": {
+      "landing": "Landing page",
+      "contentPages": "Content pages",
+      "dashboard": "Dashboard",
+      "catalogue": "Product or service catalogue",
+      "bookingFlow": "Booking flow",
+      "contentManagement": "Content management",
+      "userAccounts": "User accounts",
+      "reports": "Reports"
+    },
+    "features": {
+      "accounts": "Accounts and sign-in",
+      "adminPanel": "Admin panel",
+      "payments": "Payments",
+      "bookings": "Bookings",
+      "multiLanguage": "Multiple languages",
+      "notifications": "Notifications",
+      "analytics": "Analytics",
+      "apiIntegrations": "API integrations",
+      "search": "Search and filters",
+      "contentManagement": "Content management"
+    },
+    "options": {
+      "recommend": "Recommend for me",
+      "specified": "I know what I want",
+      "new": "New project",
+      "existing": "Existing project",
+      "flexible": "Flexible",
+      "fixed": "Fixed date",
+      "mvp": "MVP first",
+      "full": "Full launch",
+      "users": {
+        "unknown": "Not sure yet",
+        "small": "Up to 1,000",
+        "medium": "1,000–10,000",
+        "large": "More than 10,000"
+      },
+      "contactTime": {
+        "anytime": "Any time",
+        "morning": "Morning",
+        "afternoon": "Afternoon",
+        "evening": "Evening"
+      }
+    }
+  },
+  "projectProcess": {
+    "eyebrow": "A clear path from brief to kickoff",
+    "title": "A project process built around clarity",
+    "description": "We agree on what matters before work begins, so every next step is easy to understand.",
+    "priceNote": "Your price is set after we review your project details",
+    "steps": {
+      "review": {
+        "title": "We review your brief",
+        "description": "We read your goals, scope, references and constraints, then identify any open questions."
+      },
+      "call": {
+        "title": "A short conversation",
+        "description": "We arrange a focused call to clarify priorities, users and the best way to move forward."
+      },
+      "proposal": {
+        "title": "A written proposal",
+        "description": "You receive the proposed scope, technology stack, timeline and project price in writing."
+      },
+      "kickoff": {
+        "title": "Agreement and kickoff",
+        "description": "Once the proposal is agreed, we confirm the working plan and begin the project."
+      }
+    }
+  },
+  "about": {
+    "title": "A small studio for ambitious digital products",
+    "story": "Quantum Gate brings strategy, design and engineering together. We work closely with each client to turn a clear idea into a useful, polished product.",
+    "missionTitle": "Our mission",
+    "mission": "Make digital products easier to understand, easier to use and more dependable for the people who rely on them.",
+    "founderTitle": "Founded by",
+    "founder": "Hussian Ahmed leads the studio across product direction, design and delivery, keeping the work clear and collaborative from the first conversation.",
+    "valuesTitle": "How we work",
+    "values": {
+      "clarity": {
+        "title": "Clarity",
+        "description": "We make decisions, scope and progress visible at every step."
+      },
+      "craft": {
+        "title": "Craft",
+        "description": "We care about the details that make a product feel coherent and dependable."
+      },
+      "partnership": {
+        "title": "Partnership",
+        "description": "We listen, share work early and build with the people who know the problem best."
+      }
+    },
+    "stackTitle": "A practical, modern toolkit",
+    "stackDescription": "We select tools to fit the product, keep the experience accessible and make future improvements straightforward."
+  },
+  "legal": {
+    "privacy": {
+      "title": "Privacy",
+      "intro": "This page explains what information we collect through this website and how we use it. Contact us if you have a question about a request you submitted.",
+      "sections": {
+        "information": {
+          "title": "Information you provide",
+          "body": "When you send a project request, we receive the contact details and project information you choose to provide, along with any file you attach."
+        },
+        "use": {
+          "title": "How information is used",
+          "body": "We use submitted information to review and respond to project enquiries, coordinate work and maintain the security of this service."
+        },
+        "sharing": {
+          "title": "Service providers",
+          "body": "We use trusted hosting and database providers to operate the website. We do not sell personal information. We disclose information only when necessary to provide the service or meet a legal obligation."
+        },
+        "retention": {
+          "title": "Retention and security",
+          "body": "We retain enquiries only as long as needed for follow-up, delivery and reasonable record keeping. We use access controls and safeguards appropriate to the information handled."
+        },
+        "choices": {
+          "title": "Your choices",
+          "body": "You may contact us to request access, correction or deletion of information you submitted, subject to applicable record-keeping requirements."
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms",
+      "intro": "These terms apply when you browse this website or submit a project enquiry. A separate written agreement will define the scope of any commissioned work.",
+      "sections": {
+        "services": {
+          "title": "Website information",
+          "body": "Service descriptions, package details and timelines are general guidance. A proposal and written agreement set the specific deliverables, fees and schedule."
+        },
+        "materials": {
+          "title": "Your materials",
+          "body": "You are responsible for having permission to share the content and files you submit. Please do not send confidential information that is not needed to discuss your project."
+        },
+        "responsibilities": {
+          "title": "Project responsibilities",
+          "body": "Each project depends on timely feedback, access and materials from both sides. The project agreement will describe responsibilities and how changes are handled."
+        },
+        "availability": {
+          "title": "Availability and changes",
+          "body": "We aim to keep this website available and current, but features and content may change. Nothing on this website creates a binding project agreement by itself."
+        },
+        "contact": {
+          "title": "Questions",
+          "body": "Use the contact form to ask about these terms or to discuss a project. We will clarify any project-specific conditions in writing."
+        }
+      }
+    }
+  },
+  "theme": {
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme"
+  },
+  "language": {
+    "label": "Language",
+    "switchToArabic": "Switch to Arabic",
+    "switchToEnglish": "Switch to English",
+    "english": "English",
+    "arabic": "العربية"
+  },
+  "a11y": {
+    "skipToContent": "Skip to content",
+    "loadingPage": "Loading page…",
+    "routeLoadErrorTitle": "This page could not be loaded",
+    "routeLoadErrorDescription": "The page did not finish loading. Reload to try again.",
+    "reloadPage": "Reload page"
+  },
+  "home": {
+    "meta": {
+      "description": "Quantum Gate is a digital product studio designing and building websites, web apps and mobile apps."
+    },
+    "hero": {
+      "titleLead": "Type your idea.",
+      "titleHighlight": "Watch it become a",
+      "titleAccent": "product.",
+      "description": "Describe what you want to build. The gate opens a first concept with a layout, suggested features and a realistic timeline."
+    },
+    "ideaGate": {
+      "inputLabel": "Your idea",
+      "inputPlaceholder": "Describe your idea in a few words",
+      "submit": "Open the gate",
+      "submitHint": "Press Enter to open the gate.",
+      "error": "Type a few words about your idea first.",
+      "examplesLabel": "Try an example",
+      "examples": [
+        "A website for a restaurant",
+        "An online clothing store",
+        "A clinic booking app"
+      ],
+      "preview": {
+        "eyebrow": "First concept",
+        "ideaLabel": "Your idea",
+        "featuresLabel": "Suggested features",
+        "timelineLabel": "Estimated timeline",
+        "start": "Start this project",
+        "reset": "Try another idea",
+        "note": "This is a first direction only. We will use your project brief to shape the real scope.",
+        "wireframeLabel": "{{label}} concept preview"
+      },
+      "templates": {
+        "restaurant": {
+          "label": "Restaurant & café",
+          "tagline": "A clear storefront with the menu, story and reservations up front.",
+          "features": [
+            "Digital menu with categories",
+            "Reservation or online ordering",
+            "Location, hours and reviews"
+          ],
+          "timeline": "2–3 weeks"
+        },
+        "store": {
+          "label": "Online store",
+          "tagline": "A shopping flow that shows products clearly and moves visitors to checkout.",
+          "features": [
+            "Product catalogue with filters",
+            "Cart and secure checkout",
+            "Inventory and order management"
+          ],
+          "timeline": "3–4 weeks"
+        },
+        "clinic": {
+          "label": "Clinic & booking",
+          "tagline": "Clear scheduling that cuts phone calls and keeps the calendar full.",
+          "features": [
+            "Online appointment booking",
+            "Services and patient records",
+            "Reminders and notifications"
+          ],
+          "timeline": "3–4 weeks"
+        },
+        "portfolio": {
+          "label": "Portfolio",
+          "tagline": "A visual space that puts your work first and keeps contact one tap away.",
+          "features": [
+            "Large visual project gallery",
+            "Bio, services and credentials",
+            "Direct contact form"
+          ],
+          "timeline": "1–2 weeks"
+        },
+        "education": {
+          "label": "Education platform",
+          "tagline": "Organised lessons and a learning experience that keeps students engaged.",
+          "features": [
+            "Courses and modules",
+            "Progress tracking and quizzes",
+            "Student and instructor accounts"
+          ],
+          "timeline": "4–6 weeks"
+        },
+        "business": {
+          "label": "Business product",
+          "tagline": "One clear dashboard that brings your data, tasks and customers together.",
+          "features": [
+            "Dashboard with live data",
+            "Users, roles and permissions",
+            "Reports and exports"
+          ],
+          "timeline": "4–6 weeks"
+        }
+      }
+    },
+    "services": {
+      "title": "One studio, the whole journey",
+      "description": "Strategy, design and engineering in one place, from first sketch to launch.",
+      "items": {
+        "websites": {
+          "title": "Websites",
+          "description": "Fast marketing sites that tell your story and turn visitors into clients."
+        },
+        "webApps": {
+          "title": "Web apps",
+          "description": "Secure platforms with dashboards, portals and live data."
+        },
+        "mobile": {
+          "title": "Mobile apps",
+          "description": "iOS and Android apps built from one codebase."
+        }
+      }
+    },
+    "process": {
+      "title": "A clear path from idea to launch",
+      "description": "Each step turns a good conversation into a dependable digital product.",
+      "metrics": {
+        "steps": "connected steps",
+        "disciplines": "core disciplines",
+        "languages": "interface languages"
+      },
+      "steps": {
+        "discover": {
+          "title": "Discover",
+          "description": "Understand the people, purpose and problem behind the idea."
+        },
+        "plan": {
+          "title": "Plan",
+          "description": "Agree on a focused scope, priorities and a practical delivery plan."
+        },
+        "design": {
+          "title": "Design",
+          "description": "Shape clear journeys and interfaces before engineering begins."
+        },
+        "build": {
+          "title": "Build",
+          "description": "Develop, test and refine the product in steady increments."
+        },
+        "launch": {
+          "title": "Launch",
+          "description": "Prepare the release, check the details and make the product available."
+        },
+        "support": {
+          "title": "Support",
+          "description": "Keep improving the product as real needs and feedback emerge."
+        }
+      }
+    },
+    "testimonialsTitle": "Client testimonials",
+    "cta": {
+      "title": "Your idea deserves a real product.",
+      "description": "Tell us what you want to build. We will scope it with you and map the next step.",
+      "button": "Start a Project",
+      "secondary": "See the process"
+    }
+  },
+  "servicesPage": {
+    "title": "What do you want to build?",
+    "description": "Six services. Open any gate for the scope, stack and timeline.",
+    "hint": "Open a gate to see the details.",
+    "gateCta": "Start this service",
+    "expand": "Open",
+    "collapse": "Close",
+    "toggleOpen": "Open {{name}} details",
+    "toggleClose": "Close {{name}} details",
+    "technologiesLabel": "Technologies",
+    "timelineLabel": "Typical timeline",
+    "gates": {
+      "websites": {
+        "title": "Websites",
+        "description": "Fast marketing sites that tell your story clearly and turn visitors into enquiries.",
+        "features": [
+          "Custom responsive design",
+          "Editable content and pages",
+          "SEO and performance basics",
+          "Lead or contact forms"
+        ],
+        "technologies": ["React", "Next.js", "Tailwind CSS", "Headless CMS"],
+        "timeline": "2–3 weeks"
+      },
+      "web-apps": {
+        "title": "Web Apps & Dashboards",
+        "description": "Secure platforms that bring data, tasks and permissions into one reliable interface.",
+        "features": [
+          "Authentication and roles",
+          "Live data with search and filters",
+          "Custom dashboards and reports",
+          "Integrations with your tools"
+        ],
+        "technologies": ["React", "TypeScript", "Supabase", "PostgreSQL"],
+        "timeline": "4–6 weeks"
+      },
+      "mobile-apps": {
+        "title": "Mobile Apps",
+        "description": "iOS and Android experiences from one codebase, with the native feel intact.",
+        "features": [
+          "One codebase for both stores",
+          "Push notifications",
+          "Offline mode and sync",
+          "Store submission support"
+        ],
+        "technologies": ["React Native", "Expo", "TypeScript", "Supabase"],
+        "timeline": "4–7 weeks"
+      },
+      "ui-ux": {
+        "title": "UI/UX Design",
+        "description": "Interfaces built around the user journey, finished as a design system your team can use.",
+        "features": [
+          "Research and user journeys",
+          "Wireframes and prototypes",
+          "Design system and components",
+          "Clean developer handoff"
+        ],
+        "technologies": ["Figma", "Design tokens", "Prototyping", "Motion specs"],
+        "timeline": "2–4 weeks"
+      },
+      "ecommerce": {
+        "title": "E-commerce",
+        "description": "A storefront that shows products clearly and makes checkout simple.",
+        "features": [
+          "Product catalogue and filters",
+          "Cart and secure checkout",
+          "Orders and inventory management",
+          "Coupons and promotions"
+        ],
+        "technologies": ["Next.js", "Shopify", "Stripe", "Tap Payments"],
+        "timeline": "3–5 weeks"
+      },
+      "maintenance": {
+        "title": "Maintenance & Support",
+        "description": "We stay with the product after launch: monitoring, updates and fixes before users notice.",
+        "features": [
+          "Uptime and error monitoring",
+          "Updates and backups",
+          "Regular security patches",
+          "Small monthly improvements"
+        ],
+        "technologies": ["Monitoring", "CI/CD", "Cloud", "Analytics"],
+        "timeline": "Monthly"
+      }
+    },
+    "package": {
+      "summaryEyebrow": "Your estimate",
+      "title": "Build the package that fits",
+      "description": "Pick the pieces your product needs. The estimate updates as you choose.",
+      "featuresLabel": "Choose what you need",
+      "customLabel": "Custom package",
+      "selected": "Selected: {{selected}}",
+      "timelineLabel": "Estimated timeline",
+      "timeline": "{{min}}–{{max}} weeks",
+      "complexityLabel": "Complexity",
+      "meterLabel": "Estimated build complexity",
+      "scaleLow": "Lighter",
+      "scaleHigh": "Heavier",
+      "levels": {
+        "simple": "Simple",
+        "moderate": "Moderate",
+        "advanced": "Advanced",
+        "custom": "Custom build"
+      },
+      "clear": "Clear choices",
+      "cta": "Send this package",
+      "ctaHint": "Your choices travel with you to the project form.",
+      "note": "A starting estimate from static ranges. We confirm the real scope together.",
+      "liveSummary": "Estimated timeline {{timeline}}, complexity {{level}}.",
+      "features": {
+        "multilanguage": {
+          "label": "Multi-language",
+          "note": "Arabic and English from day one"
+        },
+        "admin": {
+          "label": "Admin panel",
+          "note": "Control content, users and orders"
+        },
+        "payments": {
+          "label": "Payments",
+          "note": "Secure checkout and invoices"
+        },
+        "notifications": {
+          "label": "Notifications",
+          "note": "Email, SMS or in-app alerts"
+        },
+        "accounts": {
+          "label": "User accounts",
+          "note": "Sign-up, profiles and roles"
+        },
+        "analytics": {
+          "label": "Analytics",
+          "note": "See what users actually do"
+        },
+        "booking": {
+          "label": "Booking & scheduling",
+          "note": "Calendars, slots and reminders"
+        },
+        "search": {
+          "label": "Search & filters",
+          "note": "Find anything in a few keystrokes"
+        }
+      }
+    },
+    "audience": {
+      "title": "Built for people with something to launch",
+      "buildFor": "Build a package for {{name}}",
+      "items": {
+        "startups": {
+          "title": "Startups",
+          "description": "A first product that looks credible from day one."
+        },
+        "smallBusinesses": {
+          "title": "Small businesses",
+          "description": "A clear digital home that brings in real enquiries."
+        },
+        "clinicsRestaurants": {
+          "title": "Clinics & restaurants",
+          "description": "Booking, menus and a presence that works while you serve."
+        },
+        "creatorsAgencies": {
+          "title": "Creators & agencies",
+          "description": "Portfolios and client platforms that sell your work for you."
+        }
+      }
+    },
+    "finalCta": {
+      "title": "Have an idea? Return to the gate.",
+      "description": "Describe it in a few words and see the first concept take shape.",
+      "button": "Start a Project"
+    }
+  },
+  "notFound": {
+    "eyebrow": "404",
+    "title": "This page drifted out of orbit",
+    "description": "The page you are looking for does not exist or has moved. Let us get you back to familiar space.",
+    "primary": "Back to home",
+    "secondary": "Start a Project"
+  },
+  "seo": {
+    "privateDescription": "Sign in to manage your projects and account.",
+    "serviceName": "Digital product design and development",
+    "descriptions": {
+      "home": "Quantum Gate is a digital product studio designing and building websites, web apps and mobile apps.",
+      "services": "Explore website, web app, mobile app, interface design, ecommerce and maintenance services.",
+      "portfolio": "Explore selected digital products and projects designed and built by Quantum Gate.",
+      "process": "Discover how each project moves from clear goals through planning, design, development and launch.",
+      "start": "Share your project goals and receive a thoughtful proposal from Quantum Gate.",
+      "about": "Meet the studio, its values and the people behind Quantum Gate.",
+      "blog": "Practical notes and guidance on designing, building and growing digital products.",
+      "privacy": "Read how Quantum Gate handles information submitted through this website.",
+      "terms": "Review the terms for using this website and working with Quantum Gate.",
+      "notFound": "The requested page could not be found."
+    }
+  },
+  "portal": {
+    "navigation": "Client portal navigation",
+    "dashboard": "Client portal",
+    "welcome": "Welcome, {{name}}",
+    "signInTitle": "Your project space",
+    "signInDescription": "Sign in or create an account to follow your projects and talk with the studio.",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordWeak": "Use at least 10 characters",
+    "passwordGood": "Good password length",
+    "passwordStrong": "Strong password",
+    "invalidCredentials": "Check the email and password format, then try again.",
+    "confirmPassword": "Confirm password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "signUp": "Create account",
+    "signingUp": "Creating account…",
+    "google": "Continue with Google",
+    "or": "or",
+    "passwordMismatch": "The passwords do not match.",
+    "forgotPassword": "Forgot password?",
+    "sendReset": "Send reset link",
+    "sending": "Sending…",
+    "backToSignIn": "Back to sign in",
+    "noAccount": "New here?",
+    "hasAccount": "Already have an account?",
+    "checkEmail": "Check your inbox to confirm your account.",
+    "resetSent": "If that email is registered, a password reset link is on its way.",
+    "resetTitle": "Choose a new password",
+    "resetPassword": "Update password",
+    "passwordUpdated": "Your password has been updated.",
+    "invalidReset": "This password reset link is invalid or has expired. Request a new one.",
+    "authError": "Authentication could not be completed. Please try again.",
+    "loading": "Loading your secure session…",
+    "signOut": "Sign out",
+    "projects": "Your projects",
+    "emptyProjects": "No projects are linked to your account yet.",
+    "newRequest": "Start a new request",
+    "notifications": "Notifications",
+    "noNotifications": "You are all caught up.",
+    "markRead": "Mark as read",
+    "project": "Project",
+    "status": "Status",
+    "progress": "Progress",
+    "milestones": "Milestones",
+    "noMilestones": "Milestones will appear here when the project plan is ready.",
+    "files": "Project files",
+    "noFiles": "No files have been shared yet.",
+    "uploadFile": "Upload a file",
+    "uploadHint": "PDF, PNG, JPG, WebP or ZIP, up to 10 MB.",
+    "uploadTooLarge": "The file must be 10 MB or smaller.",
+    "uploadNotAllowed": "Choose a PDF, PNG, JPG, WebP or ZIP file.",
+    "downloadError": "The file could not be opened. Please try again.",
+    "uploading": "Uploading…",
+    "download": "Download",
+    "messages": "Messages",
+    "noMessages": "Start the conversation with a message.",
+    "messagePlaceholder": "Write a message…",
+    "sendMessage": "Send message",
+    "sendingMessage": "Sending…",
+    "loadingProject": "Loading project…",
+    "loadError": "We could not load this information. Please try again later.",
+    "actionError": "That action could not be completed. Please try again.",
+    "messageRequired": "Write a message before sending.",
+    "statusLabels": {
+      "planning": "Planning",
+      "in_progress": "In progress",
+      "review": "In review",
+      "completed": "Completed",
+      "on_hold": "On hold"
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "loginTitle": "Administrator sign in",
+    "navigation": "Admin sections",
+    "overview": "Overview",
+    "leads": "Leads",
+    "clients": "Clients",
+    "projects": "Projects",
+    "messages": "Messages",
+    "services": "Services",
+    "portfolio": "Portfolio",
+    "blog": "Blog",
+    "testimonials": "Testimonials",
+    "settings": "Site settings",
+    "files": "Project files",
+    "accessError": "Your admin access could not be verified.",
+    "welcome": "Studio overview",
+    "totalLeads": "Project requests",
+    "totalClients": "Clients",
+    "totalProjects": "Projects",
+    "totalMessages": "Messages",
+    "leadsByStatus": "Requests by status",
+    "client": "Client",
+    "status": "Status",
+    "downloadAttachment": "Open attachment",
+    "invalidJson": "Enter a valid JSON value.",
+    "fileTooLarge": "The file must be 10 MB or smaller.",
+    "fileTypeError": "Choose a PDF, PNG, JPG, WebP or ZIP file.",
+    "statusLabels": {
+      "new": "New",
+      "contacted": "Contacted",
+      "in_progress": "In progress",
+      "closed": "Closed"
+    },
+    "statusNew": "New",
+    "statusContacted": "Contacted",
+    "statusInProgress": "In progress",
+    "statusClosed": "Closed",
+    "name": "Name",
+    "email": "Email",
+    "service": "Service",
+    "quote": "Project quote",
+    "timeline": "Timeline",
+    "idea": "Project brief",
+    "contact": "Contact",
+    "briefScope": "Scope and selected features",
+    "briefDetails": "Project description and references",
+    "technology": "Technology choice",
+    "expectedUsers": "Expected users",
+    "projectStage": "Project stage",
+    "adminNotes": "Internal notes",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Changes saved.",
+    "loadError": "This section could not be loaded.",
+    "actionError": "The change could not be saved.",
+    "empty": "Nothing to show here yet.",
+    "draft": "Draft",
+    "edit": "Edit",
+    "profile": "Client profile",
+    "fullName": "Full name",
+    "createdAt": "Created",
+    "projectTitle": "Project title",
+    "editProject": "Project details",
+    "description": "Description",
+    "assignClient": "Assign client",
+    "createProject": "Create project",
+    "projectStatus": "Project status",
+    "planning": "Planning",
+    "in_progress": "In progress",
+    "review": "In review",
+    "completed": "Completed",
+    "on_hold": "On hold",
+    "milestoneTitle": "Milestone title",
+    "milestoneDescription": "Milestone description",
+    "dueDate": "Due date",
+    "sortOrder": "Sort order",
+    "addMilestone": "Add milestone",
+    "completeMilestone": "Mark complete",
+    "reopenMilestone": "Reopen milestone",
+    "projectMessages": "Project messages",
+    "messagePlaceholder": "Write a message to the client…",
+    "send": "Send",
+    "contentType": "Content type",
+    "createContent": "Create item",
+    "editContent": "Edit item",
+    "titleArabic": "Title (Arabic)",
+    "titleEnglish": "Title (English)",
+    "descriptionArabic": "Description (Arabic)",
+    "descriptionEnglish": "Description (English)",
+    "slug": "Slug",
+    "published": "Published",
+    "featuresArabic": "Features (Arabic, one per line)",
+    "featuresEnglish": "Features (English, one per line)",
+    "technologiesArabic": "Technologies (Arabic, one per line)",
+    "technologiesEnglish": "Technologies (English, one per line)",
+    "timelineArabic": "Timeline (Arabic)",
+    "timelineEnglish": "Timeline (English)",
+    "imageUrl": "Image URL",
+    "projectUrl": "Project URL",
+    "categoryArabic": "Category (Arabic)",
+    "categoryEnglish": "Category (English)",
+    "clientNameArabic": "Client name (Arabic)",
+    "clientNameEnglish": "Client name (English)",
+    "roleArabic": "Role (Arabic)",
+    "roleEnglish": "Role (English)",
+    "excerptArabic": "Excerpt (Arabic)",
+    "excerptEnglish": "Excerpt (English)",
+    "contentArabic": "Article (Arabic)",
+    "contentEnglish": "Article (English)",
+    "blogCategory": "Blog category",
+    "readingTime": "Reading time in minutes",
+    "coverSeed": "Cover artwork seed",
+    "author": "Author",
+    "uploadImage": "Upload image",
+    "imageTooLarge": "The image must be 10 MB or smaller.",
+    "imageTypeError": "Choose a PNG, JPG or WebP image.",
+    "delete": "Delete",
+    "confirmDelete": "Delete this item? This cannot be undone.",
+    "settingKey": "Setting key",
+    "settingValue": "JSON value",
+    "createSetting": "Save setting",
+    "fileHint": "Choose a project, then upload a private file for its client.",
+    "uploadFile": "Upload project file",
+    "noProjects": "Create a project before uploading files.",
+    "notifyClient": "Notify client",
+    "notificationTitle": "Notification title",
+    "notificationBody": "Notification message"
+  },
+  "footer": {
+    "description": "Digital products, built with purpose.",
+    "explore": "Explore",
+    "studio": "Studio",
+    "startHere": "Start here",
+    "legal": "Legal",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "rights": "All rights reserved."
+  }
+}
