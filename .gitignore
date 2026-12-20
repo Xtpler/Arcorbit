@@ -22,8 +22,17 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# Local tooling / build
+supabase/.temp
+.wrangler
+playwright-report
+test-results
+lighthouse-*.json
+desktop.ini

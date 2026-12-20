@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { ContentState } from '@/components/content/content-state'
 import { Button } from '@/components/ui/button'
@@ -20,8 +21,12 @@ export function ClientsManager() {
     onSuccess: async () => {
       setActionError('')
       await queryClient.invalidateQueries({ queryKey: ['admin-clients'] })
+      toast.success(t('admin.saved'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const dateFormatter = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     dateStyle: 'medium',

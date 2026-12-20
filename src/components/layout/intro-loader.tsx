@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-const SESSION_KEY = 'qg-intro-seen'
+const SESSION_KEY = 'arcorbit-intro-seen'
 
 function hasSeenIntro(): boolean {
   try {
@@ -78,7 +78,7 @@ export function IntroLoader() {
               <defs>
                 <linearGradient id="intro-gate-gradient" x1="30" y1="25" x2="170" y2="175">
                   <stop stopColor="var(--color-gate-violet)" />
-                  <stop offset="1" stopColor="var(--color-quantum-cyan)" />
+                  <stop offset="1" stopColor="var(--color-cyan)" />
                 </linearGradient>
               </defs>
               <motion.ellipse
@@ -97,7 +97,7 @@ export function IntroLoader() {
                 cy="100"
                 rx="86"
                 ry="30"
-                stroke="var(--color-quantum-cyan)"
+                stroke="var(--color-cyan)"
                 strokeWidth="1.5"
                 initial={reduceMotion ? false : { opacity: 0, scale: 0.65, rotate: 55 }}
                 animate={{ opacity: 0.65, scale: 1, rotate: 0 }}

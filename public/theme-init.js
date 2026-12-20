@@ -1,11 +1,11 @@
 ;(function () {
   try {
-    var theme = localStorage.getItem('qg-theme')
+    var theme = localStorage.getItem('arcorbit-theme')
     document.documentElement.classList.add(theme === 'light' ? 'light' : 'dark')
     var queryLanguage = new URLSearchParams(window.location.search).get('lang')
     var lang = queryLanguage
     if (lang !== 'ar' && lang !== 'en') {
-      lang = localStorage.getItem('qg-lang')
+      lang = localStorage.getItem('arcorbit-lang')
     }
     if (lang !== 'ar' && lang !== 'en') {
       lang =

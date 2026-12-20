@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { ContentState } from '@/components/content/content-state'
 import { Button } from '@/components/ui/button'
@@ -42,10 +43,21 @@ export function SettingsManager() {
     onSuccess: async (_data, setting) => {
       setSelectedKey(setting.key)
       setEditingKey(setting.key)
+      setValueText(JSON.stringify(setting.value, null, 2))
       setActionError('')
+      toast.success(t('admin.saved'))
       await queryClient.invalidateQueries({ queryKey: ['admin-settings'] })
+      if (setting.key === 'notification_channels') {
+        await queryClient.invalidateQueries({ queryKey: ['notification-channels'] })
+      }
+      if (setting.key === 'maintenance_mode') {
+        await queryClient.invalidateQueries({ queryKey: ['site-setting', 'maintenance_mode'] })
+      }
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const deleteMutation = useMutation({
     mutationFn: deleteAdminSetting,
@@ -53,9 +65,13 @@ export function SettingsManager() {
       setSelectedKey('')
       setEditingKey(null)
       setValueText('{}')
+      toast.success(t('admin.deleted'))
       await queryClient.invalidateQueries({ queryKey: ['admin-settings'] })
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
 
   function chooseSetting(key: string) {
@@ -91,6 +107,35 @@ export function SettingsManager() {
     }
   }
 
+  const maintenanceSetting = settingsQuery.data?.find(
+    (setting) => setting.key === 'maintenance_mode',
+  )
+  const maintenanceValue = maintenanceSetting?.value
+  const maintenanceEnabled = maintenanceValue === true ||
+    (typeof maintenanceValue === 'object' &&
+      maintenanceValue !== null &&
+      !Array.isArray(maintenanceValue) &&
+      maintenanceValue.enabled === true)
+  const savedChannels = settingsQuery.data?.find(
+    (setting) => setting.key === 'notification_channels',
+  )?.value
+  const notificationChannels = {
+    in_app: true,
+    telegram: true,
+    email: false,
+    sound: false,
+    ...(typeof savedChannels === 'object' &&
+    savedChannels !== null &&
+    !Array.isArray(savedChannels)
+      ? Object.fromEntries(
+          Object.entries(savedChannels).filter(
+            (entry): entry is [string, Json] =>
+              ['in_app', 'telegram', 'email', 'sound'].includes(entry[0]),
+          ),
+        )
+      : {}),
+  }
+
   return (
     <section>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -106,6 +151,53 @@ export function SettingsManager() {
           }}
         >
           {t('admin.createSetting')}
+        </Button>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-card p-4">
+        <div>
+          <h2 className="font-semibold">{t('admin.maintenance')}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t('admin.maintenanceDescription')}
+          </p>
+        </div>
+        <fieldset className="mt-4 rounded-card border border-line bg-card p-4">
+          <legend className="px-1 font-semibold">{t('admin.notificationChannels')}</legend>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            {(['in_app', 'telegram', 'email', 'sound'] as const).map((channel) => (
+              <label key={channel} className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={Boolean(notificationChannels[channel])}
+                  disabled={settingsQuery.isPending || saveMutation.isPending}
+                  onChange={(event) =>
+                    saveMutation.mutate({
+                      key: 'notification_channels',
+                      value: {
+                        ...notificationChannels,
+                        [channel]: event.currentTarget.checked,
+                      },
+                    })
+                  }
+                  className="size-4 accent-gate-violet"
+                />
+                {t(`admin.notificationChannelLabels.${channel}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <Button
+          type="button"
+          variant={maintenanceEnabled ? 'secondary' : 'primary'}
+          aria-pressed={maintenanceEnabled}
+          disabled={settingsQuery.isPending || saveMutation.isPending}
+          onClick={() =>
+            saveMutation.mutate({
+              key: 'maintenance_mode',
+              value: !maintenanceEnabled,
+            })
+          }
+        >
+          {t(maintenanceEnabled ? 'admin.disableMaintenance' : 'admin.enableMaintenance')}
         </Button>
       </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(14rem,0.7fr)_minmax(0,1.3fr)]">

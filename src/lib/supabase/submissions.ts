@@ -31,17 +31,24 @@ export async function saveIdeaSubmission(
   template: IdeaTemplateId | null,
   turnstileToken: string,
   formTicket: string,
-): Promise<void> {
-  const { error } = await supabase.functions.invoke('save-idea-submission', {
-    body: {
-      idea,
-      template,
-      turnstileToken,
-      formTicket,
-      companyWebsite: '',
+): Promise<string> {
+  const { data, error } = await supabase.functions.invoke<{ reference: string }>(
+    'save-idea-submission',
+    {
+      body: {
+        idea,
+        template,
+        turnstileToken,
+        formTicket,
+        companyWebsite: '',
+      },
     },
-  })
+  )
   if (error) {
     throw error
   }
+  if (!data?.reference) {
+    throw new Error('Idea submission response is missing its reference.')
+  }
+  return data.reference
 }

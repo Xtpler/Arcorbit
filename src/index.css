@@ -10,8 +10,8 @@
   --color-void: #05060a;
   --color-gate-violet: #7c3aed;
   --color-gate-violet-deep: #6d28d9;
-  --color-quantum-cyan: #22d3ee;
-  --color-quantum-cyan-deep: #0e7490;
+  --color-cyan: #22d3ee;
+  --color-cyan-deep: #0e7490;
   --color-glow: #a78bfa;
   --color-photon: #e8eaf2;
 
@@ -87,12 +87,45 @@
   }
 
   body {
+    min-height: 100vh;
     min-height: 100dvh;
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: rgba(124, 58, 237, 0.18);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  #root {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .backdrop-blur,
+    .backdrop-blur-sm,
+    .backdrop-blur-md,
+    .backdrop-blur-xl {
+      background-color: color-mix(in srgb, var(--background) 94%, transparent);
+    }
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  @supports (font-size: max(16px, 1rem)) {
+    input,
+    select,
+    textarea {
+      font-size: max(16px, 1rem);
+    }
   }
 
   :where(h1, h2, h3) {
@@ -141,7 +174,7 @@
   }
 
   .technology-marquee-track {
-    animation: qg-technology-marquee 32s linear infinite;
+    animation: arcorbit-technology-marquee 32s linear infinite;
   }
 
   .technology-marquee-viewport {
@@ -194,22 +227,22 @@
     line-height: 1.9;
   }
 
-  body.qg-copy-deterrent,
-  body.qg-copy-deterrent * {
+  body.arcorbit-copy-deterrent,
+  body.arcorbit-copy-deterrent * {
     user-select: none;
     -webkit-user-select: none;
   }
 
-  body.qg-copy-deterrent input,
-  body.qg-copy-deterrent textarea,
-  body.qg-copy-deterrent [contenteditable='true'],
-  body.qg-copy-deterrent .selectable {
+  body.arcorbit-copy-deterrent input,
+  body.arcorbit-copy-deterrent textarea,
+  body.arcorbit-copy-deterrent [contenteditable='true'],
+  body.arcorbit-copy-deterrent .selectable {
     user-select: text;
     -webkit-user-select: text;
   }
 
-  body.qg-copy-deterrent img,
-  body.qg-copy-deterrent svg {
+  body.arcorbit-copy-deterrent img,
+  body.arcorbit-copy-deterrent svg {
     pointer-events: none;
   }
 
@@ -217,7 +250,7 @@
   .gate-orbit-spin-reverse {
     transform-box: fill-box;
     transform-origin: center;
-    animation: qg-orbit-rotate 28s linear infinite;
+    animation: arcorbit-orbit-rotate 28s linear infinite;
   }
 
   .gate-orbit-spin-reverse {
@@ -226,13 +259,13 @@
   }
 }
 
-@keyframes qg-technology-marquee {
+@keyframes arcorbit-technology-marquee {
   to {
     transform: translateX(-50%);
   }
 }
 
-@keyframes qg-orbit-rotate {
+@keyframes arcorbit-orbit-rotate {
   to {
     transform: rotate(360deg);
   }
@@ -249,14 +282,14 @@
   }
 }
 
-body.qg-custom-cursor-enabled,
-body.qg-custom-cursor-enabled * {
+body.arcorbit-custom-cursor-enabled,
+body.arcorbit-custom-cursor-enabled * {
   cursor: none !important;
 }
 
-body.qg-custom-cursor-enabled input,
-body.qg-custom-cursor-enabled textarea,
-body.qg-custom-cursor-enabled [contenteditable='true'] {
+body.arcorbit-custom-cursor-enabled input,
+body.arcorbit-custom-cursor-enabled textarea,
+body.arcorbit-custom-cursor-enabled [contenteditable='true'] {
   cursor: text !important;
 }
 

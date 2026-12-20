@@ -4,6 +4,7 @@ import { CornerDownLeft, PenLine } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
+import { toast } from 'sonner'
 
 import { GateCore } from '@/components/home/gate-core'
 import { IdeaPreview } from '@/components/home/idea-preview'
@@ -19,10 +20,11 @@ import {
   saveIdeaSubmission,
 } from '@/lib/supabase/submissions'
 import { cn } from '@/lib/utils'
+import { getFunctionErrorCode, messageKeyForFunctionError } from '@/lib/functions-error'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const IDEA_SCHEMA = z.string().trim().min(1).max(140)
-const LAST_SUBMIT_KEY = 'qg-idea-submission-last-submit'
+const LAST_SUBMIT_KEY = 'arcorbit-idea-submission-last-submit'
 
 export function IdeaGate() {
   const { t } = useTranslation()
@@ -32,25 +34,21 @@ export function IdeaGate() {
   const [submitted, setSubmitted] = useState<string | null>(null)
   const [template, setTemplate] = useState<IdeaTemplateId | null>(null)
   const [error, setError] = useState(false)
-  const [verificationError, setVerificationError] = useState('')
+  const [gateNotice, setGateNotice] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
   const [formTicket, setFormTicket] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
   const [session, setSession] = useState(0)
   const turnstileConfigured = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim())
-  const visibleVerificationError =
-    verificationError ||
-    (!turnstileConfigured ? t('security.turnstileMissing') : '')
 
   const inputRef = useRef<HTMLInputElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
   const startedAt = useRef(0)
   const handleToken = useCallback((token: string) => {
     setTurnstileToken(token)
-    if (token) setVerificationError('')
+    if (token) setGateNotice('')
   }, [])
-  const handleCaptchaError = useCallback((message: string) => {
-    setVerificationError(message)
+  const handleCaptchaError = useCallback(() => {
     setTurnstileToken('')
   }, [])
 
@@ -63,7 +61,7 @@ export function IdeaGate() {
         if (active) setFormTicket(ticket)
       })
       .catch(() => {
-        if (active) setVerificationError(t('security.turnstileFailed'))
+        if (active) setGateNotice(t('security.turnstileFailed'))
       })
     return () => {
       active = false
@@ -82,7 +80,7 @@ export function IdeaGate() {
       token: string
       ticket: string
     }) => {
-      await saveIdeaSubmission(value, selectedTemplate, token, ticket)
+      return saveIdeaSubmission(value, selectedTemplate, token, ticket)
     },
   })
 
@@ -135,12 +133,13 @@ export function IdeaGate() {
       return
     }
 
-    if (!turnstileToken || !formTicket) {
-      setVerificationError(visibleVerificationError || t('security.turnstileFailed'))
+    if (!turnstileToken) return
+    if (!formTicket) {
+      setGateNotice(t('security.turnstileFailed'))
       return
     }
     if (Date.now() - startedAt.current < 3000) {
-      setVerificationError(t('security.waitBeforeSubmit'))
+      setGateNotice(t('security.waitBeforeSubmit'))
       return
     }
     let lastSubmit = 0
@@ -150,24 +149,29 @@ export function IdeaGate() {
       lastSubmit = 0
     }
     if (Date.now() - lastSubmit < 30_000) {
-      setVerificationError(t('security.throttle'))
+      setGateNotice(t('security.throttle'))
       return
     }
 
     setError(false)
-    setVerificationError('')
+    setGateNotice('')
     setIdea(trimmed)
     const matchedTemplate = matchIdeaTemplate(trimmed)
     setTemplate(matchedTemplate)
     submission.reset()
     try {
-      await submission.mutateAsync({
+      const requestReference = await submission.mutateAsync({
         value: trimmed,
         selectedTemplate: matchedTemplate,
         token: turnstileToken,
         ticket: formTicket,
       })
-    } catch {
+      toast.success(t('notifications.requestSent', { reference: requestReference }))
+    } catch (error) {
+      const code = await getFunctionErrorCode(error)
+      const message = t(messageKeyForFunctionError(code))
+      setGateNotice(message)
+      toast.error(message)
       setTurnstileToken('')
       setFormTicket('')
       setCaptchaKey((current) => current + 1)
@@ -206,7 +210,7 @@ export function IdeaGate() {
   return (
     <div
       id="idea-gate"
-      className="mx-auto mt-12 w-full max-w-2xl scroll-mt-24 sm:mt-16"
+      className="mx-auto mt-8 w-full max-w-2xl scroll-mt-24 sm:mt-10"
     >
       <p aria-live="polite" className="sr-only">
         {isOpen ? t('home.ideaGate.preview.eyebrow') : ''}
@@ -215,81 +219,67 @@ export function IdeaGate() {
       <div className="relative">
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-14 bottom-0 origin-bottom sm:-top-20"
+          className="pointer-events-none absolute inset-x-0 -top-8 bottom-0 origin-bottom sm:-top-10"
           animate={
             shouldReduceMotion
               ? undefined
-              : { opacity: isOpen ? 1 : 0.75, scale: isOpen ? 1.015 : 1 }
+              : { opacity: isOpen ? 1 : 0.75, scale: isOpen ? 1.01 : 1 }
           }
           transition={{ duration: 0.7, ease: EASE }}
         >
           <motion.svg
-            viewBox="0 0 640 460"
+            viewBox="0 0 640 360"
             preserveAspectRatio="none"
             className="absolute inset-0 size-full"
             fill="none"
           >
             <motion.path
-              d="M28 460V225C28 103 144 24 320 24s292 79 292 201v235"
+              d="M60 360V190C60 92 158 24 320 24s260 68 260 166v170"
               stroke="var(--color-gate-violet)"
               strokeWidth="1.5"
               initial={shouldReduceMotion ? false : { pathLength: 0 }}
-              animate={{ pathLength: 1, opacity: isOpen ? 0.3 : 0.58 }}
+              animate={{ pathLength: 1, opacity: isOpen ? 0.28 : 0.5 }}
               transition={{
-                pathLength: { duration: shouldReduceMotion ? 0 : 1.6, ease: 'easeOut' },
+                pathLength: { duration: shouldReduceMotion ? 0 : 1.4, ease: 'easeOut' },
                 opacity: { duration: shouldReduceMotion ? 0.18 : 0.4 },
               }}
             />
             <motion.path
-              d="M82 460V235C82 137 174 76 320 76s238 61 238 159v225"
-              stroke="var(--color-quantum-cyan)"
+              d="M110 360V198C110 118 188 64 320 64s210 54 210 134v162"
+              stroke="var(--color-cyan)"
               strokeWidth="1"
               initial={shouldReduceMotion ? false : { pathLength: 0 }}
-              animate={{ pathLength: 1, opacity: isOpen ? 0.18 : 0.3 }}
+              animate={{ pathLength: 1, opacity: isOpen ? 0.16 : 0.26 }}
               transition={{
-                pathLength: { duration: shouldReduceMotion ? 0 : 1.6, delay: shouldReduceMotion ? 0 : 0.12, ease: 'easeOut' },
+                pathLength: { duration: shouldReduceMotion ? 0 : 1.4, delay: shouldReduceMotion ? 0 : 0.12, ease: 'easeOut' },
                 opacity: { duration: shouldReduceMotion ? 0.18 : 0.4 },
               }}
             />
           </motion.svg>
-          <div className="absolute inset-0 rounded-t-[13rem] border border-line/70 sm:rounded-t-[17rem]" />
-          <div className="absolute inset-x-10 top-8 bottom-5 rounded-t-[11rem] border border-line/40 sm:rounded-t-[14rem]" />
-
+          <div className="absolute inset-x-[18%] top-10 h-24 rounded-full bg-gate-violet/10 blur-3xl" />
           <motion.div
-            className="absolute inset-y-0 start-0 w-1/2"
-            animate={
-              shouldReduceMotion ? undefined : { x: isOpen ? '-4%' : '0%' }
-            }
-            transition={{ duration: 0.7, ease: EASE }}
-          />
-          <motion.div
-            className="absolute inset-y-0 end-0 w-1/2"
-            animate={
-              shouldReduceMotion ? undefined : { x: isOpen ? '4%' : '0%' }
-            }
-            transition={{ duration: 0.7, ease: EASE }}
-          />
-
-          <motion.div
-            className="absolute inset-x-8 top-8 bottom-5 rounded-t-[11rem] bg-gate-violet/5 sm:rounded-t-[14rem]"
-            animate={shouldReduceMotion ? undefined : { opacity: isOpen ? 1 : 0 }}
+            className="absolute inset-x-8 top-6 bottom-6 rounded-t-[10rem] bg-gate-violet/[0.04] sm:rounded-t-[13rem]"
+            animate={shouldReduceMotion ? undefined : { opacity: isOpen ? 1 : 0.4 }}
             transition={{ duration: 0.7, ease: EASE }}
           />
         </motion.div>
 
         <div className="relative flex flex-col items-center">
-          <GateCore active={isOpen} className="relative z-10 w-32 sm:w-36" />
+          <GateCore active={isOpen} className="relative z-10 w-28 sm:w-32" />
 
           <div className="relative z-10 mt-1 w-full">
+            <p className="mb-2 text-center text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
+              {t('home.ideaGate.gateLabel')}
+            </p>
             <div
               className={cn(
-                'rounded-button border bg-card transition-colors duration-200 focus-within:border-glow/60 focus-within:ring-2 focus-within:ring-ring/30',
+                'rounded-button border bg-card/95 transition-colors duration-200 focus-within:border-glow/60 focus-within:ring-2 focus-within:ring-ring/30',
                 isOpen ? 'border-gate-violet/40' : 'border-line',
               )}
             >
               <form onSubmit={handleSubmit} noValidate>
-                <div className="flex flex-col gap-2 p-2 sm:flex-row sm:items-center">
-                  <div className="relative flex-1">
+                <div className="flex flex-col gap-2 p-1.5 sm:flex-row sm:items-stretch sm:gap-0">
+                  <div className="relative min-w-0 flex-1">
                     <label htmlFor="idea-input" className="sr-only">
                       {t('home.ideaGate.inputLabel')}
                     </label>
@@ -318,15 +308,15 @@ export function IdeaGate() {
                       spellCheck={false}
                       enterKeyHint="go"
                       maxLength={140}
-                      className="h-12 w-full rounded-button bg-transparent ps-11 pe-4 text-base font-medium text-foreground caret-quantum-cyan placeholder:text-muted-foreground focus:outline-none sm:h-14"
+                      className="h-12 w-full rounded-button bg-transparent ps-11 pe-4 text-base font-medium text-foreground caret-cyan placeholder:text-muted-foreground focus:outline-none sm:h-13"
                     />
                   </div>
 
                   <MagneticButton
                     type="submit"
                     size="lg"
-                    className="h-12 w-full px-5 sm:h-14 sm:w-auto"
-                    wrapperClassName="w-full sm:w-auto"
+                    className="h-12 w-full px-5 sm:h-13 sm:w-auto sm:rounded-[0.7rem]"
+                    wrapperClassName="w-full sm:w-auto sm:shrink-0"
                     disabled={submission.isPending}
                   >
                     {submission.isPending
@@ -343,7 +333,7 @@ export function IdeaGate() {
                     className="sr-only"
                     aria-hidden="true"
                   >
-                    <label htmlFor="idea-company-website">Company website</label>
+                    <label htmlFor="idea-company-website">{t('security.companyWebsite')}</label>
                     <input
                       id="idea-company-website"
                       name="companyWebsite"
@@ -372,32 +362,30 @@ export function IdeaGate() {
                 >
                   {t('home.ideaGate.error')}
                 </p>
-              ) : null}
-              {submission.isError ? (
+              ) : gateNotice ? (
+                <p role="alert" className="font-medium text-glow">
+                  {gateNotice}
+                </p>
+              ) : submission.isError ? (
                 <p role="alert" className="font-medium text-glow">
                   {t('content.submitError')}
-                </p>
-              ) : null}
-              {visibleVerificationError ? (
-                <p role="alert" className="font-medium text-glow">
-                  {visibleVerificationError}
                 </p>
               ) : null}
             </div>
           </div>
 
-          <div className="relative z-10 mt-7 w-full">
+          <div className="relative z-10 mt-5 w-full">
             <p className="text-center text-xs font-medium text-muted-foreground">
               {t('home.ideaGate.examplesLabel')}
             </p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center">
               {examples.map((example) => (
                 <button
                   key={example}
                   type="button"
                   dir="auto"
                   onClick={() => tryExample(example)}
-                  className="inline-flex items-center rounded-button border border-line px-3.5 py-2 text-xs font-medium text-muted-foreground transition-colors duration-200 hover:border-line-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="inline-flex shrink-0 items-center rounded-button border border-line px-3.5 py-2 text-xs font-medium text-muted-foreground transition-colors duration-200 hover:border-line-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {example}
                 </button>

@@ -52,7 +52,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
     )
   }
   if (roleQuery.data !== true) {
-    return <Navigate to="/portal" replace />
+    return <Navigate to="/403" replace />
   }
   return children
 }

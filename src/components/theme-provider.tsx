@@ -6,7 +6,7 @@ import {
   type ThemeContextValue,
 } from '@/hooks/use-theme'
 
-const THEME_STORAGE_KEY = 'qg-theme'
+const THEME_STORAGE_KEY = 'arcorbit-theme'
 
 function getInitialTheme(): Theme {
   try {

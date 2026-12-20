@@ -2,4 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /portal
-Sitemap: https://quantumgate.dev/sitemap.xml
+Disallow: /health
+Sitemap: https://arcorbit.dev/sitemap.xml

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Send } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { ContentState } from '@/components/content/content-state'
 import { Button } from '@/components/ui/button'
@@ -47,8 +48,12 @@ export function MessagesManager() {
       await queryClient.invalidateQueries({
         queryKey: ['project-messages', selectedProjectId],
       })
+      toast.success(t('notifications.messageSent'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const dateFormatter = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     dateStyle: 'medium',
@@ -102,7 +107,7 @@ export function MessagesManager() {
           {messagesQuery.data.map((message) => (
             <li
               key={message.id}
-              className={`max-w-3xl rounded-card border border-line p-4 ${message.sender_id === user?.id ? 'ms-auto bg-quantum-cyan/5' : 'bg-card'}`}
+              className={`max-w-3xl rounded-card border border-line p-4 ${message.sender_id === user?.id ? 'ms-auto bg-cyan/5' : 'bg-card'}`}
             >
               <p className="text-xs font-medium text-accent-text">
                 {message.sender_id === user?.id ? t('admin.title') : t('admin.client')}

@@ -11,6 +11,11 @@ export const contentTables = [
 ] as const
 
 export type ContentTable = (typeof contentTables)[number]
+export const PUBLIC_CONTENT_FALLBACK_EVENT = 'arcorbit:public-content-fallback'
+
+function notifyLocalFallback(): void {
+  window.dispatchEvent(new Event(PUBLIC_CONTENT_FALLBACK_EVENT))
+}
 
 export interface ContentEntry {
   id: string
@@ -33,6 +38,7 @@ export interface ContentEntry {
   project_url?: string | null
   category_ar?: string | null
   category_en?: string | null
+  is_real_client_work?: boolean
   client_name_ar?: string
   client_name_en?: string
   role_ar?: string
@@ -59,12 +65,16 @@ async function fetchContent(table: ContentTable): Promise<ContentEntry[]> {
 
     if (error) {
       console.error(`Public ${table} query failed; using local fallback data.`, error)
+      notifyLocalFallback()
       return fallbackPublicContent[table]
     }
 
-    return data.length > 0 ? data : fallbackPublicContent[table]
+    if (data.length > 0) return data
+    notifyLocalFallback()
+    return fallbackPublicContent[table]
   } catch (error) {
     console.error(`Public ${table} query failed; using local fallback data.`, error)
+    notifyLocalFallback()
     return fallbackPublicContent[table]
   }
 }

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Send, Upload } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { useParams } from 'react-router-dom'
 
 import { ContentState } from '@/components/content/content-state'
@@ -72,8 +73,12 @@ export function PortalProjectPage() {
       await queryClient.invalidateQueries({
         queryKey: ['project-messages', projectId],
       })
+      toast.success(t('notifications.messageSent'))
     },
-    onError: () => setActionError(t('portal.actionError')),
+    onError: () => {
+      setActionError(t('portal.actionError'))
+      toast.error(t('portal.actionError'))
+    },
   })
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -121,8 +126,12 @@ export function PortalProjectPage() {
     onSuccess: async () => {
       setFileError('')
       await queryClient.invalidateQueries({ queryKey: ['project-files', projectId] })
+      toast.success(t('notifications.uploaded'))
     },
-    onError: () => setFileError(t('portal.actionError')),
+    onError: () => {
+      setFileError(t('portal.actionError'))
+      toast.error(t('notifications.uploadFailed'))
+    },
   })
 
   const milestones = milestonesQuery.data ?? []
@@ -213,7 +222,7 @@ export function PortalProjectPage() {
               aria-label={t('portal.progress')}
             >
               <div
-                className="h-full rounded-full bg-quantum-cyan transition-[width]"
+                className="h-full rounded-full bg-cyan transition-[width]"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -239,7 +248,7 @@ export function PortalProjectPage() {
                   <li key={milestone.id} className="flex gap-3 rounded-card border border-line bg-card p-4">
                     <span
                       aria-hidden="true"
-                      className={`mt-1 size-3 shrink-0 rounded-full ${milestone.completed_at ? 'bg-quantum-cyan' : 'border border-line-strong'}`}
+                      className={`mt-1 size-3 shrink-0 rounded-full ${milestone.completed_at ? 'bg-cyan' : 'border border-line-strong'}`}
                     />
                     <div className="min-w-0">
                       <p className="font-medium">{milestone.title}</p>
@@ -324,7 +333,7 @@ export function PortalProjectPage() {
             {messagesQuery.data && messagesQuery.data.length > 0 ? (
               <ul className="mt-4 space-y-3">
                 {messagesQuery.data.map((item) => (
-                  <li key={item.id} className={`max-w-3xl rounded-card border border-line p-4 ${item.sender_id === user?.id ? 'ms-auto bg-quantum-cyan/5' : 'bg-card'}`}>
+                  <li key={item.id} className={`max-w-3xl rounded-card border border-line p-4 ${item.sender_id === user?.id ? 'ms-auto bg-cyan/5' : 'bg-card'}`}>
                     <p dir="auto" className="whitespace-pre-wrap text-sm">{item.body}</p>
                     <time className="mt-2 block text-xs text-muted-foreground">
                       {dateFormatter.format(new Date(item.created_at))}

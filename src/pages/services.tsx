@@ -1,6 +1,6 @@
 import {
   ArrowUpRight,
-  Globe,
+  Code2,
   LayoutDashboard,
   LifeBuoy,
   Palette,
@@ -11,9 +11,9 @@ import {
   Stethoscope,
   Store,
 } from 'lucide-react'
-import { useState, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import { ProjectProcessTimeline } from '@/components/process/project-process-timeline'
 import {
@@ -29,11 +29,14 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { usePublishedContent } from '@/lib/content'
 
 const serviceIcons: Record<string, ServiceIcon> = {
-  websites: Globe,
+  'web-design': PenTool,
+  'web-development': Code2,
   'web-apps': LayoutDashboard,
   'mobile-apps': Smartphone,
-  'ui-ux': PenTool,
   ecommerce: ShoppingBag,
+  'ui-ux': LifeBuoy,
+  // legacy slugs
+  websites: PenTool,
   maintenance: LifeBuoy,
 }
 
@@ -51,6 +54,7 @@ const audienceItems: readonly AudienceItem[] = [
 
 export function ServicesPage() {
   const { t } = useTranslation()
+  const location = useLocation()
   const services = usePublishedContent('services')
   useDocumentTitle(t('servicesPage.title'))
 
@@ -59,6 +63,18 @@ export function ServicesPage() {
   const [focusedId, setFocusedId] = useState<string | null>(null)
 
   const activeId = pinnedId ?? hoveredId ?? focusedId
+
+  useEffect(() => {
+    const hash = location.hash.replace('#', '')
+    if (!hash) return
+    const match = services.data?.find((s) => s.slug === hash)
+    if (!match) return
+    setPinnedId(match.slug)
+    const timer = window.setTimeout(() => {
+      document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 120)
+    return () => window.clearTimeout(timer)
+  }, [location.hash, services.data])
 
   function toggleGate(id: string): void {
     setPinnedId((current) => {
@@ -129,19 +145,21 @@ export function ServicesPage() {
           <div className="mt-8 grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {services.data?.map((service) => (
               <Reveal key={service.id}>
-                <TiltCard className="h-full rounded-card">
-                  <ServiceGateCard
-                    service={service}
-                    icon={serviceIcons[service.slug] ?? Globe}
-                    isOpen={activeId === service.slug}
-                    onHoverStart={handleHoverStart}
-                    onHoverEnd={handleHoverEnd}
-                    onFocusStart={handleFocusStart}
-                    onFocusEnd={handleFocusEnd}
-                    onToggle={toggleGate}
-                    onClose={closeGate}
-                  />
-                </TiltCard>
+                <div id={service.slug} className="h-full scroll-mt-24">
+                  <TiltCard className="h-full rounded-card">
+                    <ServiceGateCard
+                      service={service}
+                      icon={serviceIcons[service.slug] ?? PenTool}
+                      isOpen={activeId === service.slug}
+                      onHoverStart={handleHoverStart}
+                      onHoverEnd={handleHoverEnd}
+                      onFocusStart={handleFocusStart}
+                      onFocusEnd={handleFocusEnd}
+                      onToggle={toggleGate}
+                      onClose={closeGate}
+                    />
+                  </TiltCard>
+                </div>
               </Reveal>
             ))}
           </div>
@@ -175,7 +193,7 @@ export function ServicesPage() {
                     className="group flex h-full flex-col rounded-card border border-line bg-card p-5 transition-colors duration-200 hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <span className="flex size-10 items-center justify-center rounded-button border border-line bg-background text-accent-text transition-colors duration-200 group-hover:text-quantum-cyan">
+                      <span className="flex size-10 items-center justify-center rounded-button border border-line bg-background text-accent-text transition-colors duration-200 group-hover:text-cyan">
                         <Icon className="size-5" />
                       </span>
                       <ArrowUpRight

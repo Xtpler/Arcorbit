@@ -15,7 +15,7 @@ export function CustomCursor() {
   useEffect(() => {
     if (!enabled) return undefined
 
-    document.body.classList.add('qg-custom-cursor-enabled')
+    document.body.classList.add('arcorbit-custom-cursor-enabled')
 
     function movePointer(event: PointerEvent) {
       pointerX.set(event.clientX)
@@ -43,7 +43,7 @@ export function CustomCursor() {
     document.addEventListener('pointerout', hidePointer)
 
     return () => {
-      document.body.classList.remove('qg-custom-cursor-enabled')
+      document.body.classList.remove('arcorbit-custom-cursor-enabled')
       document.removeEventListener('pointermove', movePointer)
       document.removeEventListener('pointerover', updateHover)
       document.removeEventListener('pointerout', hidePointer)

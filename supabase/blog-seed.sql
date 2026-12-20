@@ -2,7 +2,7 @@
 alter table public.blog_posts add column if not exists reading_time integer not null default 5;
 alter table public.blog_posts add column if not exists category text not null default 'guides';
 alter table public.blog_posts add column if not exists cover_seed text not null default '';
-alter table public.blog_posts add column if not exists author text not null default 'Quantum Gate';
+alter table public.blog_posts add column if not exists author text not null default 'Arcorbit Studio';
 
 insert into public.blog_posts (
   title_ar, title_en, description_ar, description_en, slug,
@@ -75,7 +75,7 @@ Do not cut testing, security or usability; fixing failures after launch can cost
 - A price belongs to a defined scope and written assumptions.
 - Integrations, data and quality matter as much as feature count.
 - Priorities and phases reduce waste without sacrificing essentials.$en$,
-  '2026-11-18T09:00:00Z', 5, 'planning', 'estimate-orbit-01', 'Quantum Gate'
+  '2026-11-18T09:00:00Z', 5, 'planning', 'estimate-orbit-01', 'Arcorbit Studio'
 ),
 (
   'موقع أم تطبيق؟ كيف تختار', 'Website or app? A practical way to choose',
@@ -106,7 +106,7 @@ Compare development across platforms, store reviews, updates, support and user a
 - Websites improve discovery, access and sharing.
 - Apps fit recurring value or essential device capabilities.
 - Start with the simplest channel and expand from real usage.$en$,
-  '2026-11-18T09:00:00Z', 4, 'planning', 'channel-gate-02', 'Quantum Gate'
+  '2026-11-18T09:00:00Z', 4, 'planning', 'channel-gate-02', 'Arcorbit Studio'
 ),
 (
   'ما الذي يجب أن يتضمنه طلب المشروع', 'What to include in a useful project brief',
@@ -141,7 +141,7 @@ Record unknowns as questions. After submission, priorities are reviewed and a pr
 - The problem and outcome matter more than a long wish list.
 - Priorities and constraints reduce guesswork.
 - Record unknowns as questions; you do not need every answer.$en$,
-  '2026-11-18T09:00:00Z', 4, 'planning', 'brief-arc-03', 'Quantum Gate'
+  '2026-11-18T09:00:00Z', 4, 'planning', 'brief-arc-03', 'Arcorbit Studio'
 ),
 (
   'كيف تحمي موقعك من الاختراق', 'Practical ways to protect a website',
@@ -176,7 +176,7 @@ Monitor server errors, unusual sign-ins and permission changes. Collect only nec
 - Keep software current and remove unnecessary services and privileges.
 - Protect accounts, secrets and files on the server.
 - Test backups and response plans.$en$,
-  '2026-11-18T09:00:00Z', 4, 'engineering', 'secure-orbit-04', 'Quantum Gate'
+  '2026-11-18T09:00:00Z', 4, 'engineering', 'secure-orbit-04', 'Arcorbit Studio'
 ),
 (
   'كم يستغرق تطوير تطبيق جوال؟', 'How long does mobile app development take?',
@@ -211,7 +211,7 @@ For a fixed date, plan backwards and define what must work. Reduce release scope
 - Timing depends on complexity, decisions, integrations and testing.
 - Ready content and an available decision-maker reduce rework.
 - Under a tight deadline, reduce scope and protect testing time.$en$,
-  '2026-11-18T09:00:00Z', 4, 'engineering', 'mobile-timeline-05', 'Quantum Gate'
+  '2026-11-18T09:00:00Z', 4, 'engineering', 'mobile-timeline-05', 'Arcorbit Studio'
 ),
 (
   'أخطاء تصميم تقتل نسبة التحويل', 'Design mistakes that quietly hurt conversion',
@@ -250,7 +250,7 @@ Observe task completion, user questions and where people stop. Change one elemen
 - Make value, audience and the next step explicit.
 - Remove unnecessary fields and choices.
 - Test readability and task completion.$en$,
-  '2026-11-18T09:00:00Z', 4, 'design', 'conversion-path-06', 'Quantum Gate'
+  '2026-11-18T09:00:00Z', 4, 'design', 'conversion-path-06', 'Arcorbit Studio'
 )
 on conflict (slug) do update set
   title_ar = excluded.title_ar,

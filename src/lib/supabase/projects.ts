@@ -72,7 +72,7 @@ export async function fetchNotifications(userId: string) {
   const { data, error } = await supabase
     .from('notifications')
     .select('*')
-    .eq('user_id', userId)
+    .eq('recipient_id', userId)
     .order('created_at', { ascending: false })
     .limit(20)
 
@@ -87,7 +87,7 @@ export async function markNotificationRead(notificationId: string, userId: strin
     .from('notifications')
     .update({ read_at: new Date().toISOString() })
     .eq('id', notificationId)
-    .eq('user_id', userId)
+    .eq('recipient_id', userId)
 
   if (error) {
     throw error

@@ -55,7 +55,7 @@ export function SiteFooter() {
               className="inline-flex items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <Logo className="size-9" />
-              <span className="text-lg font-semibold tracking-tight">
+              <span className="text-lg font-bold tracking-[-0.05em] rtl:font-semibold rtl:tracking-normal">
                 {t('brand.name')}
               </span>
             </Link>
@@ -71,8 +71,7 @@ export function SiteFooter() {
 
         <div className="mt-8 border-t border-line pt-5 text-xs text-muted-foreground">
           <p className="text-center">
-            © {CURRENT_YEAR} <bdi>{t('brand.name')}</bdi>.{' '}
-            {t('footer.rights')}
+            © {CURRENT_YEAR} <bdi>{t('brand.name')}</bdi>
           </p>
         </div>
       </Container>

@@ -1,8 +1,8 @@
-# Quantum Gate
+# Arcorbit
 
-Bilingual (Arabic / English) website and client platform for **Quantum Gate**, a digital product studio founded by Hussian Ahmed.
+Bilingual (Arabic / English) website and client platform for **Arcorbit**, a digital product studio.
 
-**From Idea to Reality** · **من الفكرة إلى الواقع**
+**From idea to reality.** · **من الفكرة إلى الواقع**
 
 ## Stack
 
@@ -57,7 +57,7 @@ src/
 2. Public marketing pages — next.
 3. Supabase schema, auth and client portal.
 4. Admin dashboard.
-5. Multi-step project request, price estimator and polish.
+5. Six-step project brief, client portal and production polish.
 
 ## Deployment
 
@@ -65,4 +65,4 @@ The app uses client-side routing. Configure the host to rewrite unknown paths to
 
 ---
 
-© Quantum Gate — Designed & Built by Hussian Ahmed
+© 2027 Arcorbit

@@ -1,17 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="gate" x1="10" y1="8" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+    <linearGradient id="arc" x1="15" y1="10" x2="49" y2="54" gradientUnits="userSpaceOnUse">
       <stop stop-color="#7C3AED" />
       <stop offset="1" stop-color="#22D3EE" />
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="16" fill="#05060A" />
-  <g stroke="url(#gate)" stroke-linecap="round">
-    <path d="M16 52V30c0-9.941 7.163-18 16-18s16 8.059 16 18v22" stroke-width="3.5" />
-    <path d="M23 52V31c0-5.523 4.029-10 9-10s9 4.477 9 10v21" stroke-width="1.5" opacity=".65" />
-    <ellipse cx="32" cy="32" rx="22" ry="8" stroke-width="1.5" transform="rotate(45 32 32)" opacity=".9" />
-    <ellipse cx="32" cy="32" rx="22" ry="8" stroke-width="1.5" transform="rotate(-45 32 32)" opacity=".9" />
-  </g>
-  <circle cx="32" cy="32" r="9" fill="url(#gate)" opacity=".22" />
-  <circle cx="32" cy="32" r="4" fill="#FFFFFF" />
+  <path d="M14 54V31C14 17.745 22.059 8 32 8s18 9.745 18 23v23" stroke="url(#arc)" stroke-width="3.5" stroke-linecap="round" />
+  <ellipse cx="32" cy="32" rx="25" ry="9" transform="rotate(-34 32 32)" stroke="url(#arc)" stroke-width="1.75" />
+  <circle cx="32" cy="32" r="4.5" fill="#E8EAF2" />
 </svg>

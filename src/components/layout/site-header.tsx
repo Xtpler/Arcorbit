@@ -18,7 +18,7 @@ export function SiteHeader() {
   const [isScrolled, setIsScrolled] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 8)
+    const onScroll = () => setIsScrolled(window.scrollY > 24)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -27,20 +27,20 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 border-b transition-colors duration-300',
+        'sticky top-0 z-40 border-b transition-[background-color,border-color] duration-300',
         isScrolled
-          ? 'border-line bg-background/80 backdrop-blur-xl'
-          : 'border-transparent bg-background/40 backdrop-blur-md',
+          ? 'border-line bg-background/95 backdrop-blur-xl'
+          : 'border-transparent bg-transparent',
       )}
     >
       <Container className="flex h-16 items-center gap-2 sm:h-18">
         <Link
           to="/"
-          aria-label={`${t('brand.name')} — ${t('brand.tagline')}`}
+          aria-label={`${t('brand.name')} | ${t('brand.tagline')}`}
           className="group flex shrink-0 items-center gap-2.5 rounded-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <Logo className="size-9" />
-          <span className="text-base font-semibold tracking-tight sm:text-lg">
+          <span className="text-base font-bold tracking-[-0.05em] sm:text-lg rtl:font-semibold rtl:tracking-normal">
             {t('brand.name')}
           </span>
         </Link>
@@ -49,35 +49,38 @@ export function SiteHeader() {
           aria-label={t('nav.primary')}
           className="ms-5 hidden items-center gap-0.5 lg:flex"
         >
-          {mainNavItems.map((item) => item.to === '/services' ? (
-            <ServicesMegaMenu key={item.to} />
-          ) : (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                cn(
-                  'relative rounded-button px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'text-foreground'
-                    : 'text-muted-foreground hover:bg-card hover:text-foreground',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {t(item.labelKey)}
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'absolute inset-x-3 -bottom-0.5 h-px rounded-full bg-gate-violet transition-opacity',
-                      isActive ? 'opacity-100' : 'opacity-0',
-                    )}
-                  />
-                </>
-              )}
-            </NavLink>
-          ))}
+          {mainNavItems.map((item) =>
+            item.to === '/services' ? (
+              <ServicesMegaMenu key={item.to} />
+            ) : (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  cn(
+                    'relative rounded-button px-3 py-2 text-sm font-medium transition-colors',
+                    isActive
+                      ? 'text-foreground'
+                      : 'text-muted-foreground hover:bg-card hover:text-foreground',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {t(item.labelKey)}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'absolute inset-x-3 -bottom-0.5 h-px rounded-full bg-gate-violet transition-opacity',
+                        isActive ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                  </>
+                )}
+              </NavLink>
+            ),
+          )}
         </nav>
 
         <div className="ms-auto flex items-center gap-1">

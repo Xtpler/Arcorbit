@@ -111,7 +111,7 @@ export function PortalResetPasswordPage() {
             </div>
             <div className="mt-2" aria-live="polite">
               <div className="h-1 overflow-hidden rounded-full bg-line">
-                <div className={`h-full transition-all ${password.length >= 14 ? 'w-full bg-quantum-cyan' : password.length >= 10 ? 'w-2/3 bg-gate-violet' : password.length >= 6 ? 'w-1/3 bg-glow' : 'w-0'}`} />
+                <div className={`h-full transition-all ${password.length >= 14 ? 'w-full bg-cyan' : password.length >= 10 ? 'w-2/3 bg-gate-violet' : password.length >= 6 ? 'w-1/3 bg-glow' : 'w-0'}`} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {t(password.length >= 14 ? 'portal.passwordStrong' : password.length >= 10 ? 'portal.passwordGood' : 'portal.passwordWeak')}

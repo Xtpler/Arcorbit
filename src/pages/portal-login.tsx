@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
+import { toast } from 'sonner'
 
 import { PortalFrame } from '@/components/portal/portal-frame'
 import { TurnstileField } from '@/components/security/turnstile-field'
@@ -12,7 +13,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { supabase } from '@/lib/supabase/client'
 
 type AuthMode = 'signin' | 'signup' | 'reset'
-const AUTH_THROTTLE_KEY = 'qg-auth-last-submit'
+const AUTH_THROTTLE_KEY = 'arcorbit-auth-last-submit'
 
 function getReturnPath(state: unknown, fallback = '/portal'): string {
   if (typeof state !== 'object' || state === null || !('from' in state)) {
@@ -34,22 +35,32 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
-  const [verificationError, setVerificationError] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [captchaKey, setCaptchaKey] = useState(0)
   const startedAt = useRef(0)
+  const formRef = useRef<HTMLFormElement>(null)
   const onToken = useCallback((token: string) => {
     setTurnstileToken(token)
-    if (token) setVerificationError('')
   }, [])
-  const onCaptchaError = useCallback((captchaError: string) => {
-    setVerificationError(captchaError)
+  const onCaptchaError = useCallback(() => {
     setTurnstileToken('')
   }, [])
   useEffect(() => {
     startedAt.current = Date.now()
   }, [])
+
+  function resetAuthForm(nextMode: AuthMode) {
+    formRef.current?.reset()
+    setMode(nextMode)
+    setMessage('')
+    setError('')
+    setPassword('')
+    setShowPassword(false)
+    setTurnstileToken('')
+    setCaptchaKey((current) => current + 1)
+    setBusy(false)
+  }
   useDocumentTitle(t(adminOnly ? 'admin.loginTitle' : 'portal.dashboard'))
 
   if (!loading && user) {
@@ -90,7 +101,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
       return
     }
     if (!turnstileToken) {
-      setError(verificationError || t('security.turnstileFailed'))
+      setError(t('security.turnstileFailed'))
       setBusy(false)
       return
     }
@@ -122,6 +133,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
       return
     }
 
+    let completed = false
     try {
       if (mode === 'reset') {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(
@@ -134,6 +146,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
         if (resetError) {
           setError(t('portal.authError'))
         } else {
+          completed = true
           setMessage(t('portal.resetSent'))
         }
       } else if (mode === 'signup') {
@@ -149,8 +162,11 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
         if (signUpError) {
           setError(t('portal.authError'))
         } else if (data.session) {
+          completed = true
+          toast.success(t('notifications.signedIn'))
           navigate('/portal', { replace: true })
         } else {
+          completed = true
           setMessage(t('portal.checkEmail'))
         }
       } else {
@@ -162,6 +178,8 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
         if (signInError) {
           setError(t('portal.authError'))
         } else {
+          completed = true
+          toast.success(t('notifications.signedIn'))
           navigate(
             getReturnPath(location.state, adminOnly ? '/admin' : '/portal'),
             { replace: true },
@@ -173,14 +191,13 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
     } finally {
       setBusy(false)
       setTurnstileToken('')
-      setPassword('')
+      if (completed) setPassword('')
       setCaptchaKey((current) => current + 1)
     }
   }
 
   async function continueWithGoogle() {
     if (!turnstileToken) {
-      setError(verificationError || t('security.turnstileFailed'))
       return
     }
     if (Date.now() - startedAt.current < 3000) {
@@ -229,7 +246,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
     <PortalFrame>
       <section className="mx-auto max-w-lg rounded-card border border-line bg-card p-6 sm:p-9">
         <p className="text-sm font-semibold text-accent-text">
-          {t('portal.dashboard')}
+          {t(adminOnly ? 'admin.title' : 'portal.dashboard')}
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">
           {adminOnly
@@ -239,7 +256,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
               : t('portal.signInTitle')}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          {t('portal.signInDescription')}
+          {t(adminOnly ? 'admin.loginDescription' : 'portal.signInDescription')}
         </p>
         {sessionError ? (
           <p role="alert" className="mt-4 rounded-button border border-glow/30 p-3 text-sm text-glow">
@@ -254,13 +271,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
                   key={nextMode}
                   type="button"
                   aria-pressed={mode === nextMode}
-                  onClick={() => {
-                    setMode(nextMode)
-                    setMessage('')
-                    setError('')
-                    setTurnstileToken('')
-                    setCaptchaKey((current) => current + 1)
-                  }}
+                  onClick={() => resetAuthForm(nextMode)}
                   className={`rounded-button px-3 py-2 text-sm font-medium ${mode === nextMode ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}
                 >
                   {nextMode === 'signin' ? t('portal.signIn') : t('portal.signUp')}
@@ -269,12 +280,12 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
             </div>
         ) : null}
 
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+        <form ref={formRef} className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <div
             className="sr-only"
             aria-hidden="true"
           >
-            <label htmlFor="auth-company-website">Company website</label>
+            <label htmlFor="auth-company-website">{t('security.companyWebsite')}</label>
             <input
               id="auth-company-website"
               name="companyWebsite"
@@ -335,7 +346,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
               {mode === 'signup' ? (
                 <div className="mt-2" aria-live="polite">
                   <div className="h-1 overflow-hidden rounded-full bg-line">
-                    <div className={`h-full transition-all ${password.length >= 14 ? 'w-full bg-quantum-cyan' : password.length >= 10 ? 'w-2/3 bg-gate-violet' : password.length >= 6 ? 'w-1/3 bg-glow' : 'w-0'}`} />
+                    <div className={`h-full transition-all ${password.length >= 14 ? 'w-full bg-cyan' : password.length >= 10 ? 'w-2/3 bg-gate-violet' : password.length >= 6 ? 'w-1/3 bg-glow' : 'w-0'}`} />
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {t(password.length >= 14 ? 'portal.passwordStrong' : password.length >= 10 ? 'portal.passwordGood' : 'portal.passwordWeak')}
@@ -347,7 +358,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
           <TurnstileField key={captchaKey} onToken={onToken} onError={onCaptchaError} />
 
           {message ? (
-            <p role="status" className="rounded-button border border-line p-3 text-sm text-quantum-cyan">
+            <p role="status" className="rounded-button border border-line p-3 text-sm text-cyan">
               {message}
             </p>
           ) : null}
@@ -372,11 +383,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
           <>
             <button
               type="button"
-              onClick={() => {
-                setMode('reset')
-                setMessage('')
-                setError('')
-              }}
+              onClick={() => resetAuthForm('reset')}
               className="mt-4 text-sm text-accent-text underline-offset-4 hover:underline"
             >
               {t('portal.forgotPassword')}
@@ -401,11 +408,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
         {mode === 'reset' ? (
           <button
             type="button"
-            onClick={() => {
-              setMode('signin')
-              setMessage('')
-              setError('')
-            }}
+            onClick={() => resetAuthForm('signin')}
             className="mt-5 text-sm text-accent-text underline-offset-4 hover:underline"
           >
             {t('portal.backToSignIn')}

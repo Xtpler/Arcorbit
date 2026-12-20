@@ -1,5 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { Button } from '@/components/ui/button'
+import { createErrorReference, logClientError } from '@/lib/errors'
 
 interface TurnstileOptions {
   sitekey: string
@@ -31,70 +34,145 @@ function loadTurnstileScript(): Promise<void> {
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
     script.async = true
     script.defer = true
-    script.onload = () => window.turnstile ? resolve() : reject(new Error('Turnstile did not initialize.'))
-    script.onerror = () => reject(new Error('Turnstile could not load.'))
+    const timeoutId = window.setTimeout(() => {
+      scriptPromise = null
+      script.remove()
+      reject(new Error('Turnstile timed out while loading.'))
+    }, 10_000)
+    script.onload = () => {
+      window.clearTimeout(timeoutId)
+      resolve()
+    }
+    script.onerror = () => {
+      window.clearTimeout(timeoutId)
+      scriptPromise = null
+      script.remove()
+      reject(new Error('Turnstile could not be loaded.'))
+    }
     document.head.appendChild(script)
   })
 
   return scriptPromise
 }
 
-export function TurnstileField({
-  onToken,
-  onError,
-}: {
+interface TurnstileFieldProps {
   onToken: (token: string) => void
-  onError: (message: string) => void
-}) {
+  onError?: () => void
+  className?: string
+}
+
+type ErrorState = { message: string; reference: string }
+
+export function TurnstileField({ onToken, onError, className }: TurnstileFieldProps) {
   const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
-  const callbackRef = useRef({ onToken, onError })
-  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() ?? ''
+  const widgetIdRef = useRef<string | null>(null)
+  const onTokenRef = useRef(onToken)
+  const onErrorRef = useRef(onError)
+  const referenceRef = useRef(createErrorReference())
+  const [error, setError] = useState<ErrorState | null>(null)
+  const [retryKey, setRetryKey] = useState(0)
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()
 
-  useEffect(() => {
-    callbackRef.current = { onToken, onError }
-  }, [onError, onToken])
+  onTokenRef.current = onToken
+  onErrorRef.current = onError
 
   useEffect(() => {
     if (!siteKey) {
-      callbackRef.current.onError(t('security.turnstileMissing'))
-      return undefined
+      const reference = referenceRef.current
+      const message = import.meta.env.DEV
+        ? t('security.turnstileMissingDev')
+        : t('security.turnstileUnavailable')
+      console.error('[security] Turnstile is not configured.', { reference })
+      void logClientError(new Error('Turnstile site key is missing.'), reference)
+      setError({ message, reference })
+      onTokenRef.current('')
+      onErrorRef.current?.()
+      return
     }
 
-    let active = true
-    let widgetId: string | null = null
-    void loadTurnstileScript()
+    let cancelled = false
+
+    loadTurnstileScript()
       .then(() => {
-        if (!active || !containerRef.current || !window.turnstile) return
-        widgetId = window.turnstile.render(containerRef.current, {
+        if (cancelled || !containerRef.current || !window.turnstile) return
+        containerRef.current.innerHTML = ''
+        widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
-          theme: 'auto',
-          callback: (token) => callbackRef.current.onToken(token),
+          callback: (token) => {
+            setError(null)
+            onTokenRef.current(token)
+          },
           'expired-callback': () => {
-            callbackRef.current.onToken('')
-            callbackRef.current.onError(t('security.turnstileFailed'))
+            setError(null)
+            onTokenRef.current('')
           },
           'error-callback': () => {
-            callbackRef.current.onToken('')
-            callbackRef.current.onError(t('security.turnstileFailed'))
+            const reference = createErrorReference()
+            referenceRef.current = reference
+            console.error('[security] Turnstile failed to verify.', { reference })
+            void logClientError(new Error('Turnstile failed to verify the challenge.'), reference)
+            setError({ message: t('security.turnstileFailed'), reference })
+            onTokenRef.current('')
+            onErrorRef.current?.()
           },
+          theme: 'auto',
         })
       })
-      .catch(() => callbackRef.current.onError(t('security.turnstileFailed')))
+      .catch((loadError: unknown) => {
+        if (cancelled) return
+        const reference = referenceRef.current
+        console.error('[security] Turnstile could not load.', { reference, error: loadError })
+        void logClientError(
+          loadError instanceof Error ? loadError : new Error('Turnstile script could not load.'),
+          reference,
+        )
+        setError({ message: t('security.turnstileUnavailable'), reference })
+        onTokenRef.current('')
+        onErrorRef.current?.()
+      })
 
     return () => {
-      active = false
-      if (widgetId && window.turnstile) window.turnstile.remove(widgetId)
+      cancelled = true
+      const widgetId = widgetIdRef.current
+      if (widgetId && window.turnstile) {
+        window.turnstile.remove(widgetId)
+      }
+      widgetIdRef.current = null
+      if (containerRef.current) {
+        containerRef.current.innerHTML = ''
+      }
     }
-  }, [siteKey, t])
+  }, [retryKey, siteKey, t])
+
+  if (!siteKey) {
+    return (
+      <div role="status" className={`rounded-card border border-line bg-background p-3 text-sm ${className ?? ''}`}>
+        <p className="text-muted-foreground">{error?.message ?? t('security.turnstileUnavailable')}</p>
+      </div>
+    )
+  }
 
   return (
-    <div>
-      <div ref={containerRef} aria-label={t('security.turnstileLabel')} />
-      {!siteKey ? (
-        <p role="alert" className="mt-2 text-sm text-glow">
-          {t('security.turnstileMissing')}
-        </p>
+    <div className={className}>
+      <div ref={containerRef} className="min-h-[65px]" />
+      {error ? (
+        <div role="alert" className="mt-2 rounded-card border border-line bg-background p-3 text-sm">
+          <p className="text-muted-foreground">{error.message}</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="mt-2 px-0"
+            onClick={() => {
+              referenceRef.current = createErrorReference()
+              setError(null)
+              setRetryKey((value) => value + 1)
+            }}
+          >
+            {t('security.retryVerification')}
+          </Button>
+        </div>
       ) : null}
     </div>
   )

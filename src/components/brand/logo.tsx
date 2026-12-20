@@ -8,7 +8,7 @@ interface LogoProps {
 
 export function Logo({ className }: LogoProps) {
   const rawId = useId().replace(/:/g, '')
-  const gradientId = `qg-gate-${rawId}`
+  const gradientId = `arcorbit-mark-${rawId}`
 
   return (
     <svg
@@ -23,7 +23,7 @@ export function Logo({ className }: LogoProps) {
       <defs>
         <linearGradient id={gradientId} x1="10" y1="8" x2="56" y2="58" gradientUnits="userSpaceOnUse">
           <stop style={{ stopColor: 'var(--color-gate-violet)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--color-quantum-cyan)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-cyan)' }} />
         </linearGradient>
       </defs>
       <g stroke={`url(#${gradientId})`} strokeLinecap="round">
@@ -31,32 +31,16 @@ export function Logo({ className }: LogoProps) {
           d="M16 52V30c0-9.941 7.163-18 16-18s16 8.059 16 18v22"
           strokeWidth="3.5"
         />
-        <path
-          d="M23 52V31c0-5.523 4.029-10 9-10s9 4.477 9 10v21"
-          strokeWidth="1.5"
-          opacity=".65"
-        />
         <ellipse
           cx="32"
           cy="32"
-          rx="22"
-          ry="8"
+          rx="24"
+          ry="9"
           strokeWidth="1.5"
-          transform="rotate(45 32 32)"
-          opacity=".9"
-        />
-        <ellipse
-          cx="32"
-          cy="32"
-          rx="22"
-          ry="8"
-          strokeWidth="1.5"
-          transform="rotate(-45 32 32)"
-          opacity=".9"
+          transform="rotate(-34 32 32)"
         />
       </g>
-      <circle cx="32" cy="32" r="9" fill={`url(#${gradientId})`} opacity=".22" />
-      <circle cx="32" cy="32" r="4" fill="var(--color-primary-foreground)" />
+      <circle cx="32" cy="32" r="4.5" fill="#E8EAF2" />
     </svg>
   )
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { ContentState } from '@/components/content/content-state'
 import { Button } from '@/components/ui/button'
@@ -38,6 +39,7 @@ const EMPTY_VALUES: AdminContentValues = {
   project_url: '',
   category_ar: '',
   category_en: '',
+  is_real_client_work: false,
   client_name_ar: '',
   client_name_en: '',
   role_ar: '',
@@ -50,7 +52,7 @@ const EMPTY_VALUES: AdminContentValues = {
   category: 'planning',
   reading_time: '5',
   cover_seed: '',
-  author: 'Quantum Gate',
+  author: 'Arcorbit Studio',
 }
 
 function getTableLabelKey(table: AdminContentTable): string {
@@ -74,11 +76,12 @@ function getEntryValues(entry: AdminContentEntry | null): AdminContentValues {
     project_url: entry.project_url ?? '',
     category_ar: entry.category_ar ?? '',
     category_en: entry.category_en ?? '',
+    is_real_client_work: entry.is_real_client_work ?? false,
     published_at: entry.published_at ?? null,
     category: entry.category ?? 'planning',
     reading_time: String(entry.reading_time ?? 5),
     cover_seed: entry.cover_seed ?? entry.slug,
-    author: entry.author ?? 'Quantum Gate',
+    author: entry.author ?? 'Arcorbit Studio',
   }
 }
 
@@ -99,17 +102,23 @@ export function AdminContentManager({ table }: ContentManagerProps) {
       setEditing(null)
       setActionError('')
       await queryClient.invalidateQueries({ queryKey: ['admin-content', table] })
+      toast.success(t('admin.saved'))
     },
-    onError: (error) => {
-      setActionError(error instanceof Error ? error.message : t('admin.actionError'))
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
     },
   })
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteAdminContent(table, id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin-content', table] })
+      toast.success(t('admin.deleted'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const imageMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -145,13 +154,15 @@ export function AdminContentManager({ table }: ContentManagerProps) {
       return supabase.storage.from('portfolio').getPublicUrl(path).data.publicUrl
     },
     onSuccess: (url) => {
+      toast.success(t('notifications.uploaded'))
       const imageInput = formRef.current?.elements.namedItem('image_url')
       if (imageInput instanceof HTMLInputElement) {
         imageInput.value = url
       }
     },
-    onError: (error) => {
-      setActionError(error instanceof Error ? error.message : t('admin.actionError'))
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('notifications.uploadFailed'))
     },
   })
 
@@ -169,12 +180,19 @@ export function AdminContentManager({ table }: ContentManagerProps) {
     }
     const value = { ...EMPTY_VALUES, id: editing?.id ?? '', sort_order: order }
     for (const key of Object.keys(EMPTY_VALUES) as (keyof AdminContentValues)[]) {
-      if (key === 'id' || key === 'sort_order' || key === 'is_published' || key === 'published_at') {
+      if (
+        key === 'id' ||
+        key === 'sort_order' ||
+        key === 'is_published' ||
+        key === 'is_real_client_work' ||
+        key === 'published_at'
+      ) {
         continue
       }
-      value[key] = String(formData.get(key) ?? '')
+      value[key] = String(formData.get(key) ?? '') as never
     }
     value.is_published = formData.get('is_published') === 'on'
+    value.is_real_client_work = formData.get('is_real_client_work') === 'on'
     value.published_at = editing?.published_at ?? null
     saveMutation.mutate(value)
   }
@@ -281,6 +299,14 @@ export function AdminContentManager({ table }: ContentManagerProps) {
                 label={t('admin.uploadImage')}
                 onSelect={(file) => imageMutation.mutate(file)}
               />
+              <label className="flex items-center gap-2 rounded-button border border-line bg-background px-3 py-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="is_real_client_work"
+                  defaultChecked={values.is_real_client_work}
+                />
+                {t('admin.realClientWork')}
+              </label>
             </>
           ) : null}
           {table === 'testimonials' ? (
@@ -317,7 +343,7 @@ export function AdminContentManager({ table }: ContentManagerProps) {
               type="checkbox"
               name="is_published"
               defaultChecked={values.is_published}
-              className="size-4 accent-quantum-cyan"
+              className="size-4 accent-cyan"
             />
             {t('admin.published')}
           </label>

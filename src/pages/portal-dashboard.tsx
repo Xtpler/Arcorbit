@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, Bell, LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Link } from 'react-router-dom'
 
 import { ContentState } from '@/components/content/content-state'
@@ -48,6 +49,7 @@ export function PortalDashboardPage() {
       }
     },
     onError: () => setActionError(t('portal.actionError')),
+    onSuccess: () => toast.success(t('notifications.signedOut')),
   })
 
   const displayName =
@@ -170,7 +172,11 @@ export function PortalDashboardPage() {
                   className={`flex flex-col gap-3 rounded-card border border-line bg-card p-4 sm:flex-row sm:items-center sm:justify-between ${notification.read_at ? 'opacity-75' : ''}`}
                 >
                   <div>
-                    <p className="font-medium">{notification.title}</p>
+                    <p className="font-medium">
+                      {i18n.resolvedLanguage === 'ar'
+                        ? notification.title_ar || notification.title
+                        : notification.title_en || notification.title}
+                    </p>
                     {notification.body ? (
                       <p className="mt-1 text-sm text-muted-foreground">{notification.body}</p>
                     ) : null}

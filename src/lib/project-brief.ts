@@ -59,10 +59,15 @@ const timelineSchema = z.object({
   deliveryPlan: z.enum(['mvp', 'full']),
 })
 
+const budgetRanges = ['unspecified', 'small', 'medium', 'large'] as const
+
 const detailsSchema = z.object({
+  projectName: z.string().trim().min(2).max(120),
+  businessType: z.string().trim().min(2).max(120),
   description: z.string().trim().min(10).max(5000),
   references: z.string().max(1800),
   preferredContactTime: z.enum(['anytime', 'morning', 'afternoon', 'evening']),
+  budget: z.enum(budgetRanges).default('unspecified'),
 })
 
 const contactSchema = z.object({
@@ -81,6 +86,7 @@ export const projectBriefSchema = z.object({
   timeline: timelineSchema,
   details: detailsSchema,
   contact: contactSchema,
+  consultation: z.boolean().default(false),
 }).superRefine((brief, context) => {
   if (!brief.service) {
     context.addIssue({
@@ -163,6 +169,7 @@ export const projectBriefDraftSchema = z.object({
   timeline: timelineSchema.partial().optional(),
   details: detailsSchema.partial().optional(),
   contact: contactSchema.partial().optional(),
+  consultation: z.boolean().optional(),
 })
 
 export type ProjectBriefValues = z.infer<typeof projectBriefSchema>
@@ -188,9 +195,12 @@ export const emptyProjectBrief: ProjectBriefValues = {
     deliveryPlan: 'mvp',
   },
   details: {
+    projectName: '',
+    businessType: '',
     description: '',
     references: '',
     preferredContactTime: 'anytime',
+    budget: 'unspecified',
   },
   contact: {
     name: '',
@@ -198,4 +208,5 @@ export const emptyProjectBrief: ProjectBriefValues = {
     whatsapp: '',
     telegram: '',
   },
+  consultation: false,
 }

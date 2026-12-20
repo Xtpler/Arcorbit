@@ -1,13 +1,16 @@
 import { useMutation } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { useSearchParams } from 'react-router-dom'
 
 import { AdminFrame, type AdminNavItem } from '@/components/admin/admin-frame'
 import { ClientsManager } from '@/components/admin/clients-manager'
 import { AdminContentManager } from '@/components/admin/content-manager'
+import { ErrorsManager } from '@/components/admin/errors-manager'
 import { LeadsManager } from '@/components/admin/leads-manager'
 import { MessagesManager } from '@/components/admin/messages-manager'
+import { ContactMessagesManager } from '@/components/admin/contact-messages-manager'
 import { AdminOverview } from '@/components/admin/overview'
 import { ProjectsManager } from '@/components/admin/projects-manager'
 import { SettingsManager } from '@/components/admin/settings-manager'
@@ -23,6 +26,8 @@ const NAV_ITEMS: AdminNavItem[] = [
   { id: 'clients', label: 'admin.clients' },
   { id: 'projects', label: 'admin.projects' },
   { id: 'messages', label: 'admin.messages' },
+  { id: 'contact_messages', label: 'admin.contactMessages' },
+  { id: 'errors', label: 'admin.errors' },
   { id: 'services', label: 'admin.services' },
   { id: 'portfolio_items', label: 'admin.portfolio' },
   { id: 'blog_posts', label: 'admin.blog' },
@@ -54,6 +59,8 @@ export function AdminPage() {
         throw error
       }
     },
+    onSuccess: () => toast.success(t('notifications.signedOut')),
+    onError: () => toast.error(t('portal.actionError')),
   })
 
   function selectSection(section: string) {
@@ -66,6 +73,8 @@ export function AdminPage() {
     if (activeSection === 'clients') return <ClientsManager />
     if (activeSection === 'projects') return <ProjectsManager />
     if (activeSection === 'messages') return <MessagesManager />
+    if (activeSection === 'contact_messages') return <ContactMessagesManager />
+    if (activeSection === 'errors') return <ErrorsManager />
     if (activeSection === 'settings') return <SettingsManager />
     if (CONTENT_TABLES.includes(activeSection as AdminContentTable)) {
       return <AdminContentManager table={activeSection as AdminContentTable} />

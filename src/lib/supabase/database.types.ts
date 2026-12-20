@@ -52,6 +52,7 @@ type PortfolioRow = ContentFields & {
   project_url: string | null
   category_ar: string | null
   category_en: string | null
+  is_real_client_work: boolean
 }
 
 type PackageRow = ContentFields & {
@@ -159,12 +160,36 @@ type SiteSettingRow = Timestamps & {
   value: Json
 }
 
+type ContactMessageRow = Timestamps & {
+  id: string
+  name: string
+  contact: string
+  subject: string
+  message: string
+}
+
 type NotificationRow = Timestamps & {
   id: string
   user_id: string
+  recipient_id: string
+  type: string
   title: string
+  title_ar: string
+  title_en: string
   body: string
+  link: string | null
   read_at: string | null
+}
+
+type ErrorLogRow = {
+  id: string
+  created_at: string
+  updated_at: string
+  route: string
+  message: string
+  ref_code: string
+  user_agent: string
+  resolved: boolean
 }
 
 type RequestRateLimitRow = Timestamps & {
@@ -193,6 +218,7 @@ export type Database = {
       project_requests: TableDefinition<ProjectRequestRow>
       project_request_notes: TableDefinition<ProjectRequestNoteRow>
       idea_submissions: TableDefinition<IdeaSubmissionRow>
+      contact_messages: TableDefinition<ContactMessageRow>
       projects: TableDefinition<ProjectRow>
       project_milestones: TableDefinition<ProjectMilestoneRow>
       project_files: TableDefinition<ProjectFileRow>
@@ -201,6 +227,7 @@ export type Database = {
       blog_posts: TableDefinition<BlogPostRow>
       site_settings: TableDefinition<SiteSettingRow>
       notifications: TableDefinition<NotificationRow>
+      error_logs: TableDefinition<ErrorLogRow>
       project_request_rate_limits: TableDefinition<RequestRateLimitRow>
     }
     Views: Record<string, never>
@@ -212,6 +239,15 @@ export type Database = {
       consume_project_request_rate_limit: {
         Args: { _ip_hash: string }
         Returns: boolean
+      }
+      admin_create_client_notification: {
+        Args: {
+          _recipient_id: string
+          _title: string
+          _body: string
+          _link: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

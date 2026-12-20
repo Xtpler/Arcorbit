@@ -1,92 +1,27 @@
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from 'framer-motion'
+import { ArrowUpRight } from 'lucide-react'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 
-import { Logo } from '@/components/brand/logo'
 import { Container } from '@/components/ui/container'
+import { MagneticButton } from '@/components/ui/magnetic-button'
 import { Reveal } from '@/components/ui/reveal'
-import { AnimatedCounter } from '@/components/ui/animated-counter'
 
-const stepKeys = ['discover', 'plan', 'design', 'build', 'launch', 'support'] as const
-
-interface ProcessStepProps {
-  index: number
-  progress: MotionValue<number>
-  title: string
-  description: string
-  reduceMotion: boolean | null
-}
-
-function ProcessStep({
-  index,
-  progress,
-  title,
-  description,
-  reduceMotion,
-}: ProcessStepProps) {
-  const start = index / stepKeys.length
-  const focus = (index + 0.6) / stepKeys.length
-  const end = (index + 1.2) / stepKeys.length
-  const opacity = useTransform(
-    progress,
-    [start, focus, Math.min(1, end)],
-    [0.55, 1, 1],
-  )
-
-  return (
-    <motion.li
-      style={{ opacity }}
-      initial={reduceMotion ? false : { y: 32 }}
-      whileInView={{ y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{
-        duration: reduceMotion ? 0.2 : 0.55,
-        delay: reduceMotion ? 0 : index * 0.08,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className="flex items-start gap-4 rounded-button border border-line bg-background/80 p-4"
-    >
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-line-strong text-xs font-semibold tabular-nums text-quantum-cyan">
-        {String(index + 1).padStart(2, '0')}
-      </span>
-      <div>
-        <h3 className="font-semibold">{title}</h3>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
-      </div>
-    </motion.li>
-  )
-}
+const steps = ['discover', 'plan', 'design', 'build', 'launch'] as const
 
 export function ProcessStory() {
   const { t } = useTranslation()
   const reduceMotion = useReducedMotion()
-  const rootRef = useRef<HTMLElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
-    target: rootRef,
-    offset: ['start 75%', 'end 35%'],
+    target: ref,
+    offset: ['start 80%', 'end 45%'],
   })
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 24,
-    mass: 0.2,
-  })
-  const fillScale = useTransform(
-    reduceMotion ? scrollYProgress : smoothProgress,
-    [0, 1],
-    [0, 1],
-  )
+  const fill = useTransform(scrollYProgress, [0, 1], [0, 1])
 
   return (
-    <section ref={rootRef} className="relative py-12 sm:py-16">
+    <section ref={ref} className="relative py-12 sm:py-16">
       <Container>
         <Reveal>
           <div className="max-w-3xl">
@@ -99,63 +34,55 @@ export function ProcessStory() {
           </div>
         </Reveal>
 
-        <div className="mt-7 grid grid-cols-3 gap-3 sm:max-w-xl">
-          <AnimatedCounter value={6} label={t('home.process.metrics.steps')} />
-          <AnimatedCounter value={3} label={t('home.process.metrics.disciplines')} />
-          <AnimatedCounter value={2} label={t('home.process.metrics.languages')} />
-        </div>
-
-        <div className="mt-8 grid min-h-[34rem] items-center gap-8 rounded-card border border-line bg-card/70 p-5 sm:p-8 lg:grid-cols-[0.75fr_1.25fr]">
-          <div className="relative mx-auto flex aspect-square w-44 items-center justify-center sm:w-56">
-            <div className="absolute inset-[18%] overflow-hidden rounded-t-full border border-line-strong">
-              <motion.div
-                className="absolute inset-x-0 bottom-0 h-full origin-bottom bg-gradient-to-t from-gate-violet/50 via-quantum-cyan/20 to-transparent"
-                style={{ scaleY: fillScale }}
-              />
-            </div>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 200 200"
-              fill="none"
-              className="absolute inset-0 size-full"
-            >
-              <ellipse
-                cx="100"
-                cy="100"
-                rx="91"
-                ry="31"
-                transform="rotate(34 100 100)"
-                stroke="var(--color-gate-violet)"
-                strokeWidth="1.2"
-                opacity=".6"
-              />
-              <ellipse
-                cx="100"
-                cy="100"
-                rx="91"
-                ry="31"
-                transform="rotate(-34 100 100)"
-                stroke="var(--color-quantum-cyan)"
-                strokeWidth="1.2"
-                opacity=".5"
-              />
-            </svg>
-            <Logo className="relative size-14" />
+        <div className="relative mt-10">
+          {/* Desktop horizontal line */}
+          <div aria-hidden="true" className="absolute start-0 end-0 top-5 hidden h-px bg-line md:block">
+            {reduceMotion ? (
+              <div className="h-full w-full bg-gate-violet/70" />
+            ) : (
+              <motion.div className="h-full origin-left bg-gate-violet rtl:origin-right" style={{ scaleX: fill }} />
+            )}
           </div>
 
-          <ol className="space-y-3">
-            {stepKeys.map((key, index) => (
-              <ProcessStep
-                key={key}
-                index={index}
-                progress={smoothProgress}
-                title={t(`home.process.steps.${key}.title`)}
-                description={t(`home.process.steps.${key}.description`)}
-                reduceMotion={reduceMotion}
-              />
+          {/* Mobile vertical line */}
+          <div aria-hidden="true" className="absolute bottom-0 start-5 top-0 w-px bg-line md:hidden">
+            {reduceMotion ? (
+              <div className="h-full w-full bg-gate-violet/70" />
+            ) : (
+              <motion.div className="w-full origin-top bg-gate-violet" style={{ scaleY: fill }} />
+            )}
+          </div>
+
+          <ol className="grid gap-8 md:grid-cols-5 md:gap-4">
+            {steps.map((step, index) => (
+              <li key={step} className="relative ps-14 md:ps-0 md:pt-12">
+                <span className="absolute start-0 top-0 flex size-10 items-center justify-center rounded-full border border-gate-violet/50 bg-background text-sm font-semibold text-foreground md:start-0 md:top-0">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <h3 className="text-base font-semibold">
+                  {t(`home.process.steps.${step}.title`)}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {t(`home.process.steps.${step}.description`)}
+                </p>
+              </li>
             ))}
           </ol>
         </div>
+
+        <Reveal delay={0.1}>
+          <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-6">
+            <p className="text-sm font-medium text-accent-text">
+              {t('home.process.priceNote')}
+            </p>
+            <MagneticButton asChild size="md" className="sm:ms-auto">
+              <Link to="/start">
+                {t('nav.startProject')}
+                <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+              </Link>
+            </MagneticButton>
+          </div>
+        </Reveal>
       </Container>
     </section>
   )

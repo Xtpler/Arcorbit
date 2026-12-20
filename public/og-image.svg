@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="arc" x1="120" y1="110" x2="370" y2="510" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7C3AED" />
+      <stop offset="1" stop-color="#22D3EE" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(460 210 -250 548 835 260)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7C3AED" stop-opacity=".24" />
+      <stop offset="1" stop-color="#05060A" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#05060A" />
+  <rect width="1200" height="630" fill="url(#glow)" />
+  <path d="M70 530H1130" stroke="#1F2335" />
+  <g transform="translate(145 118) scale(4.5)">
+    <path d="M14 54V31C14 17.745 22.059 8 32 8s18 9.745 18 23v23" stroke="url(#arc)" stroke-width="1.55" stroke-linecap="round" />
+    <ellipse cx="32" cy="32" rx="25" ry="9" transform="rotate(-34 32 32)" stroke="url(#arc)" stroke-width=".8" />
+    <circle cx="32" cy="32" r="4.5" fill="#E8EAF2" />
+  </g>
+  <text x="470" y="310" fill="#E8EAF2" font-family="Space Grotesk, sans-serif" font-size="96" font-weight="700" letter-spacing="-5">Arcorbit</text>
+  <text x="478" y="376" fill="#A78BFA" font-family="Space Grotesk, sans-serif" font-size="28" font-weight="500">From idea to reality.</text>
+  <text x="820" y="460" fill="#E8EAF2" font-family="Cairo, sans-serif" font-size="38" font-weight="600" direction="rtl">أركوربت</text>
+  <circle cx="800" cy="459" r="5" fill="#22D3EE" />
+  <text x="80" y="580" fill="#9AA2B6" font-family="Space Grotesk, sans-serif" font-size="18" letter-spacing="2">ARC · ORBIT · PRODUCT STUDIO</text>
+</svg>

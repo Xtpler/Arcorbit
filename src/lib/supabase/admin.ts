@@ -34,6 +34,7 @@ export interface AdminContentValues {
   project_url: string
   category_ar: string
   category_en: string
+  is_real_client_work: boolean
   client_name_ar: string
   client_name_en: string
   role_ar: string
@@ -118,6 +119,7 @@ export async function saveAdminContent(
         project_url: value.project_url.trim() || null,
         category_ar: value.category_ar.trim() || null,
         category_en: value.category_en.trim() || null,
+        is_real_client_work: value.is_real_client_work,
       })
       if (error) throw error
       return
@@ -132,7 +134,7 @@ export async function saveAdminContent(
         category: value.category.trim() || 'planning',
         reading_time: Math.min(60, Math.max(1, Number(value.reading_time) || 5)),
         cover_seed: value.cover_seed.trim() || base.slug,
-        author: value.author.trim() || 'Quantum Gate',
+        author: value.author.trim() || 'Arcorbit Studio',
         published_at: isPublished
           ? value.published_at ?? new Date().toISOString()
           : null,
@@ -362,11 +364,13 @@ export async function createAdminNotification(values: {
   user_id: string
   title: string
   body: string
+  link: string
 }) {
-  const { error } = await supabase.from('notifications').insert({
-    user_id: values.user_id,
-    title: values.title.trim(),
-    body: values.body.trim(),
+  const { error } = await supabase.rpc('admin_create_client_notification', {
+    _recipient_id: values.user_id,
+    _title: values.title.trim(),
+    _body: values.body.trim(),
+    _link: values.link,
   })
   if (error) {
     throw error

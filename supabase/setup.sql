@@ -377,7 +377,7 @@ create table if not exists public.blog_posts (
 alter table public.blog_posts add column if not exists reading_time integer not null default 5;
 alter table public.blog_posts add column if not exists category text not null default 'guides';
 alter table public.blog_posts add column if not exists cover_seed text not null default '';
-alter table public.blog_posts add column if not exists author text not null default 'Quantum Gate';
+alter table public.blog_posts add column if not exists author text not null default 'Arcorbit';
 
 create table if not exists public.site_settings (
   key text primary key,
@@ -782,7 +782,7 @@ on conflict (slug) do update set
   published_at = excluded.published_at;
 
 insert into public.site_settings (key, value) values
-('brand', '{"name_ar":"كوانتم جيت","name_en":"Quantum Gate"}'::jsonb),
+('brand', '{"name_ar":"أركوربت","name_en":"Arcorbit"}'::jsonb),
 ('contact', '{"email":"","phone":""}'::jsonb),
 ('social_links', '{"instagram":"","linkedin":""}'::jsonb)
 on conflict (key) do update set value = excluded.value;

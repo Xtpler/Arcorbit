@@ -1,5 +1,7 @@
 # Project guidance
 
+- Brand: Arcorbit (أركوربت), tagline “From idea to reality.” / “من الفكرة إلى الواقع”, canonical origin `https://arcorbit.dev`.
+- Use the Arc + Orbit mark and keep brand names, metadata, generated artwork, seed content, and persisted browser keys consistent with Arcorbit.
 - Keep all user-facing copy localized in `src/locales/ar.json` and `src/locales/en.json`; preserve RTL/LTR behavior and accessible labels.
 - Keep the footer limited to its logo, one-line description, three link groups, and a copyright-only bottom bar. Do not add a founder-credit line.
 - Public content queries must use `src/data/fallback/public-content.ts` when the service fails or returns no published rows, and log the original service error.

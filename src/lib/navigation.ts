@@ -4,12 +4,12 @@ export interface NavItem {
 }
 
 export const mainNavItems: NavItem[] = [
+  { to: '/', labelKey: 'nav.home' },
   { to: '/services', labelKey: 'nav.services' },
   { to: '/portfolio', labelKey: 'nav.portfolio' },
   { to: '/process', labelKey: 'nav.process' },
-  { to: '/start', labelKey: 'nav.startProject' },
   { to: '/about', labelKey: 'nav.about' },
-  { to: '/blog', labelKey: 'nav.blog' },
+  { to: '/contact', labelKey: 'nav.contact' },
 ]
 
 export const footerExploreItems: NavItem[] = [
@@ -22,6 +22,7 @@ export const footerStudioItems: NavItem[] = [
   { to: '/about', labelKey: 'nav.about' },
   { to: '/process', labelKey: 'nav.process' },
   { to: '/blog', labelKey: 'nav.blog' },
+  { to: '/sitemap', labelKey: 'footer.sitemap' },
 ]
 
 export const footerLegalItems: NavItem[] = [

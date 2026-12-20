@@ -8,7 +8,7 @@ export const supportedLanguages = ['en', 'ar'] as const
 
 export type Language = (typeof supportedLanguages)[number]
 
-const LANGUAGE_STORAGE_KEY = 'qg-lang'
+const LANGUAGE_STORAGE_KEY = 'arcorbit-lang'
 
 export function normalizeLanguage(language: string | undefined): Language {
   return language === 'ar' ? 'ar' : 'en'

@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { scheduleOwnerNotification } from '../_shared/notify-owner.ts'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024
@@ -61,6 +62,8 @@ type RequestFields = {
   timeline: Record<string, unknown>
   details: Record<string, unknown>
   idea: string
+  consultation: boolean
+  budget: string
 }
 
 function jsonResponse(
@@ -245,6 +248,8 @@ function readFields(form: FormData): RequestFields | null {
   const techChoice = readJsonRecord(form, 'tech_choice', 4000)
   const timeline = readJsonRecord(form, 'timeline', 2000)
   const details = readJsonRecord(form, 'details', 20000)
+  const consultation = readText(form, 'consultation', 10) === 'true'
+  const budget = readText(form, 'budget', 40) ?? ''
 
   if (
     name === null || characterLength(name) < 2 ||
@@ -320,6 +325,8 @@ function readFields(form: FormData): RequestFields | null {
     return null
   }
 
+  const projectName = typeof details.projectName === 'string' ? sanitize(details.projectName) : ''
+  const businessType = typeof details.businessType === 'string' ? sanitize(details.businessType) : ''
   const description = typeof details.description === 'string'
     ? sanitize(details.description)
     : ''
@@ -349,11 +356,16 @@ function readFields(form: FormData): RequestFields | null {
     techChoice: { mode: technologyMode, frontend, backend, database, mobile },
     timeline: { targetDate, flexibility, deliveryPlan },
     details: {
+      projectName,
+      businessType,
       description,
       references: rawReferences.map((reference) => sanitize(reference as string)),
       preferredContactTime,
+      budget: budget === 'unspecified' ? '' : budget,
     },
     idea: description.slice(0, 2000),
+    consultation,
+    budget,
   }
 }
 
@@ -363,7 +375,7 @@ Deno.serve(async (request) => {
   if (!configuredOrigins?.trim()) {
     console.error('The ALLOWED_ORIGINS Edge Function secret is missing.')
     return jsonResponse(
-      { error: 'Request service is unavailable.' },
+      { error: 'Request service is unavailable.', code: 'unavailable' },
       503,
       null,
     )
@@ -375,7 +387,7 @@ Deno.serve(async (request) => {
       .filter(Boolean),
   )
   if (origin && !allowedOrigins.has(origin)) {
-    return jsonResponse({ error: 'Origin is not allowed.' }, 403, null)
+    return jsonResponse({ error: 'Origin is not allowed.', code: 'origin_not_allowed' }, 403, null)
   }
   const responseOrigin = origin && allowedOrigins.has(origin) ? origin : null
 
@@ -394,12 +406,12 @@ Deno.serve(async (request) => {
     )
   }
   if (request.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed.' }, 405, responseOrigin)
+    return jsonResponse({ error: 'Method not allowed.', code: 'invalid_input' }, 405, responseOrigin)
   }
 
   const contentLength = Number(request.headers.get('content-length') ?? 0)
   if (contentLength > MAX_BODY_BYTES) {
-    return jsonResponse({ error: 'Request is too large.' }, 413, responseOrigin)
+    return jsonResponse({ error: 'Request is too large.', code: 'invalid_input' }, 413, responseOrigin)
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
@@ -408,7 +420,7 @@ Deno.serve(async (request) => {
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     console.error('Required Supabase Edge Function environment is missing.')
     return jsonResponse(
-      { error: 'Request service is unavailable.' },
+      { error: 'Request service is unavailable.', code: 'unavailable' },
       503,
       responseOrigin,
     )
@@ -427,7 +439,7 @@ Deno.serve(async (request) => {
     const { data, error } = await userClient.auth.getUser(bearerToken)
     if (error || !data.user) {
       return jsonResponse(
-        { error: 'Authentication could not be verified.' },
+        { error: 'Authentication could not be verified.', code: 'unauthorized' },
         401,
         responseOrigin,
       )
@@ -441,7 +453,7 @@ Deno.serve(async (request) => {
   if (!sourceIp) {
     console.error('Request rate limiting requires a trusted client IP header.')
     return jsonResponse(
-      { error: 'Request service is unavailable.' },
+      { error: 'Request service is unavailable.', code: 'unavailable' },
       503,
       responseOrigin,
     )
@@ -460,14 +472,14 @@ Deno.serve(async (request) => {
   if (rateLimitError) {
     console.error('Project request rate-limit check failed:', rateLimitError.code)
     return jsonResponse(
-      { error: 'Request service is unavailable.' },
+      { error: 'Request service is unavailable.', code: 'unavailable' },
       503,
       responseOrigin,
     )
   }
   if (!allowed) {
     return jsonResponse(
-      { error: 'Too many requests. Please try again later.' },
+      { error: 'Too many requests. Please try again later.', code: 'rate_limited' },
       429,
       responseOrigin,
     )
@@ -478,7 +490,7 @@ Deno.serve(async (request) => {
     form = await request.formData()
   } catch {
     return jsonResponse(
-      { error: 'Expected a multipart form submission.' },
+      { error: 'Expected a multipart form submission.', code: 'invalid_input' },
       400,
       responseOrigin,
     )
@@ -486,14 +498,24 @@ Deno.serve(async (request) => {
 
   const honeypot = readText(form, 'companyWebsite', 120)
   if (honeypot === null) {
-    return jsonResponse({ error: 'Invalid request fields.' }, 400, responseOrigin)
+    return jsonResponse({ error: 'Invalid request fields.', code: 'invalid_input' }, 400, responseOrigin)
   }
   if (honeypot !== '') {
     return jsonResponse(
-      { reference: `QG-${crypto.randomUUID().slice(0, 8).toUpperCase()}` },
+      { reference: `ARCO-${crypto.randomUUID().slice(0, 8).toUpperCase()}` },
       200,
       responseOrigin,
     )
+  }
+
+  const termsVersion = readText(form, 'termsVersion', 40)
+  const consentAtRaw = readText(form, 'consentAt', 40)
+  const consentAt =
+    consentAtRaw && !Number.isNaN(Date.parse(consentAtRaw))
+      ? new Date(consentAtRaw).toISOString()
+      : null
+  if (!termsVersion || !consentAt) {
+    return jsonResponse({ error: 'Consent is required before submitting.', code: 'invalid_input' }, 400, responseOrigin)
   }
 
   const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
@@ -506,7 +528,7 @@ Deno.serve(async (request) => {
     !turnstileToken
   ) {
     return jsonResponse(
-      { error: 'Please complete verification and try again.' },
+      { error: 'Please complete verification and try again.', code: 'turnstile_failed' },
       400,
       responseOrigin,
     )
@@ -524,7 +546,7 @@ Deno.serve(async (request) => {
     const verification = await verificationResponse.json() as { success?: boolean }
     if (!verificationResponse.ok || verification.success !== true) {
       return jsonResponse(
-        { error: 'Please complete verification and try again.' },
+        { error: 'Please complete verification and try again.', code: 'turnstile_failed' },
         400,
         responseOrigin,
       )
@@ -540,7 +562,7 @@ Deno.serve(async (request) => {
   const fields = readFields(form)
   if (!fields) {
     return jsonResponse(
-      { error: 'Please check the request details and try again.' },
+      { error: 'Please check the request details and try again.', code: 'invalid_input' },
       400,
       responseOrigin,
     )
@@ -559,11 +581,11 @@ Deno.serve(async (request) => {
     )
     if (emailRateLimitError) {
       console.error('Project request email rate-limit check failed:', emailRateLimitError.code)
-      return jsonResponse({ error: 'Request service is unavailable.' }, 503, responseOrigin)
+      return jsonResponse({ error: 'Request service is unavailable.', code: 'unavailable' }, 503, responseOrigin)
     }
     if (!emailAllowed) {
       return jsonResponse(
-        { error: 'Too many requests. Please try again later.' },
+        { error: 'Too many requests. Please try again later.', code: 'rate_limited' },
         429,
         responseOrigin,
       )
@@ -609,7 +631,7 @@ Deno.serve(async (request) => {
     if (uploadError) {
       console.error('Project request attachment upload failed:', uploadError.message)
       return jsonResponse(
-        { error: 'The attachment could not be saved.' },
+        { error: 'The attachment could not be saved.', code: 'unavailable' },
         500,
         responseOrigin,
       )
@@ -630,11 +652,15 @@ Deno.serve(async (request) => {
         scope: fields.scope,
         tech_choice: fields.techChoice,
         timeline: fields.timeline,
+        budget: fields.budget || null,
         idea: fields.idea,
         rate_limit_email_hash: rateLimitEmailHash,
         rate_limit_ip_hash: ipHash,
         details: fields.details,
         attachment_path: attachmentPath,
+        terms_version: termsVersion,
+        consent_at: consentAt,
+        consultation: fields.consultation,
         message: fields.idea,
       })
     if (insertError) {
@@ -652,8 +678,17 @@ Deno.serve(async (request) => {
       )
     }
 
+    const reference = `ARCO-${requestId.slice(0, 8).toUpperCase()}`
+    scheduleOwnerNotification(supabaseUrl, serviceRoleKey, {
+      reference,
+      projectType: fields.service,
+      summary: fields.idea.slice(0, 240),
+      name: fields.name,
+      contact: fields.email || fields.whatsapp || fields.telegram || undefined,
+      contactEmail: fields.email || undefined,
+    })
     return jsonResponse({
-      reference: `QG-${requestId.slice(0, 8).toUpperCase()}`,
+      reference,
     }, 200, responseOrigin)
   }
 
@@ -678,6 +713,8 @@ Deno.serve(async (request) => {
       rate_limit_ip_hash: ipHash,
       details: fields.details,
       attachment_path: null,
+      terms_version: termsVersion,
+      consent_at: consentAt,
       message: fields.idea,
     })
   if (insertError) {
@@ -688,8 +725,17 @@ Deno.serve(async (request) => {
       responseOrigin,
     )
   }
+  const reference = `ARCO-${requestId.slice(0, 8).toUpperCase()}`
+  scheduleOwnerNotification(supabaseUrl, serviceRoleKey, {
+    reference,
+    projectType: fields.service,
+    summary: fields.idea.slice(0, 240),
+    name: fields.name,
+    contact: fields.email || fields.whatsapp || fields.telegram || undefined,
+    contactEmail: fields.email || undefined,
+  })
   return jsonResponse(
-    { reference: `QG-${requestId.slice(0, 8).toUpperCase()}` },
+    { reference },
     200,
     responseOrigin,
   )

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Plus, Upload } from 'lucide-react'
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
+import { toast } from 'sonner'
 
 import { ContentState } from '@/components/content/content-state'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,8 @@ export function ProjectsManager() {
   const queryClient = useQueryClient()
   const [selectedProjectId, setSelectedProjectId] = useState('')
   const [actionError, setActionError] = useState('')
+  const milestoneFormRef = useRef<HTMLFormElement>(null)
+  const notificationFormRef = useRef<HTMLFormElement>(null)
   const projectsQuery = useQuery({
     queryKey: ['admin-projects'],
     queryFn: fetchAdminProjects,
@@ -58,8 +61,12 @@ export function ProjectsManager() {
       setSelectedProjectId(id)
       setActionError('')
       await queryClient.invalidateQueries({ queryKey: ['admin-projects'] })
+      toast.success(t('admin.saved'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const statusMutation = useMutation({
     mutationFn: (values: { id: string; status: ProjectStatus }) =>
@@ -67,16 +74,24 @@ export function ProjectsManager() {
     onSuccess: async () => {
       setActionError('')
       await queryClient.invalidateQueries({ queryKey: ['admin-projects'] })
+      toast.success(t('admin.saved'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const projectDetailsMutation = useMutation({
     mutationFn: updateAdminProjectDetails,
     onSuccess: async () => {
       setActionError('')
       await queryClient.invalidateQueries({ queryKey: ['admin-projects'] })
+      toast.success(t('admin.saved'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const milestoneMutation = useMutation({
     mutationFn: createAdminMilestone,
@@ -85,8 +100,13 @@ export function ProjectsManager() {
       await queryClient.invalidateQueries({
         queryKey: ['admin-project-milestones', activeProjectId],
       })
+      milestoneFormRef.current?.reset()
+      toast.success(t('admin.saved'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const milestoneStatusMutation = useMutation({
     mutationFn: (values: { id: string; completed: boolean }) =>
@@ -95,8 +115,12 @@ export function ProjectsManager() {
       await queryClient.invalidateQueries({
         queryKey: ['admin-project-milestones', activeProjectId],
       })
+      toast.success(t('admin.saved'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -144,15 +168,21 @@ export function ProjectsManager() {
       await queryClient.invalidateQueries({
         queryKey: ['admin-project-files', activeProjectId],
       })
+      toast.success(t('notifications.uploaded'))
     },
     onError: (error) => {
-      setActionError(error instanceof Error ? error.message : t('admin.actionError'))
+      const message = error instanceof Error ? error.message : ''
+      const safeMessage = [t('admin.fileTooLarge'), t('admin.fileTypeError')].includes(message)
+        ? message
+        : t('admin.actionError')
+      setActionError(safeMessage)
+      toast.error(safeMessage)
     },
   })
 
   const activeProject = projectsQuery.data?.find((project) => project.id === activeProjectId)
   const notificationMutation = useMutation({
-    mutationFn: (values: { user_id: string; title: string; body: string }) =>
+    mutationFn: (values: { user_id: string; title: string; body: string; link: string }) =>
       createAdminNotification(values),
     onSuccess: async () => {
       setActionError('')
@@ -161,8 +191,13 @@ export function ProjectsManager() {
           queryKey: ['notifications', activeProject.client_id],
         })
       }
+      notificationFormRef.current?.reset()
+      toast.success(t('admin.saved'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const dateFormatter = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
     dateStyle: 'medium',
@@ -201,7 +236,6 @@ export function ProjectsManager() {
       due_at: date ? new Date(date).toISOString() : null,
       sort_order: Number(formData.get('sort_order') ?? 0),
     })
-    event.currentTarget.reset()
   }
 
   function createNotification(event: FormEvent<HTMLFormElement>) {
@@ -212,8 +246,8 @@ export function ProjectsManager() {
       user_id: activeProject.client_id,
       title: String(formData.get('title') ?? '').trim(),
       body: String(formData.get('body') ?? '').trim(),
+      link: `/portal/projects/${activeProject.id}`,
     })
-    event.currentTarget.reset()
   }
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
@@ -372,7 +406,7 @@ export function ProjectsManager() {
             {!milestonesQuery.isPending && !milestonesQuery.isError && milestonesQuery.data?.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">{t('admin.empty')}</p>
             ) : null}
-            <form className="mt-4 space-y-3 border-t border-line pt-4" onSubmit={createMilestone}>
+            <form ref={milestoneFormRef} className="mt-4 space-y-3 border-t border-line pt-4" onSubmit={createMilestone}>
               <h3 className="font-medium">{t('admin.addMilestone')}</h3>
               <input name="title" required maxLength={200} placeholder={t('admin.milestoneTitle')} className="h-10 w-full rounded-button border border-line bg-background px-3 text-sm" />
               <textarea name="description" rows={2} maxLength={2000} placeholder={t('admin.milestoneDescription')} className="w-full rounded-button border border-line bg-background p-3 text-sm" />
@@ -418,7 +452,7 @@ export function ProjectsManager() {
             ) : null}
           </div>
 
-          <form className="rounded-card border border-line bg-card p-4 xl:col-span-2" onSubmit={createNotification}>
+          <form ref={notificationFormRef} className="rounded-card border border-line bg-card p-4 xl:col-span-2" onSubmit={createNotification}>
             <h2 className="text-lg font-semibold">{t('admin.notifyClient')}</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium">

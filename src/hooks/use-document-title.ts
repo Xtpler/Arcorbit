@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom'
 
 import { SITE_URL } from '@/lib/site'
 
-const SITE_NAME = 'Quantum Gate'
+const SITE_NAME = 'Arcorbit'
 
 function getDescriptionKey(pathname: string): string {
   if (pathname.startsWith('/portal') || pathname.startsWith('/admin')) {
@@ -19,13 +19,19 @@ function getDescriptionKey(pathname: string): string {
   if (pathname.startsWith('/blog')) return 'seo.descriptions.blog'
   if (pathname.startsWith('/privacy')) return 'seo.descriptions.privacy'
   if (pathname.startsWith('/terms')) return 'seo.descriptions.terms'
+  if (pathname.startsWith('/sitemap')) return 'seo.descriptions.sitemap'
   if (pathname === '/') return 'seo.descriptions.home'
   return 'seo.descriptions.notFound'
 }
 
-export function useDocumentTitle(title?: string, description?: string): void {
+export function useDocumentTitle(
+  title?: string,
+  description?: string,
+  options?: { noIndex?: boolean },
+): void {
   const { t, i18n } = useTranslation()
   const { pathname } = useLocation()
+  const requestedNoIndex = options?.noIndex
 
   useEffect(() => {
     const siteName = t('brand.name', { defaultValue: SITE_NAME })
@@ -35,7 +41,7 @@ export function useDocumentTitle(title?: string, description?: string): void {
     canonicalUrl.searchParams.set('lang', language)
     const resolvedDescription =
       description ?? t(getDescriptionKey(pathname), { defaultValue: tagline })
-    const pageTitle = title ? `${title} — ${siteName}` : `${siteName} — ${tagline}`
+    const pageTitle = title ? `${title} | ${siteName}` : `${siteName} | ${tagline}`
     const publicPaths = [
       '/',
       '/services',
@@ -46,12 +52,13 @@ export function useDocumentTitle(title?: string, description?: string): void {
       '/blog',
       '/privacy',
       '/terms',
+      '/sitemap',
     ]
     const isPublicRoute =
       publicPaths.includes(pathname) ||
       pathname.startsWith('/portfolio/') ||
       pathname.startsWith('/blog/')
-    const noIndex = !isPublicRoute
+    const noIndex = requestedNoIndex ?? !isPublicRoute
 
     document.title = pageTitle
     document.documentElement.lang = language
@@ -105,5 +112,5 @@ export function useDocumentTitle(title?: string, description?: string): void {
       'ar',
     )
     setLink('alternate', new URL(pathname, SITE_URL).toString(), 'x-default')
-  }, [title, description, t, i18n.resolvedLanguage, pathname])
+  }, [title, description, requestedNoIndex, t, i18n.resolvedLanguage, pathname])
 }

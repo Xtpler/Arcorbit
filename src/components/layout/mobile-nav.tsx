@@ -10,15 +10,7 @@ import { Button } from '@/components/ui/button'
 import { LanguageToggle } from '@/components/ui/language-toggle'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { cn } from '@/lib/utils'
-
-const menuLinks = [
-  { to: '/services', labelKey: 'nav.services' },
-  { to: '/portfolio', labelKey: 'nav.portfolio' },
-  { to: '/process', labelKey: 'nav.process' },
-  { to: '/about', labelKey: 'nav.about' },
-  { to: '/blog', labelKey: 'nav.blog' },
-  { to: '/portal/login', labelKey: 'portal.dashboard' },
-] as const
+import { mainNavItems } from '@/lib/navigation'
 
 export function MobileNav() {
   const { t } = useTranslation()
@@ -146,7 +138,7 @@ export function MobileNav() {
               }}
               className="relative mt-8 flex flex-col gap-1 pb-5"
             >
-              {menuLinks.map((item, index) => (
+              {mainNavItems.map((item, index) => (
                 <motion.div
                   key={item.to}
                   variants={{
@@ -158,6 +150,7 @@ export function MobileNav() {
                   <Dialog.Close asChild>
                     <NavLink
                       to={item.to}
+                      end={item.to === '/'}
                       className={({ isActive }) =>
                         cn(
                           'group relative flex min-h-14 items-center gap-4 rounded-button px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300',

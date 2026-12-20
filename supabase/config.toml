@@ -1,2 +1,11 @@
 [functions.submit-project-request]
 verify_jwt = false
+
+[functions.save-idea-submission]
+verify_jwt = false
+
+[functions.submit-contact-message]
+verify_jwt = false
+
+[functions.submit-privacy-request]
+verify_jwt = false

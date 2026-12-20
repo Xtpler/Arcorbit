@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { Logo } from '@/components/brand/logo'
+import { NotificationBell } from '@/components/notifications/notification-bell'
 import { Container } from '@/components/ui/container'
 import { LanguageToggle } from '@/components/ui/language-toggle'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -43,6 +44,7 @@ export function AdminFrame({ items, active, onSelect, children }: AdminFrameProp
             </Link>
             <LanguageToggle />
             <ThemeToggle />
+            <NotificationBell admin />
           </nav>
         </Container>
       </header>

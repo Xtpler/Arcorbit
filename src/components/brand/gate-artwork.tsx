@@ -46,7 +46,7 @@ export function GateArtwork({
           rx="280"
           ry="94"
           transform={`rotate(${orbitAngle} 400 240)`}
-          stroke="var(--color-quantum-cyan)"
+          stroke="var(--color-cyan)"
           strokeOpacity=".42"
           strokeWidth="1.5"
         />
@@ -62,7 +62,7 @@ export function GateArtwork({
         />
         <circle cx={coreX} cy="240" r="44" fill="var(--color-gate-violet)" fillOpacity=".08" />
         <circle cx={coreX} cy="240" r="18" stroke="var(--color-gate-violet)" strokeOpacity=".8" />
-        <circle cx={coreX} cy="240" r="5" fill="var(--color-quantum-cyan)" />
+        <circle cx={coreX} cy="240" r="5" fill="var(--color-cyan)" />
       </svg>
     </div>
   )

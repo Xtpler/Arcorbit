@@ -13,20 +13,17 @@ do $$
 begin
   create type public.project_request_status as enum ('new', 'contacted', 'in_progress', 'closed');
 exception when duplicate_object then null;
-end
-$$;
+end; $$;
 do $$
 begin
   create type public.project_status as enum ('planning', 'in_progress', 'review', 'completed', 'on_hold');
 exception when duplicate_object then null;
-end
-$$;
+end; $$;
 do $$
 begin
   create type public.idea_submission_status as enum ('new', 'reviewed', 'archived');
 exception when duplicate_object then null;
-end
-$$;
+end; $$;
 
 alter table public.project_requests add column if not exists rate_limit_email_hash varchar(64);
 alter table public.project_requests add column if not exists rate_limit_ip_hash varchar(64);
@@ -102,8 +99,7 @@ begin
       alter column status type public.idea_submission_status using status::public.idea_submission_status;
     alter table public.idea_submissions alter column status set default 'new';
   end if;
-end
-$$;
+end; $$;
 
 create or replace function public.enforce_submission_rate_limit()
 returns trigger
@@ -229,8 +225,7 @@ begin
       table_name
     );
   end loop;
-end
-$$;
+end; $$;
 
 drop policy if exists "Anonymous project request insert" on public.project_requests;
 drop policy if exists "Anonymous idea submission insert" on public.idea_submissions;
@@ -283,8 +278,7 @@ begin
       );
     end if;
   end loop;
-end
-$$;
+end; $$;
 
 grant execute on function public.consume_project_request_rate_limit(text)
   to service_role;
@@ -304,5 +298,4 @@ begin
       'delete from public.project_request_rate_limits where window_started_at < now() - interval ''2 days'''
     );
   end if;
-end
-$$;
+end; $$;

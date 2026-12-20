@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
+import { toast } from 'sonner'
 
 import { ContentState } from '@/components/content/content-state'
 import { Button } from '@/components/ui/button'
@@ -66,8 +67,12 @@ export function LeadsManager() {
       setActionError('')
       await queryClient.invalidateQueries({ queryKey: ['admin-leads'] })
       await queryClient.invalidateQueries({ queryKey: ['admin-lead-notes'] })
+      toast.success(t('admin.saved'))
     },
-    onError: () => setActionError(t('admin.actionError')),
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
   })
   const [downloadError, setDownloadError] = useState('')
 

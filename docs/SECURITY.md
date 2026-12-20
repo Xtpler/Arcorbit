@@ -36,6 +36,9 @@ Run these checks against a non-production project with separate anonymous, clien
 
 - Public content is readable only when published; site settings use the public read policy.
 - Project requests and idea submissions are written by server-side Edge Functions after field validation, Turnstile verification, a signed time-trap ticket, and IP/email rate checks. Their raw tables are not writable by anonymous clients.
+- Runtime error reports contain only a route, a bounded error class, a short reference, and a bounded browser user-agent. Anonymous and signed-in visitors can insert reports; only admins can read or resolve them. Reports are IP-rate-limited and expire through scheduled cleanup.
+- Notifications are scoped to each recipient. Database triggers create admin alerts for new work and client alerts for project updates; the admin-only notification RPC validates the role before inserting client-facing messages.
+- Owner alerts run in the `notify-owner` Edge Function. Telegram and Resend credentials stay in Supabase Function secrets, and delivery retries never block a saved request.
 - Client records are scoped to the signed-in user. Admin access is checked through `has_role` and independently enforced by row-level security.
 - Private project files are stored in the `project-files` bucket. Public portfolio and avatar buckets have public read access only; authenticated writes are folder-scoped.
 - Browser code contains only the Supabase URL, anon key, and Turnstile site key. The service-role key and Turnstile secret belong in Supabase Function secrets only.
@@ -52,11 +55,12 @@ Run these checks against a non-production project with separate anonymous, clien
 - Enable email confirmation in **Authentication → Sign In / Providers → Email** before production.
 - Enable leaked-password protection in **Authentication → Security and Protection**.
 - Configure Turnstile as the CAPTCHA provider in Supabase Auth, using the matching site and secret keys. This makes the `captchaToken` passed by the client effective for password sign-in, signup, and reset.
+- Add `arcorbit.dev` as an allowed hostname in the Turnstile widget configuration and use `https://arcorbit.dev` for production Auth redirects.
 - Require MFA for every administrator. Use a separate admin identity, keep recovery codes offline, and remove admin roles promptly when access is no longer needed.
 
 ## Manual RLS and abuse checklist
 
-- [ ] Run `supabase/setup.sql`, then `supabase/security.sql`; verify every public application table has both `relrowsecurity` and `relforcerowsecurity` enabled.
+- [ ] Run `supabase/setup.sql`, `supabase/security.sql`, `supabase/blog-seed.sql`, and `supabase/errors-notifications.sql` in that order; verify every public application table has both `relrowsecurity` and `relforcerowsecurity` enabled.
 - [ ] With an anon key, query each content table and confirm only published rows are visible. Confirm no private table returns rows.
 - [ ] Attempt direct anon inserts, updates, and deletes on project requests and idea submissions; all must be denied.
 - [ ] Submit each form through its Edge Function with a missing, invalid, expired, or reused Turnstile token; each request must be rejected without a row being created.

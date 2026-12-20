@@ -1,21 +1,22 @@
 {
   "brand": {
-    "name": "Quantum Gate",
-    "tagline": "From Idea to Reality",
+    "name": "Arcorbit",
+    "tagline": "From idea to reality.",
     "studio": "Digital product studio"
   },
   "nav": {
     "home": "Home",
     "services": "Services",
-    "portfolio": "Portfolio",
+    "portfolio": "Our Work",
     "process": "Process",
     "about": "About",
     "blog": "Blog",
-    "startProject": "Start a Project",
+    "startProject": "Start Your Project",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "primary": "Primary navigation",
-    "mobile": "Mobile navigation"
+    "mobile": "Mobile navigation",
+    "contact": "Contact"
   },
   "actions": {
     "exploreWork": "Explore our work",
@@ -28,13 +29,71 @@
     "loading": "Loading published content…",
     "error": "Content could not be loaded. Please try again later.",
     "empty": "Nothing has been published here yet.",
+    "staleNotice": "Some content may not be up to date.",
     "saving": "Saving your idea…",
     "submitError": "Your idea could not be saved. Please try again.",
     "readMore": "Read more",
     "projectDetails": "Open project details",
     "backPortfolio": "Back to portfolio",
     "portfolioDescription": "A selection of published projects and work.",
-    "blogDescription": "Notes and practical guidance from our studio."
+    "blogDescription": "Notes and practical guidance from our studio.",
+    "demoConcept": "Demo concept",
+    "demoNote": "These are demo concepts showing our approach.",
+    "viewProject": "View Project",
+    "emptyPortfolioTitle": "Real projects will appear here soon.",
+    "emptyPortfolioDescription": "In the meantime, tell us about your idea and we can build the first one together."
+  },
+  "errors": {
+    "403": {
+      "eyebrow": "Access unavailable",
+      "title": "You do not have permission to view this page.",
+      "description": "Check your account access or return to the home page."
+    },
+    "500": {
+      "eyebrow": "Temporary issue",
+      "title": "Something went wrong.",
+      "description": "We are working to resolve this. Please try again."
+    },
+    "reference": "Reference: {{refCode}}",
+    "retry": "Try again",
+    "home": "Back to home",
+    "technicalDetails": "Technical details",
+    "toastTitle": "A temporary issue occurred",
+    "toastDescription": "Reference {{refCode}}",
+    "maintenance": {
+      "eyebrow": "Brief maintenance",
+      "title": "We will be back shortly.",
+      "description": "The site is being updated. Please check back soon."
+    }
+  },
+  "runtime": {
+    "offline": "You are offline. Some features may be unavailable.",
+    "online": "Connection restored. Retrying requests…",
+    "sessionExpiring": "Your session will expire soon due to inactivity.",
+    "sessionExpired": "You were signed out after 30 minutes of inactivity."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Open notifications ({{count}} unread)",
+    "empty": "You are all caught up.",
+    "markAllRead": "Mark all read",
+    "allRead": "All notifications marked as read.",
+    "actionError": "Notifications could not be updated. Try again.",
+    "loadError": "Notifications could not be loaded. Try again.",
+    "soundOn": "Sound on",
+    "soundOff": "Sound off",
+    "browserAlerts": "Browser alerts",
+    "browserUnavailable": "Browser alerts are not available here.",
+    "browserEnabled": "Browser alerts enabled.",
+    "browserBlocked": "Browser alerts were not enabled.",
+    "requestSent": "Your request was sent. Reference: {{reference}}.",
+    "messageSent": "Message sent.",
+    "uploaded": "File uploaded.",
+    "uploadFailed": "The file could not be uploaded. Please try again.",
+    "copied": "Link copied.",
+    "copyFailed": "The link could not be copied.",
+    "signedIn": "Signed in successfully.",
+    "signedOut": "Signed out successfully."
   },
   "blog": {
     "eyebrow": "Field notes",
@@ -54,6 +113,7 @@
     "related": "Related articles",
     "stickyPrompt": "Have a project in mind?",
     "backToBlog": "Back to the blog",
+    "notFoundTitle": "Article not found",
     "categories": {
       "all": "All topics",
       "planning": "Project planning",
@@ -63,19 +123,245 @@
   },
   "security": {
     "turnstileLabel": "Human verification",
-    "turnstileMissing": "Verification is not configured. Please contact the site owner.",
+    "turnstileMissingDev": "Verification is not configured (missing VITE_TURNSTILE_SITE_KEY).",
+    "turnstileUnavailable": "Verification is temporarily unavailable. Please try again.",
     "turnstileFailed": "Verification failed. Please try again.",
+    "retryVerification": "Try again",
     "waitBeforeSubmit": "Please review the form for a few seconds before sending it.",
-    "throttle": "Please wait 30 seconds before sending another request."
+    "throttle": "Please wait 30 seconds before sending another request.",
+    "companyWebsite": "Company website",
+    "requestFailed": "The request could not be completed. Please try again.",
+    "requestUnavailable": "This service is temporarily unavailable. Please try again later.",
+    "rateLimited": "Too many requests. Please wait a moment and try again.",
+    "invalidInput": "Please check the form and try again.",
+    "networkError": "Network connection problem. Check your connection and try again.",
+    "originNotAllowed": "This request could not be verified from this site."
   },
   "artwork": {
     "alt": "Abstract gate and orbit illustration for {{title}}"
   },
   "home": {
-    "technologyMarqueeLabel": "Technologies used in our work"
+    "meta": {
+      "description": "Arcorbit is a digital product studio designing and building websites, web apps and mobile apps."
+    },
+    "hero": {
+      "titleLead": "Type your idea.",
+      "titleHighlight": "Watch it become a",
+      "titleAccent": "product.",
+      "description": "We design and build professional websites and apps that help businesses grow.",
+      "supporting": "Your vision starts with an idea. We turn it into a digital reality.",
+      "subline": "We design and build professional websites and apps that help businesses grow.",
+      "ctaServices": "Explore Our Services",
+      "ctaStart": "Start Your Project"
+    },
+    "ideaGate": {
+      "inputLabel": "Your idea",
+      "inputPlaceholder": "Describe your idea in a few words",
+      "submit": "Open the gate",
+      "submitHint": "Press Enter to open the gate.",
+      "error": "Type a few words about your idea first.",
+      "examplesLabel": "Try an example",
+      "examples": [
+        "A website for a restaurant",
+        "An online clothing store",
+        "A clinic booking app"
+      ],
+      "preview": {
+        "eyebrow": "Preliminary demonstration",
+        "ideaLabel": "Your idea",
+        "featuresLabel": "Suggested features",
+        "timelineLabel": "Estimated timeline",
+        "start": "Start this project",
+        "reset": "Try another idea",
+        "note": "This is a first direction only. We will use your project brief to shape the real scope.",
+        "wireframeLabel": "{{label}} concept preview",
+        "disclaimer": "This is a preliminary concept, not a final design or quote."
+      },
+      "templates": {
+        "restaurant": {
+          "label": "Restaurant & café",
+          "tagline": "A clear storefront with the menu, story and reservations up front.",
+          "features": [
+            "Digital menu with categories",
+            "Reservation or online ordering",
+            "Location, hours and reviews"
+          ],
+          "timeline": "2–3 weeks"
+        },
+        "store": {
+          "label": "Online store",
+          "tagline": "A shopping flow that shows products clearly and moves visitors to checkout.",
+          "features": [
+            "Product catalogue with filters",
+            "Cart and secure checkout",
+            "Inventory and order management"
+          ],
+          "timeline": "3–4 weeks"
+        },
+        "clinic": {
+          "label": "Clinic & booking",
+          "tagline": "Clear scheduling that cuts phone calls and keeps the calendar full.",
+          "features": [
+            "Online appointment booking",
+            "Services and patient records",
+            "Reminders and notifications"
+          ],
+          "timeline": "3–4 weeks"
+        },
+        "portfolio": {
+          "label": "Portfolio",
+          "tagline": "A visual space that puts your work first and keeps contact one tap away.",
+          "features": [
+            "Large visual project gallery",
+            "Bio, services and credentials",
+            "Direct contact form"
+          ],
+          "timeline": "1–2 weeks"
+        },
+        "education": {
+          "label": "Education platform",
+          "tagline": "Organised lessons and a learning experience that keeps students engaged.",
+          "features": [
+            "Courses and modules",
+            "Progress tracking and quizzes",
+            "Student and instructor accounts"
+          ],
+          "timeline": "4–6 weeks"
+        },
+        "business": {
+          "label": "Business product",
+          "tagline": "One clear dashboard that brings your data, tasks and customers together.",
+          "features": [
+            "Dashboard with live data",
+            "Users, roles and permissions",
+            "Reports and exports"
+          ],
+          "timeline": "4–6 weeks"
+        }
+      },
+      "gateLabel": "Arcorbit Gate"
+    },
+    "services": {
+      "title": "One studio, the whole journey",
+      "description": "Strategy, design and engineering in one place, from first sketch to launch.",
+      "items": {
+        "websites": {
+          "title": "Websites",
+          "description": "Fast marketing sites that tell your story and turn visitors into clients."
+        },
+        "webApps": {
+          "title": "Web apps",
+          "description": "Secure platforms with dashboards, portals and live data."
+        },
+        "mobile": {
+          "title": "Mobile apps",
+          "description": "iOS and Android apps built from one codebase."
+        }
+      }
+    },
+    "process": {
+      "title": "How we work",
+      "description": "A clear path from idea to launch, with you involved at every step.",
+      "priceNote": "Pricing is set after reviewing your project details.",
+      "steps": {
+        "discover": {
+          "title": "Discovery",
+          "description": "We understand your business, goals, and requirements."
+        },
+        "plan": {
+          "title": "Planning",
+          "description": "We define structure, features, technology, and timeline."
+        },
+        "design": {
+          "title": "Design",
+          "description": "We craft the interface and user experience."
+        },
+        "build": {
+          "title": "Development",
+          "description": "We build, test, and refine the product."
+        },
+        "launch": {
+          "title": "Launch & Support",
+          "description": "We deploy and keep improving with you."
+        }
+      }
+    },
+    "testimonialsTitle": "Client testimonials",
+    "cta": {
+      "title": "Your idea deserves a real product.",
+      "description": "Tell us what you want to build. We will scope it with you and map the next step.",
+      "button": "Start a Project",
+      "secondary": "See the process"
+    },
+    "workTitle": "Our Work",
+    "workDescription": "A look at the kind of digital products we build.",
+    "whyTitle": "Why Arcorbit",
+    "whyDescription": "A focused team that cares about quality, clarity, and long-term value.",
+    "whyItems": [
+      {
+        "title": "Professional development",
+        "description": "Clean, maintainable work built with care and attention to detail."
+      },
+      {
+        "title": "Modern technologies",
+        "description": "We use current, reliable tools that fit your project needs."
+      },
+      {
+        "title": "Responsive design",
+        "description": "Layouts that work smoothly across phones, tablets, and desktops."
+      },
+      {
+        "title": "Performance optimization",
+        "description": "Fast loading and smooth interactions for a better user experience."
+      },
+      {
+        "title": "Transparent communication",
+        "description": "Clear updates and honest answers throughout the project."
+      },
+      {
+        "title": "Ongoing technical support",
+        "description": "Continued help after launch to keep your product running well."
+      }
+    ],
+    "faqTitle": "Frequently asked questions",
+    "faqDescription": "Clear answers before you start.",
+    "faq": [
+      {
+        "q": "What services do you offer?",
+        "a": "We design and build websites, web apps and systems, mobile apps, e-commerce stores, and provide UI/UX design and ongoing support."
+      },
+      {
+        "q": "How is the price determined?",
+        "a": "Pricing is set after reviewing your project details, scope, and requirements. There are no fixed packages; you receive a clear proposal after we understand your needs."
+      },
+      {
+        "q": "How long does a project take?",
+        "a": "The timeline depends on the scope and complexity. We include a realistic schedule in the written proposal after reviewing your project."
+      },
+      {
+        "q": "Do you work with clients outside your area?",
+        "a": "Yes. We can collaborate remotely and keep communication clear through calls and messages."
+      },
+      {
+        "q": "Will my website work well on mobile?",
+        "a": "Yes. We design responsive interfaces that work smoothly on phones, tablets, and desktops."
+      },
+      {
+        "q": "Can you redesign or improve an existing project?",
+        "a": "Yes. We can review your current product and improve its design, performance, or features based on your goals."
+      },
+      {
+        "q": "Do you provide support after launch?",
+        "a": "Yes. We offer ongoing updates, support, and optimization after launch when needed."
+      },
+      {
+        "q": "How do we get started?",
+        "a": "Start by sharing your idea through the project form. We review the details and get back to you with the next step."
+      }
+    ]
   },
   "intro": {
-    "label": "Quantum Gate opening",
+    "label": "Welcome to Arcorbit",
     "skip": "Skip intro"
   },
   "start": {
@@ -142,6 +428,7 @@
     "submit": "Send project brief",
     "sending": "Sending brief…",
     "submitError": "Your project brief could not be sent. Please try again.",
+    "requestSentToast": "Project brief sent. Reference: {{reference}}.",
     "successTitle": "Your brief is with us",
     "successDescription": "Thank you. We will review the details and follow up using your preferred contact method.",
     "reference": "Your reference number",
@@ -198,8 +485,25 @@
         "morning": "Morning",
         "afternoon": "Afternoon",
         "evening": "Evening"
+      },
+      "budget": {
+        "unspecified": "Prefer not to say",
+        "small": "Small project",
+        "medium": "Medium project",
+        "large": "Large project"
       }
-    }
+    },
+    "consentLabel": "I agree to the Terms and Privacy Policy.",
+    "consentError": "Please agree to the Terms and Privacy Policy before sending.",
+    "consultationLabel": "I only need a consultation for now",
+    "consultationHint": "Optional. We can start with a short consultation before defining the full scope.",
+    "budgetRange": "Budget range (optional)",
+    "budgetHint": "Optional. This helps us understand the scope; it is not used to quote a fixed price.",
+    "budgetPlaceholder": "Select a range (optional)",
+    "projectName": "Project name",
+    "projectNamePlaceholder": "Example: My company website",
+    "businessType": "Business type",
+    "businessTypePlaceholder": "Example: Restaurant, clinic, store..."
   },
   "projectProcess": {
     "eyebrow": "A clear path from brief to kickoff",
@@ -227,7 +531,7 @@
   },
   "about": {
     "title": "A small studio for ambitious digital products",
-    "story": "Quantum Gate brings strategy, design and engineering together. We work closely with each client to turn a clear idea into a useful, polished product.",
+    "story": "Arcorbit brings strategy, design and engineering together. We work closely with each client to turn a clear idea into a useful, polished product.",
     "missionTitle": "Our mission",
     "mission": "Make digital products easier to understand, easier to use and more dependable for the people who rely on them.",
     "founderTitle": "Founded by",
@@ -251,29 +555,63 @@
     "stackDescription": "We select tools to fit the product, keep the experience accessible and make future improvements straightforward."
   },
   "legal": {
+    "banner": "These terms govern how you work with Arcorbit.",
+    "lastUpdated": "Last updated: {{date}}",
+    "readingTime": "{{minutes}} min read",
+    "onThisPage": "On this page",
+    "downloadPdf": "Download as PDF",
+    "printHint": "Use your browser print dialog to save a PDF copy.",
     "privacy": {
       "title": "Privacy",
       "intro": "This page explains what information we collect through this website and how we use it. Contact us if you have a question about a request you submitted.",
       "sections": {
         "information": {
-          "title": "Information you provide",
-          "body": "When you send a project request, we receive the contact details and project information you choose to provide, along with any file you attach."
+          "title": "Information we collect",
+          "body": "We collect information you submit through forms and the portal, such as project brief details, name, contact methods, messages, and optional files. We also collect account data needed for sign-in and project access. For security and abuse prevention, we may process limited technical signals such as IP address, request metadata, and bot-protection verification results."
         },
         "use": {
-          "title": "How information is used",
-          "body": "We use submitted information to review and respond to project enquiries, coordinate work and maintain the security of this service."
+          "title": "How we use information",
+          "body": "We use information to review requests, respond to inquiries, prepare proposals, deliver and support projects, manage portal access, maintain security, prevent abuse, and improve site reliability. We do not sell personal information."
+        },
+        "legalBasis": {
+          "title": "Legal basis and consent",
+          "body": "We process information when it is needed to take steps before a contract (such as reviewing a brief), perform a contract, comply with legal obligations, protect legitimate interests in security and service reliability, or when you give consent (for example, submitting a request or accepting Terms and Privacy). You may withdraw consent where processing is based on consent."
         },
         "sharing": {
-          "title": "Service providers",
-          "body": "We use trusted hosting and database providers to operate the website. We do not sell personal information. We disclose information only when necessary to provide the service or meet a legal obligation."
+          "title": "Processors and sharing",
+          "body": "We share information only when needed to operate the service. This may include infrastructure and database hosting, bot protection, email/notification delivery, and file storage providers. These providers process data on our instructions or under their own service terms. We may also disclose information when required by law or to protect rights, users, and systems."
+        },
+        "storage": {
+          "title": "Device storage (cookies and local storage)",
+          "body": "This site uses essential local storage only. We do not use advertising trackers.\n\nLocal storage table:\n- arcorbit-language: stores your language choice (ar/en). Purpose: localization. Duration: until you clear browser storage.\n- arcorbit-theme: stores your theme choice. Purpose: appearance. Duration: until you clear browser storage.\n- arcorbit-project-brief-v1: stores your Start form draft. Purpose: do not lose your draft. Duration: until you submit or clear browser storage.\n- arcorbit-error-log: stores local error diagnostics. Purpose: troubleshooting. Duration: limited local log; can be cleared by browser storage clear.\n- arcorbit-intro-seen (session storage): remembers intro seen in this tab. Purpose: avoid repeating intro. Duration: session."
         },
         "retention": {
-          "title": "Retention and security",
-          "body": "We retain enquiries only as long as needed for follow-up, delivery and reasonable record keeping. We use access controls and safeguards appropriate to the information handled."
+          "title": "Retention",
+          "body": "We keep information for as long as needed to respond to requests, manage projects, meet legal or accounting obligations, resolve disputes, and maintain security records. Project/request records are kept while the business relationship or legal need exists. Draft data stored in your browser stays until you clear it. When information is no longer needed, we delete it or anonymize it where practical."
         },
-        "choices": {
-          "title": "Your choices",
-          "body": "You may contact us to request access, correction or deletion of information you submitted, subject to applicable record-keeping requirements."
+        "security": {
+          "title": "Security",
+          "body": "We use reasonable technical and organizational measures, including encrypted transport (HTTPS), access controls, and row-level security for protected data. No method of transmission or storage is completely secure, so we cannot promise absolute security."
+        },
+        "rights": {
+          "title": "Your rights and privacy requests",
+          "body": "You can request access to, correction of, or deletion of personal information you submitted, subject to legal and contractual limits. You may also withdraw consent where processing is based on consent. Use the privacy request form below or the published contact channel. We may need to verify your identity before acting on a request."
+        },
+        "transfers": {
+          "title": "International transfers",
+          "body": "Service providers may process data in different locations depending on infrastructure configuration. Where data is transferred across borders, we rely on appropriate contractual or platform safeguards provided by the relevant processors."
+        },
+        "children": {
+          "title": "Children",
+          "body": "This website and services are intended for business and general-audience use, not for children. If you believe a child provided personal information through this site, contact us and we will review and delete it where appropriate."
+        },
+        "changes": {
+          "title": "Changes to this policy",
+          "body": "We may update this policy when services, providers, or legal requirements change. The Last updated date shows the latest version. Continued use after an update means the updated policy applies from its effective date."
+        },
+        "contact": {
+          "title": "Contact",
+          "body": "For privacy requests or questions, contact us through the website contact channel or the portal. Please include enough detail for us to locate the relevant record."
         }
       }
     },
@@ -282,8 +620,8 @@
       "intro": "These terms apply when you browse this website or submit a project enquiry. A separate written agreement will define the scope of any commissioned work.",
       "sections": {
         "services": {
-          "title": "Website information",
-          "body": "Service descriptions, package details and timelines are general guidance. A proposal and written agreement set the specific deliverables, fees and schedule."
+          "title": "Services and written proposals",
+          "body": "Arcorbit provides digital studio services including websites, web applications, mobile applications, interface design, e-commerce experiences, and maintenance. Each project is defined by a written proposal or statement of work that describes scope, deliverables, timeline, technology stack, responsibilities, and price. Marketing descriptions on this website are not a binding project scope."
         },
         "materials": {
           "title": "Your materials",
@@ -298,10 +636,93 @@
           "body": "We aim to keep this website available and current, but features and content may change. Nothing on this website creates a binding project agreement by itself."
         },
         "contact": {
-          "title": "Questions",
-          "body": "Use the contact form to ask about these terms or to discuss a project. We will clarify any project-specific conditions in writing."
+          "title": "Contact",
+          "body": "For questions about these terms, use the contact details published on this website or the project portal. Project-specific legal notices should be sent in writing through the agreed contact channel."
+        },
+        "acceptance": {
+          "title": "Definitions and acceptance",
+          "body": "\"Arcorbit\", \"we\", and \"us\" mean the studio operating this website. \"Client\", \"you\", and \"your\" mean the person or organization requesting or purchasing services. \"Deliverables\" means the work products described in a written proposal. By using this website, requesting a proposal, or approving a project, you agree to these terms. If you act on behalf of an organization, you confirm you have authority to bind it."
+        },
+        "start": {
+          "title": "How a project starts",
+          "body": "A project starts with a brief and review. After review, we may issue a written proposal with scope, recommended technology, timeline, and price. Pricing is set only after the project details are reviewed. A proposal is valid for 14 calendar days unless stated otherwise. Work begins only after written approval and receipt of the initial payment stated in the proposal."
+        },
+        "scope": {
+          "title": "Scope and change requests",
+          "body": "The approved proposal defines what is included. Requests outside that scope, including new features, new pages, new integrations, extra revisions, or changed assumptions, are change requests. Change requests are quoted separately and may affect timeline and price. We will not deliver out-of-scope work without written confirmation."
+        },
+        "payments": {
+          "title": "Payments",
+          "body": "Unless the proposal states otherwise, projects use a milestone schedule: an initial deposit, milestone payments, and a final payment before handover or launch. Accepted payment methods are stated in the proposal. Late payment pauses work and may pause access to in-progress deliverables. Taxes, bank fees, app store fees, domains, hosting, licenses, and third-party service costs are separate unless explicitly included."
+        },
+        "client": {
+          "title": "Client responsibilities",
+          "body": "You agree to provide timely feedback, accurate information, required content and assets, lawful materials, and access credentials when needed. You confirm you have the right to use materials you provide. Delays in feedback, content, approvals, or access may move the timeline and can increase cost where extra work is required."
+        },
+        "timelines": {
+          "title": "Timelines",
+          "body": "Timelines are good-faith estimates based on the approved scope and timely client cooperation. They are not guarantees. Delays caused by late feedback, missing materials, third-party services, scope changes, or events outside reasonable control may extend delivery dates."
+        },
+        "revisions": {
+          "title": "Revisions and approvals",
+          "body": "The number of revision rounds is defined in the proposal. A revision means a reasonable change within the approved scope of a delivered milestone. New directions, new features, or changes after approval are handled as change requests. Written approval of a milestone or deliverable is final for that approved item."
+        },
+        "ip": {
+          "title": "Intellectual property",
+          "body": "After full payment of all amounts due for the relevant deliverables, ownership of the final client-specific deliverables transfers to you, except for third-party materials and Arcorbit pre-existing materials. Arcorbit retains ownership of its pre-existing tools, libraries, templates, frameworks, know-how, and reusable components. Open-source and third-party components remain subject to their own licenses. Unless you make a written confidentiality request before publication, you grant Arcorbit a limited right to display the work in its portfolio and marketing materials."
+        },
+        "confidentiality": {
+          "title": "Confidentiality and data protection",
+          "body": "Each party must protect confidential information received from the other party and use it only for the project, legal obligations, or service delivery. Confidential information includes non-public business, technical, financial, and project materials. This obligation does not apply to information that is public, independently developed, or lawfully obtained from another source."
+        },
+        "thirdParty": {
+          "title": "Third-party services",
+          "body": "Projects may rely on third-party services such as hosting, domains, payment gateways, email, analytics, app stores, APIs, or plugins. Those services are governed by their own terms and policies. The client owns the related accounts and pays their fees unless the proposal states otherwise. Arcorbit is not responsible for outages, policy changes, pricing changes, or actions by third-party providers."
+        },
+        "delivery": {
+          "title": "Delivery, acceptance, and handover",
+          "body": "We deliver work according to the agreed milestones. You have 7 calendar days after a delivery notice to report defects that deviate from the approved scope. If no material defect is reported within that period, the delivery is accepted. Final handover, launch, source transfer, or production access may be withheld until all due payments are settled."
+        },
+        "warranty": {
+          "title": "Warranty and bug fixes",
+          "body": "Unless the proposal states otherwise, Arcorbit provides a 30-day warranty after acceptance of the relevant deliverable for defects that materially deviate from the approved scope. This warranty does not cover changes, new requirements, misuse, unauthorized edits, third-party changes, hosting issues, or force majeure events. Bug fixes outside warranty are quoted separately or covered by a maintenance plan."
+        },
+        "liability": {
+          "title": "Limitation of liability",
+          "body": "To the maximum extent permitted by applicable law, Arcorbit is not liable for indirect, incidental, special, consequential, or punitive damages, or for loss of profit, revenue, data, goodwill, or business opportunity. Arcorbit does not guarantee rankings, revenue, traffic, app store approval, or uninterrupted availability of third-party services. Arcorbit total liability for a claim related to a service is limited to the amount paid for the affected service."
+        },
+        "termination": {
+          "title": "Termination and refunds",
+          "body": "Either party may terminate a project with written notice if the other party materially breaches the agreement and does not cure the breach within a reasonable period. You must pay for work completed and approved expenses incurred up to the termination date. Deposits are non-refundable once work has started. After settlement, we will hand over completed work that has been paid for."
+        },
+        "acceptableUse": {
+          "title": "Acceptable use of the website",
+          "body": "You may not abuse this website, submit false requests, scrape content at scale, attempt unauthorized access, interfere with security controls, or upload unlawful or harmful material. We may block abusive traffic and refuse requests that violate these terms or applicable law."
+        },
+        "law": {
+          "title": "Governing law and disputes",
+          "body": "The parties will first attempt to resolve disputes in good faith through amicable discussion. Governing law and venue are the values configured in the studio site settings (governing_law and dispute_venue). If those settings are empty, the governing law and venue stated in the written agreement for the relevant project apply. Project-specific agreements may add further terms."
         }
       }
+    },
+    "privacyRequest": {
+      "title": "Privacy request",
+      "description": "Use this form to request access, correction, or deletion of your personal information.",
+      "name": "Name",
+      "email": "Email",
+      "type": "Request type",
+      "types": {
+        "access": "Access my data",
+        "correction": "Correct my data",
+        "deletion": "Delete my data",
+        "consent": "Withdraw consent",
+        "other": "Other"
+      },
+      "message": "Details",
+      "submit": "Send request",
+      "sending": "Sending...",
+      "success": "Your privacy request was received. We will follow up through your contact details.",
+      "error": "The request could not be sent. Please try again."
     }
   },
   "theme": {
@@ -320,163 +741,8 @@
     "loadingPage": "Loading page…",
     "routeLoadErrorTitle": "This page could not be loaded",
     "routeLoadErrorDescription": "The page did not finish loading. Reload to try again.",
-    "reloadPage": "Reload page"
-  },
-  "home": {
-    "meta": {
-      "description": "Quantum Gate is a digital product studio designing and building websites, web apps and mobile apps."
-    },
-    "hero": {
-      "titleLead": "Type your idea.",
-      "titleHighlight": "Watch it become a",
-      "titleAccent": "product.",
-      "description": "Describe what you want to build. The gate opens a first concept with a layout, suggested features and a realistic timeline."
-    },
-    "ideaGate": {
-      "inputLabel": "Your idea",
-      "inputPlaceholder": "Describe your idea in a few words",
-      "submit": "Open the gate",
-      "submitHint": "Press Enter to open the gate.",
-      "error": "Type a few words about your idea first.",
-      "examplesLabel": "Try an example",
-      "examples": [
-        "A website for a restaurant",
-        "An online clothing store",
-        "A clinic booking app"
-      ],
-      "preview": {
-        "eyebrow": "First concept",
-        "ideaLabel": "Your idea",
-        "featuresLabel": "Suggested features",
-        "timelineLabel": "Estimated timeline",
-        "start": "Start this project",
-        "reset": "Try another idea",
-        "note": "This is a first direction only. We will use your project brief to shape the real scope.",
-        "wireframeLabel": "{{label}} concept preview"
-      },
-      "templates": {
-        "restaurant": {
-          "label": "Restaurant & café",
-          "tagline": "A clear storefront with the menu, story and reservations up front.",
-          "features": [
-            "Digital menu with categories",
-            "Reservation or online ordering",
-            "Location, hours and reviews"
-          ],
-          "timeline": "2–3 weeks"
-        },
-        "store": {
-          "label": "Online store",
-          "tagline": "A shopping flow that shows products clearly and moves visitors to checkout.",
-          "features": [
-            "Product catalogue with filters",
-            "Cart and secure checkout",
-            "Inventory and order management"
-          ],
-          "timeline": "3–4 weeks"
-        },
-        "clinic": {
-          "label": "Clinic & booking",
-          "tagline": "Clear scheduling that cuts phone calls and keeps the calendar full.",
-          "features": [
-            "Online appointment booking",
-            "Services and patient records",
-            "Reminders and notifications"
-          ],
-          "timeline": "3–4 weeks"
-        },
-        "portfolio": {
-          "label": "Portfolio",
-          "tagline": "A visual space that puts your work first and keeps contact one tap away.",
-          "features": [
-            "Large visual project gallery",
-            "Bio, services and credentials",
-            "Direct contact form"
-          ],
-          "timeline": "1–2 weeks"
-        },
-        "education": {
-          "label": "Education platform",
-          "tagline": "Organised lessons and a learning experience that keeps students engaged.",
-          "features": [
-            "Courses and modules",
-            "Progress tracking and quizzes",
-            "Student and instructor accounts"
-          ],
-          "timeline": "4–6 weeks"
-        },
-        "business": {
-          "label": "Business product",
-          "tagline": "One clear dashboard that brings your data, tasks and customers together.",
-          "features": [
-            "Dashboard with live data",
-            "Users, roles and permissions",
-            "Reports and exports"
-          ],
-          "timeline": "4–6 weeks"
-        }
-      }
-    },
-    "services": {
-      "title": "One studio, the whole journey",
-      "description": "Strategy, design and engineering in one place, from first sketch to launch.",
-      "items": {
-        "websites": {
-          "title": "Websites",
-          "description": "Fast marketing sites that tell your story and turn visitors into clients."
-        },
-        "webApps": {
-          "title": "Web apps",
-          "description": "Secure platforms with dashboards, portals and live data."
-        },
-        "mobile": {
-          "title": "Mobile apps",
-          "description": "iOS and Android apps built from one codebase."
-        }
-      }
-    },
-    "process": {
-      "title": "A clear path from idea to launch",
-      "description": "Each step turns a good conversation into a dependable digital product.",
-      "metrics": {
-        "steps": "connected steps",
-        "disciplines": "core disciplines",
-        "languages": "interface languages"
-      },
-      "steps": {
-        "discover": {
-          "title": "Discover",
-          "description": "Understand the people, purpose and problem behind the idea."
-        },
-        "plan": {
-          "title": "Plan",
-          "description": "Agree on a focused scope, priorities and a practical delivery plan."
-        },
-        "design": {
-          "title": "Design",
-          "description": "Shape clear journeys and interfaces before engineering begins."
-        },
-        "build": {
-          "title": "Build",
-          "description": "Develop, test and refine the product in steady increments."
-        },
-        "launch": {
-          "title": "Launch",
-          "description": "Prepare the release, check the details and make the product available."
-        },
-        "support": {
-          "title": "Support",
-          "description": "Keep improving the product as real needs and feedback emerge."
-        }
-      }
-    },
-    "testimonialsTitle": "Client testimonials",
-    "cta": {
-      "title": "Your idea deserves a real product.",
-      "description": "Tell us what you want to build. We will scope it with you and map the next step.",
-      "button": "Start a Project",
-      "secondary": "See the process"
-    }
+    "reloadPage": "Reload page",
+    "noscript": "JavaScript is required to use this site. Enable it and reload the page."
   },
   "servicesPage": {
     "title": "What do you want to build?",
@@ -488,7 +754,7 @@
     "toggleOpen": "Open {{name}} details",
     "toggleClose": "Close {{name}} details",
     "technologiesLabel": "Technologies",
-    "timelineLabel": "Typical timeline",
+    "timelineLabel": "Estimated timeline",
     "gates": {
       "websites": {
         "title": "Websites",
@@ -499,7 +765,12 @@
           "SEO and performance basics",
           "Lead or contact forms"
         ],
-        "technologies": ["React", "Next.js", "Tailwind CSS", "Headless CMS"],
+        "technologies": [
+          "React",
+          "Next.js",
+          "Tailwind CSS",
+          "Headless CMS"
+        ],
         "timeline": "2–3 weeks"
       },
       "web-apps": {
@@ -511,7 +782,12 @@
           "Custom dashboards and reports",
           "Integrations with your tools"
         ],
-        "technologies": ["React", "TypeScript", "Supabase", "PostgreSQL"],
+        "technologies": [
+          "React",
+          "TypeScript",
+          "Supabase",
+          "PostgreSQL"
+        ],
         "timeline": "4–6 weeks"
       },
       "mobile-apps": {
@@ -523,7 +799,12 @@
           "Offline mode and sync",
           "Store submission support"
         ],
-        "technologies": ["React Native", "Expo", "TypeScript", "Supabase"],
+        "technologies": [
+          "React Native",
+          "Expo",
+          "TypeScript",
+          "Supabase"
+        ],
         "timeline": "4–7 weeks"
       },
       "ui-ux": {
@@ -535,7 +816,12 @@
           "Design system and components",
           "Clean developer handoff"
         ],
-        "technologies": ["Figma", "Design tokens", "Prototyping", "Motion specs"],
+        "technologies": [
+          "Figma",
+          "Design tokens",
+          "Prototyping",
+          "Motion specs"
+        ],
         "timeline": "2–4 weeks"
       },
       "ecommerce": {
@@ -547,7 +833,12 @@
           "Orders and inventory management",
           "Coupons and promotions"
         ],
-        "technologies": ["Next.js", "Shopify", "Stripe", "Tap Payments"],
+        "technologies": [
+          "Next.js",
+          "Shopify",
+          "Stripe",
+          "Tap Payments"
+        ],
         "timeline": "3–5 weeks"
       },
       "maintenance": {
@@ -559,7 +850,12 @@
           "Regular security patches",
           "Small monthly improvements"
         ],
-        "technologies": ["Monitoring", "CI/CD", "Cloud", "Analytics"],
+        "technologies": [
+          "Monitoring",
+          "CI/CD",
+          "Cloud",
+          "Analytics"
+        ],
         "timeline": "Monthly"
       }
     },
@@ -648,7 +944,8 @@
       "title": "Have an idea? Return to the gate.",
       "description": "Describe it in a few words and see the first concept take shape.",
       "button": "Start a Project"
-    }
+    },
+    "timelineNote": "The final timeline is set after we review your project details."
   },
   "notFound": {
     "eyebrow": "404",
@@ -661,15 +958,16 @@
     "privateDescription": "Sign in to manage your projects and account.",
     "serviceName": "Digital product design and development",
     "descriptions": {
-      "home": "Quantum Gate is a digital product studio designing and building websites, web apps and mobile apps.",
+      "home": "Arcorbit is a digital product studio designing and building websites, web apps and mobile apps.",
       "services": "Explore website, web app, mobile app, interface design, ecommerce and maintenance services.",
-      "portfolio": "Explore selected digital products and projects designed and built by Quantum Gate.",
+      "portfolio": "Explore selected digital products and projects designed and built by Arcorbit.",
       "process": "Discover how each project moves from clear goals through planning, design, development and launch.",
-      "start": "Share your project goals and receive a thoughtful proposal from Quantum Gate.",
-      "about": "Meet the studio, its values and the people behind Quantum Gate.",
+      "start": "Share your project goals and receive a thoughtful proposal from Arcorbit.",
+      "about": "Meet the studio, its values and the people behind Arcorbit.",
       "blog": "Practical notes and guidance on designing, building and growing digital products.",
-      "privacy": "Read how Quantum Gate handles information submitted through this website.",
-      "terms": "Review the terms for using this website and working with Quantum Gate.",
+      "privacy": "Read how Arcorbit handles information submitted through this website.",
+      "terms": "Review the terms for using this website and working with Arcorbit.",
+      "sitemap": "Browse every public page of the Arcorbit website.",
       "notFound": "The requested page could not be found."
     }
   },
@@ -732,6 +1030,12 @@
     "uploading": "Uploading…",
     "download": "Download",
     "messages": "Messages",
+    "errors": "Errors",
+    "noErrors": "No runtime errors have been reported.",
+    "errorCount": "{{count}} reports",
+    "lastSeen": "Last seen",
+    "resolveError": "Mark resolved",
+    "reopenError": "Reopen",
     "noMessages": "Start the conversation with a message.",
     "messagePlaceholder": "Write a message…",
     "sendMessage": "Send message",
@@ -751,6 +1055,7 @@
   "admin": {
     "title": "Admin",
     "loginTitle": "Administrator sign in",
+    "loginDescription": "Sign in with your administrator account to manage the studio.",
     "navigation": "Admin sections",
     "overview": "Overview",
     "leads": "Leads",
@@ -762,6 +1067,17 @@
     "blog": "Blog",
     "testimonials": "Testimonials",
     "settings": "Site settings",
+    "maintenance": "Maintenance mode",
+    "maintenanceDescription": "Show a short maintenance screen on public pages. Admin remains accessible.",
+    "enableMaintenance": "Enable maintenance",
+    "disableMaintenance": "Disable maintenance",
+    "notificationChannels": "Notification channels",
+    "notificationChannelLabels": {
+      "in_app": "In-site notifications",
+      "telegram": "Telegram alerts",
+      "email": "Email notifications",
+      "sound": "Notification sound"
+    },
     "files": "Project files",
     "accessError": "Your admin access could not be verified.",
     "welcome": "Studio overview",
@@ -875,7 +1191,35 @@
     "noProjects": "Create a project before uploading files.",
     "notifyClient": "Notify client",
     "notificationTitle": "Notification title",
-    "notificationBody": "Notification message"
+    "notificationBody": "Notification message",
+    "errors": "Runtime errors",
+    "noErrors": "No runtime errors recorded.",
+    "errorCount": "{{count}} occurrence",
+    "lastSeen": "Last seen",
+    "deleted": "Item deleted.",
+    "realClientWork": "Real client work (hide demo badge)",
+    "contactMessages": "Contact messages",
+    "contactMessagesHint": "Messages sent from the contact form."
+  },
+  "breadcrumb": {
+    "home": "Home",
+    "sitemap": "Sitemap",
+    "label": "Breadcrumb",
+    "details": "Details"
+  },
+  "sitemap": {
+    "title": "Sitemap",
+    "description": "Every public page, grouped so you can find what you need.",
+    "groups": {
+      "studio": "Studio",
+      "services": "Services",
+      "work": "Work",
+      "resources": "Resources",
+      "legal": "Legal"
+    },
+    "allServices": "All services",
+    "allWork": "All work",
+    "allArticles": "All articles"
   },
   "footer": {
     "description": "Digital products, built with purpose.",
@@ -885,6 +1229,29 @@
     "legal": "Legal",
     "privacy": "Privacy",
     "terms": "Terms",
+    "sitemap": "Sitemap",
     "rights": "All rights reserved."
+  },
+  "contact": {
+    "title": "Contact",
+    "description": "Have a question or want to discuss your idea? Send a message and we will get back to you.",
+    "name": "Name",
+    "contactField": "Email / WhatsApp / Telegram",
+    "subject": "Subject",
+    "message": "Message",
+    "send": "Send message",
+    "sending": "Sending…",
+    "sendAnother": "Send another message",
+    "emailButton": "Email",
+    "instagramButton": "Instagram",
+    "successTitle": "Message received",
+    "successDescription": "Thank you. We will review your message and reply as soon as possible.",
+    "error": "Could not send the message. Please try again.",
+    "validation": {
+      "name": "Please enter your name.",
+      "contact": "Please enter a valid contact (email or handle).",
+      "subject": "Please enter a subject.",
+      "message": "Please write a short message (10+ characters)."
+    }
   }
 }

@@ -2,7 +2,7 @@ import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { createElement, type ReactNode } from 'react'
 
-export interface MarkdownHeading {
+interface MarkdownHeading {
   id: string
   text: string
   level: number

@@ -33,6 +33,17 @@ function preventImageDrag(event: Event) {
   }
 }
 
+function preventNativeImageDrag(node: Node) {
+  if (node instanceof HTMLImageElement) {
+    node.draggable = false
+  }
+  if (node instanceof Element) {
+    node.querySelectorAll('img').forEach((image) => {
+      image.draggable = false
+    })
+  }
+}
+
 export function CopyDeterrent() {
   useEffect(() => {
     if (!import.meta.env.PROD) {
@@ -40,7 +51,7 @@ export function CopyDeterrent() {
     }
 
     // This client-side control is only a deterrent, not a content-protection boundary.
-    document.body.classList.add('qg-copy-deterrent')
+    document.body.classList.add('arcorbit-copy-deterrent')
     document.addEventListener('copy', blockOutsideSelectable)
     document.addEventListener('cut', blockOutsideSelectable)
     document.addEventListener('dragstart', blockOutsideSelectable)
@@ -49,9 +60,16 @@ export function CopyDeterrent() {
     document.querySelectorAll('img').forEach((image) => {
       image.draggable = false
     })
+    const imageObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        mutation.addedNodes.forEach(preventNativeImageDrag)
+      }
+    })
+    imageObserver.observe(document.body, { childList: true, subtree: true })
 
     return () => {
-      document.body.classList.remove('qg-copy-deterrent')
+      imageObserver.disconnect()
+      document.body.classList.remove('arcorbit-copy-deterrent')
       document.removeEventListener('copy', blockOutsideSelectable)
       document.removeEventListener('cut', blockOutsideSelectable)
       document.removeEventListener('dragstart', blockOutsideSelectable)

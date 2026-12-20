@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { ContentState } from '@/components/content/content-state'
 import { GateArtwork } from '@/components/brand/gate-artwork'
+import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { Reveal } from '@/components/ui/reveal'
 import { TiltCard } from '@/components/ui/tilt-card'
@@ -18,22 +19,27 @@ export function PortfolioPage() {
   const { slug } = useParams()
   const portfolio = usePublishedContent('portfolio_items')
   const selected = portfolio.data?.find((item) => item.slug === slug)
+  const missingSlug = Boolean(slug && portfolio.isSuccess && !selected)
   useDocumentTitle(
-    selected
-      ? language === 'ar'
-        ? selected.title_ar
-        : selected.title_en
-      : t('nav.portfolio'),
+    missingSlug
+      ? t('notFound.title')
+      : selected
+        ? language === 'ar'
+          ? selected.title_ar
+          : selected.title_en
+        : t('nav.portfolio'),
     selected
       ? language === 'ar'
         ? selected.description_ar
         : selected.description_en
       : undefined,
+    { noIndex: missingSlug },
   )
 
   const isEmpty =
     portfolio.isSuccess &&
     (slug ? selected === undefined : portfolio.data.length === 0)
+  const hasDemo = (portfolio.data ?? []).some((item) => !item.is_real_client_work)
 
   return (
     <section className="relative py-12 sm:py-16">
@@ -60,8 +66,20 @@ export function PortfolioPage() {
         <ContentState
           loading={portfolio.isPending}
           error={portfolio.isError}
-          empty={isEmpty}
+          empty={Boolean(slug && isEmpty)}
         />
+
+        {!slug && isEmpty ? (
+          <div className="rounded-card border border-line bg-card p-8 text-center sm:p-12">
+            <h2 className="text-2xl font-semibold tracking-tight">{t('content.emptyPortfolioTitle')}</h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
+              {t('content.emptyPortfolioDescription')}
+            </p>
+            <Button asChild size="lg" className="mt-6">
+              <Link to="/start">{t('nav.startProject')}</Link>
+            </Button>
+          </div>
+        ) : null}
 
         {slug && selected ? (
           <motion.article
@@ -75,6 +93,11 @@ export function PortfolioPage() {
               <ArrowLeft aria-hidden="true" className="size-4 rtl:-scale-x-100" />
               {t('content.backPortfolio')}
             </Link>
+            {!selected.is_real_client_work ? (
+              <span className="mb-4 inline-flex rounded-button border border-line bg-background px-3 py-1 text-sm font-medium text-photon/75">
+                {t('content.demoConcept')}
+              </span>
+            ) : null}
             {selected.image_url ? (
               <img
                 src={selected.image_url}
@@ -100,67 +123,81 @@ export function PortfolioPage() {
         ) : null}
 
         {!slug && portfolio.data && portfolio.data.length > 0 ? (
-          <div className="grid gap-5 md:grid-cols-2">
-            {portfolio.data.map((project, index) => {
-              const title =
-                language === 'ar' ? project.title_ar : project.title_en
-              return (
-                <Reveal key={project.id} delay={index * 0.04}>
-                  <TiltCard className="h-full rounded-card">
-                    <Link
-                      to={`/portfolio/${project.slug}`}
-                      aria-label={`${t('content.projectDetails')}: ${title}`}
-                      className="block h-full rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <motion.article
-                        layoutId={`portfolio-gate-${project.slug}`}
-                        className="group h-full overflow-hidden rounded-card border border-line bg-card transition-colors hover:border-line-strong"
+          <>
+            <div className="grid gap-5 md:grid-cols-2">
+              {portfolio.data.map((project, index) => {
+                const title =
+                  language === 'ar' ? project.title_ar : project.title_en
+                return (
+                  <Reveal key={project.id} delay={index * 0.04}>
+                    <TiltCard className="h-full rounded-card">
+                      <Link
+                        to={`/portfolio/${project.slug}`}
+                        aria-label={`${t('content.viewProject')}: ${title}`}
+                        className="block h-full rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <div className="p-4 sm:p-5">
-                          {project.image_url ? (
-                            <img
-                              src={project.image_url}
-                              alt={title}
-                              loading="lazy"
-                              decoding="async"
-                              className="mb-4 aspect-video w-full rounded-button object-cover"
-                            />
-                          ) : (
-                            <GateArtwork
-                              label={t('artwork.alt', { title })}
-                              variant={index}
-                              className="mb-4"
-                            />
-                          )}
-                          <div className="flex items-start justify-between gap-4">
-                            <span className="min-w-0">
-                              <span className="block text-lg font-semibold">
-                                {title}
+                        <motion.article
+                          layoutId={`portfolio-gate-${project.slug}`}
+                          className="group h-full overflow-hidden rounded-card border border-line bg-card transition-colors hover:border-line-strong"
+                        >
+                          <div className="p-4 sm:p-5">
+                            {project.image_url ? (
+                              <img
+                                src={project.image_url}
+                                alt={title}
+                                loading="lazy"
+                                decoding="async"
+                                className="mb-4 aspect-video w-full rounded-button object-cover"
+                              />
+                            ) : (
+                              <GateArtwork
+                                label={t('artwork.alt', { title })}
+                                variant={index}
+                                className="mb-4"
+                              />
+                            )}
+                            {!project.is_real_client_work ? (
+                              <span className="mb-3 inline-flex rounded-button border border-line bg-background px-2.5 py-1 text-sm font-medium text-photon/75">
+                                {t('content.demoConcept')}
                               </span>
-                              <span className="mt-1 block text-sm text-muted-foreground">
-                                {language === 'ar'
-                                  ? project.category_ar
-                                  : project.category_en}
+                            ) : null}
+                            <div className="flex items-start justify-between gap-4">
+                              <span className="min-w-0">
+                                <span className="block text-lg font-semibold">
+                                  {title}
+                                </span>
+                                <span className="mt-1 block text-sm text-muted-foreground">
+                                  {language === 'ar'
+                                    ? project.category_ar
+                                    : project.category_en}
+                                </span>
                               </span>
+                              <ArrowUpRight
+                                aria-hidden="true"
+                                className="mt-1 size-5 shrink-0 text-accent-text transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 rtl:group-hover:translate-y-0.5"
+                              />
+                            </div>
+                            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                              {language === 'ar'
+                                ? project.description_ar
+                                : project.description_en}
+                            </p>
+                            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent-text">
+                              {t('content.viewProject')}
+                              <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
                             </span>
-                            <ArrowUpRight
-                              aria-hidden="true"
-                              className="mt-1 size-5 shrink-0 text-accent-text transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 rtl:group-hover:translate-y-0.5"
-                            />
                           </div>
-                          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                            {language === 'ar'
-                              ? project.description_ar
-                              : project.description_en}
-                          </p>
-                        </div>
-                      </motion.article>
-                    </Link>
-                  </TiltCard>
-                </Reveal>
-              )
-            })}
-          </div>
+                        </motion.article>
+                      </Link>
+                    </TiltCard>
+                  </Reveal>
+                )
+              })}
+            </div>
+            {hasDemo ? (
+              <p className="mt-5 text-sm text-muted-foreground">{t('content.demoNote')}</p>
+            ) : null}
+          </>
         ) : null}
       </Container>
     </section>

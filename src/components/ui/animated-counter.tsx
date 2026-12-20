@@ -38,7 +38,7 @@ export function AnimatedCounter({ value, label }: AnimatedCounterProps) {
 
   return (
     <div ref={ref} className="rounded-card border border-line bg-card px-4 py-3 text-center">
-      <p className="text-2xl font-semibold tabular-nums text-quantum-cyan">
+      <p className="text-2xl font-semibold tabular-nums text-cyan">
         {count}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">{label}</p>

@@ -3,17 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#05060A" />
     <link rel="canonical" href="__SITE_URL__/" />
     <meta
       name="description"
-      content="Quantum Gate is a digital product studio designing and building websites, web apps and mobile apps. From Idea to Reality."
+      content="Arcorbit is a digital product studio designing and building thoughtful digital products. From idea to reality."
     />
-    <meta property="og:site_name" content="Quantum Gate" />
+    <meta property="og:site_name" content="Arcorbit" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="__SITE_URL__/" />
-    <meta property="og:title" content="Quantum Gate — From Idea to Reality" />
+    <meta property="og:title" content="Arcorbit | From idea to reality." />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
+    <meta name="twitter:title" content="Arcorbit | From idea to reality." />
+    <meta
+      name="twitter:description"
+      content="Arcorbit is a digital product studio designing and building thoughtful digital products."
+    />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
     <meta
       property="og:description"
       content="A digital product studio designing and building websites, web apps and mobile apps."
@@ -24,12 +34,63 @@
       html.light { background: #f7f8fb; color: #12131a; }
       body { margin: 0; min-height: 100vh; }
       #root { min-height: 100vh; }
+      #root[hidden] { display: none; }
+      .boot-failure { min-height: 100vh; align-items: center; justify-content: center; padding: 2rem; background: #05060a; color: #e8eaf2; font-family: system-ui, sans-serif; text-align: center; }
+      .boot-failure[hidden] { display: none; }
+      .boot-failure__card { max-width: 32rem; margin: auto; }
+      .boot-failure__button { margin-top: 1.5rem; border: 0; border-radius: .625rem; padding: .8rem 1.2rem; background: #7c3aed; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     </style>
-    <title>Quantum Gate — From Idea to Reality</title>
+    <title>Home | Arcorbit</title>
     <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-failure" class="boot-failure" role="alert" hidden>
+      <div class="boot-failure__card">
+        <p id="boot-failure-message">This page could not start. Reload to try again.</p>
+        <button id="boot-failure-reload" class="boot-failure__button" type="button">Reload</button>
+      </div>
+    </div>
+    <noscript>
+      <div class="boot-failure" style="display:flex" role="alert">
+        <p lang="ar" dir="rtl">يلزم تفعيل JavaScript لاستخدام الموقع. فعّله ثم أعد تحميل الصفحة.</p>
+        <p lang="en" dir="ltr">JavaScript is required to use this site. Enable it and reload the page.</p>
+      </div>
+    </noscript>
+    <script>
+      (function () {
+        var root = document.getElementById('root');
+        var fallback = document.getElementById('boot-failure');
+        var message = document.getElementById('boot-failure-message');
+        var language = new URLSearchParams(window.location.search).get('lang') === 'ar' ? 'ar' : 'en';
+        document.documentElement.lang = language;
+        document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+        message.textContent = language === 'ar'
+          ? 'تعذّر بدء الصفحة. أعد تحميلها للمحاولة مجددًا.'
+          : 'This page could not start. Reload to try again.';
+        document.getElementById('boot-failure-reload').textContent =
+          language === 'ar' ? 'إعادة المحاولة' : 'Reload';
+        document.getElementById('boot-failure-reload').addEventListener('click', function () {
+          window.location.reload();
+        });
+        function showFailure() {
+          if (window.__ARCORBIT_APP_MOUNTED__) return;
+          root.hidden = true;
+          fallback.hidden = false;
+          fallback.style.display = 'flex';
+        }
+        window.__ARCORBIT_BOOT_READY__ = function () {
+          window.__ARCORBIT_APP_MOUNTED__ = true;
+          window.clearTimeout(timeout);
+          fallback.hidden = true;
+          root.hidden = false;
+        };
+        var timeout = window.setTimeout(showFailure, 8000);
+        window.addEventListener('error', function (event) {
+          if (event.target && event.target.tagName === 'SCRIPT') showFailure();
+        }, true);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

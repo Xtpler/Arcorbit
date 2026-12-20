@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { scheduleOwnerNotification } from '../_shared/notify-owner.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -78,31 +79,31 @@ Deno.serve(async (request) => {
   const origin = request.headers.get('origin')
   const configuredOrigins = Deno.env.get('ALLOWED_ORIGINS')?.split(',').map((item) => item.trim()) ?? []
   if (!configuredOrigins.length || configuredOrigins.some((item) => !item)) {
-    return response({ error: 'Request service is unavailable.' }, 503, null)
+    return response({ error: 'Request service is unavailable.', code: 'unavailable' }, 503, null)
   }
   if (origin && !configuredOrigins.includes(origin)) {
-    return response({ error: 'Origin is not allowed.' }, 403, null)
+    return response({ error: 'Origin is not allowed.', code: 'origin_not_allowed' }, 403, null)
   }
   const allowedOrigin = origin && configuredOrigins.includes(origin) ? origin : null
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: { ...corsHeaders, ...(allowedOrigin ? { 'Access-Control-Allow-Origin': allowedOrigin } : {}) } })
   }
   if (request.method !== 'POST') {
-    return response({ error: 'Method not allowed.' }, 405, allowedOrigin)
+    return response({ error: 'Method not allowed.', code: 'invalid_input' }, 405, allowedOrigin)
   }
 
   const contentLength = Number(request.headers.get('content-length') ?? 0)
   if (contentLength > 16_384) {
-    return response({ error: 'Request is too large.' }, 413, allowedOrigin)
+    return response({ error: 'Request is too large.', code: 'invalid_input' }, 413, allowedOrigin)
   }
   let payload: unknown
   try {
     payload = await request.json()
   } catch {
-    return response({ error: 'Invalid request.' }, 400, allowedOrigin)
+    return response({ error: 'Invalid request.', code: 'invalid_input' }, 400, allowedOrigin)
   }
   if (typeof payload !== 'object' || payload === null) {
-    return response({ error: 'Invalid request.' }, 400, allowedOrigin)
+    return response({ error: 'Invalid request.', code: 'invalid_input' }, 400, allowedOrigin)
   }
   const record = payload as Record<string, unknown>
   const idea = typeof record.idea === 'string' ? sanitize(record.idea) : ''
@@ -119,7 +120,7 @@ Deno.serve(async (request) => {
     turnstileToken.length < 1 ||
     turnstileToken.length > 4096
   ) {
-    return response({ error: 'Invalid request fields.' }, 400, allowedOrigin)
+    return response({ error: 'Invalid request fields.', code: 'invalid_input' }, 400, allowedOrigin)
   }
 
   const verificationSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
@@ -127,16 +128,16 @@ Deno.serve(async (request) => {
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if (!verificationSecret || !supabaseUrl || !anonKey || !serviceRoleKey) {
-    return response({ error: 'Request service is unavailable.' }, 503, allowedOrigin)
+    return response({ error: 'Request service is unavailable.', code: 'unavailable' }, 503, allowedOrigin)
   }
   if (!await validateTicket(ticket, verificationSecret)) {
-    return response({ error: 'Please wait and try again.' }, 400, allowedOrigin)
+    return response({ error: 'Please wait and try again.', code: 'turnstile_failed' }, 400, allowedOrigin)
   }
 
   const sourceIp = request.headers.get('cf-connecting-ip') ??
     request.headers.get('x-real-ip') ??
     request.headers.get('x-forwarded-for')?.split(',').pop()?.trim()
-  if (!sourceIp) return response({ error: 'Request service is unavailable.' }, 503, allowedOrigin)
+  if (!sourceIp) return response({ error: 'Request service is unavailable.', code: 'unavailable' }, 503, allowedOrigin)
 
   try {
     const verification = await fetch(
@@ -152,7 +153,7 @@ Deno.serve(async (request) => {
     )
     const result = await verification.json() as { success?: boolean }
     if (!verification.ok || result.success !== true) {
-      return response({ error: 'Please complete verification and try again.' }, 400, allowedOrigin)
+      return response({ error: 'Please complete verification and try again.', code: 'turnstile_failed' }, 400, allowedOrigin)
     }
 
     const ipHash = await crypto.subtle.digest(
@@ -167,8 +168,8 @@ Deno.serve(async (request) => {
       'consume_project_request_rate_limit',
       { _ip_hash: hash },
     )
-    if (rateError) return response({ error: 'Request service is unavailable.' }, 503, allowedOrigin)
-    if (!rateAllowed) return response({ error: 'Too many requests.' }, 429, allowedOrigin)
+    if (rateError) return response({ error: 'Request service is unavailable.', code: 'unavailable' }, 503, allowedOrigin)
+    if (!rateAllowed) return response({ error: 'Too many requests.', code: 'rate_limited' }, 429, allowedOrigin)
 
     const authorization = request.headers.get('authorization') ?? ''
     const bearerToken = authorization.replace(/^Bearer\s+/i, '')
@@ -179,19 +180,31 @@ Deno.serve(async (request) => {
       })
       const { data, error } = await userClient.auth.getUser(bearerToken)
       if (error || !data.user) {
-        return response({ error: 'Authentication could not be verified.' }, 401, allowedOrigin)
+        return response({ error: 'Authentication could not be verified.', code: 'unauthorized' }, 401, allowedOrigin)
       }
       userId = data.user.id
     }
-    const { error: insertError } = await serviceClient.from('idea_submissions').insert({
-      idea,
-      template,
-      user_id: userId,
-      rate_limit_ip_hash: hash,
+    const { data: submission, error: insertError } = await serviceClient
+      .from('idea_submissions')
+      .insert({
+        idea,
+        template,
+        user_id: userId,
+        rate_limit_ip_hash: hash,
+      })
+      .select('id')
+      .single()
+    if (insertError || !submission) {
+      return response({ error: 'Submission could not be saved.', code: 'unavailable' }, 503, allowedOrigin)
+    }
+    const reference = `IDEA-${submission.id.slice(0, 8).toUpperCase()}`
+    scheduleOwnerNotification(supabaseUrl, serviceRoleKey, {
+      reference,
+      projectType: template ?? 'General idea',
+      summary: idea.slice(0, 240),
     })
-    if (insertError) return response({ error: 'Submission could not be saved.' }, 503, allowedOrigin)
-    return response({ success: true }, 200, allowedOrigin)
+    return response({ reference }, 200, allowedOrigin)
   } catch {
-    return response({ error: 'Request service is temporarily unavailable.' }, 503, allowedOrigin)
+    return response({ error: 'Request service is temporarily unavailable.', code: 'unavailable' }, 503, allowedOrigin)
   }
 })

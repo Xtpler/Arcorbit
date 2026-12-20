@@ -7,9 +7,10 @@ import { RequireAuth } from '@/components/portal/require-auth'
 import { ScrollToTop } from '@/components/layout/scroll-to-top'
 import {
   RouteErrorBoundary,
-  RouteLoadFailure,
   RouteLoadingFallback,
+  StatusPage,
 } from '@/components/route-load-state'
+import { RuntimeNotices } from '@/components/runtime-notices'
 
 const AboutPage = lazy(() =>
   import('@/pages/about').then((module) => ({ default: module.AboutPage })),
@@ -70,11 +71,17 @@ const PortalResetPasswordPage = lazy(() =>
 const StartPage = lazy(() =>
   import('@/pages/start').then((module) => ({ default: module.StartPage })),
 )
+const ContactPage = lazy(() =>
+  import('@/pages/contact').then((module) => ({ default: module.ContactPage })),
+)
 const ProcessPage = lazy(() =>
   import('@/pages/process').then((module) => ({ default: module.ProcessPage })),
 )
 const ServicesPage = lazy(() =>
   import('@/pages/services').then((module) => ({ default: module.ServicesPage })),
+)
+const SitemapPage = lazy(() =>
+  import('@/pages/sitemap').then((module) => ({ default: module.SitemapPage })),
 )
 
 export default function App() {
@@ -82,9 +89,10 @@ export default function App() {
 
   return (
     <>
+      <RuntimeNotices />
       <CopyDeterrent />
       <ScrollToTop />
-      <RouteErrorBoundary key={pathname} fallback={<RouteLoadFailure />}>
+      <RouteErrorBoundary key={pathname}>
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route element={<PublicLayout />}>
@@ -98,10 +106,14 @@ export default function App() {
               <Route path="about" element={<AboutPage />} />
               <Route path="blog" element={<BlogPage />} />
               <Route path="blog/:slug" element={<BlogPage />} />
-              <Route path="contact" element={<LegacyStartRedirect />} />
+              <Route path="contact" element={<ContactPage />} />
               <Route path="start-project" element={<LegacyStartRedirect />} />
               <Route path="privacy" element={<LegalPage document="privacy" />} />
               <Route path="terms" element={<LegalPage document="terms" />} />
+              <Route path="sitemap" element={<SitemapPage />} />
+              <Route path="403" element={<StatusPage status="403" />} />
+              <Route path="500" element={<StatusPage status="500" />} />
+              <Route path="maintenance" element={<StatusPage status="maintenance" />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
             <Route path="portal/login" element={<PortalLoginPage />} />

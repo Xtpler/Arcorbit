@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Link, useParams } from 'react-router-dom'
 
 import { BlogCover } from '@/components/content/blog-cover'
@@ -26,6 +27,7 @@ import { SITE_URL } from '@/lib/site'
 
 const PAGE_SIZE = 6
 const CATEGORY_KEYS = ['all', 'planning', 'engineering', 'design'] as const
+const BLOG_AUTHOR = 'Arcorbit Studio'
 
 function getPostTitle(post: ContentEntry, language: string) {
   return language === 'ar' ? post.title_ar : post.title_en
@@ -257,7 +259,7 @@ function BlogPost({ post, posts }: { post: ContentEntry; posts: ContentEntry[] }
       '@type': 'Article',
       headline: title,
       description: getPostExcerpt(post, language),
-      author: { '@type': 'Organization', name: post.author ?? 'Quantum Gate' },
+      author: { '@type': 'Organization', name: BLOG_AUTHOR },
       datePublished: post.published_at ?? post.created_at,
       mainEntityOfPage: canonical.toString(),
     }
@@ -296,9 +298,11 @@ function BlogPost({ post, posts }: { post: ContentEntry; posts: ContentEntry[] }
     try {
       await navigator.clipboard.writeText(window.location.href)
       setCopied(true)
+      toast.success(t('notifications.copied'))
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
       setCopied(false)
+      toast.error(t('notifications.copyFailed'))
     }
   }
 
@@ -376,7 +380,7 @@ function BlogPost({ post, posts }: { post: ContentEntry; posts: ContentEntry[] }
             </section>
             <section className="rounded-card border border-line bg-card p-5">
               <h2 className="font-semibold">{t('blog.aboutAuthor')}</h2>
-              <p className="mt-2 text-sm font-medium text-accent-text">{post.author ?? 'Quantum Gate'}</p>
+              <p className="mt-2 text-sm font-medium text-accent-text">{BLOG_AUTHOR}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t('blog.authorDescription')}</p>
             </section>
             {related.length ? (
@@ -422,12 +426,29 @@ function ShareLink({ href, label }: { href: string; label: string }) {
   )
 }
 
+function MissingBlogPost({ loading, error }: { loading: boolean; error: boolean }) {
+  const { t } = useTranslation()
+  useDocumentTitle(t('blog.notFoundTitle'), t('seo.descriptions.notFound'), {
+    noIndex: true,
+  })
+
+  return (
+    <section className="py-16">
+      <Container>
+        <ContentState loading={loading} error={error} empty={!loading && !error} />
+        <Link to="/blog" className="mt-5 inline-flex text-sm text-accent-text">
+          {t('blog.backToBlog')}
+        </Link>
+      </Container>
+    </section>
+  )
+}
+
 export function BlogPage() {
   const { slug } = useParams()
   const query = usePublishedContent('blog_posts')
   const posts = query.data ?? []
   const post = slug ? posts.find((item) => item.slug === slug) : undefined
-  const { t } = useTranslation()
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -443,12 +464,11 @@ export function BlogPage() {
             <BlogPost post={post} posts={posts} />
           </motion.div>
         ) : (
-          <section key="missing" className="py-16">
-            <Container>
-              <ContentState loading={query.isPending} error={query.isError} empty={!query.isPending} />
-              <Link to="/blog" className="mt-5 inline-flex text-sm text-accent-text">{t('blog.backToBlog')}</Link>
-            </Container>
-          </section>
+          <MissingBlogPost
+            key="missing"
+            loading={query.isPending}
+            error={query.isError}
+          />
         )
       ) : (
         <motion.div key="index" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>

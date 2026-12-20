@@ -36,7 +36,7 @@ export function IdeaPreview({ idea, template, onReset }: IdeaPreviewProps) {
         </div>
 
         <span className="inline-flex items-center gap-2 rounded-button border border-line bg-background px-3 py-1.5 text-xs text-muted-foreground">
-          <Clock aria-hidden="true" className="size-3.5 text-quantum-cyan" />
+          <Clock aria-hidden="true" className="size-3.5 text-cyan" />
           <span className="font-medium text-foreground">
             {t(`home.ideaGate.templates.${template}.timeline`)}
           </span>
@@ -63,7 +63,7 @@ export function IdeaPreview({ idea, template, onReset }: IdeaPreviewProps) {
               >
                 <Check
                   aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-quantum-cyan"
+                  className="mt-0.5 size-4 shrink-0 text-cyan"
                 />
                 {t(
                   `home.ideaGate.templates.${template}.features.${index}`,

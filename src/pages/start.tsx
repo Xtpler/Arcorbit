@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'reac
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { TurnstileField } from '@/components/security/turnstile-field'
@@ -25,8 +26,10 @@ import {
   getProjectRequestFormTicket,
   submitProjectRequest,
 } from '@/lib/supabase/submissions'
+import { TERMS_VERSION } from '@/lib/site'
+import { getFunctionErrorCode, messageKeyForFunctionError } from '@/lib/functions-error'
 
-const DRAFT_KEY = 'quantum-gate-project-brief-v1'
+const DRAFT_KEY = 'arcorbit-project-brief-v1'
 const STEPS = ['project', 'scope', 'technology', 'timeline', 'details', 'contact'] as const
 const STEP_FIELD_KEYS = {
   project: 'service',
@@ -46,7 +49,7 @@ const FILE_TYPES: Record<string, string[]> = {
   zip: ['application/zip', 'application/x-zip-compressed'],
 }
 const CLIENT_THROTTLE_MS = 30_000
-const LAST_SUBMIT_KEY = 'qg-project-request-last-submit'
+const LAST_SUBMIT_KEY = 'arcorbit-project-request-last-submit'
 
 interface StartPageProps {
   portalMode?: boolean
@@ -147,22 +150,20 @@ export function StartPage({ portalMode = false }: StartPageProps) {
   const [submitError, setSubmitError] = useState('')
   const [fileError, setFileError] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
-  const [verificationError, setVerificationError] = useState('')
   const [formTicket, setFormTicket] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
   const turnstileConfigured = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim())
   const [file, setFile] = useState<File | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [reference, setReference] = useState('')
+  const [consentAccepted, setConsentAccepted] = useState(false)
   const startedAt = useRef(0)
   const lastSubmitAt = useRef(0)
 
   const handleTurnstileToken = useCallback((token: string) => {
     setTurnstileToken(token)
-    if (token) setVerificationError('')
   }, [])
-  const handleTurnstileError = useCallback((message: string) => {
-    setVerificationError(message)
+  const handleTurnstileError = useCallback(() => {
     setTurnstileToken('')
   }, [])
 
@@ -177,7 +178,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
         if (active) setFormTicket(ticket)
       })
       .catch(() => {
-        if (active) setVerificationError(t('security.turnstileFailed'))
+        if (active) setSubmitError(t('security.turnstileFailed'))
       })
     return () => {
       active = false
@@ -239,17 +240,15 @@ export function StartPage({ portalMode = false }: StartPageProps) {
 
   async function submitBrief() {
     setSubmitError('')
+    if (!consentAccepted) {
+      setSubmitError(t('start.consentError'))
+      return
+    }
     if (Date.now() - startedAt.current < 3000) {
       setSubmitError(t('security.waitBeforeSubmit'))
       return
     }
-    if (!turnstileToken) {
-      setSubmitError(
-        verificationError ||
-          t(turnstileConfigured ? 'security.turnstileFailed' : 'security.turnstileMissing'),
-      )
-      return
-    }
+    if (!turnstileToken) return
     if (!formTicket) {
       setSubmitError(t('security.turnstileFailed'))
       return
@@ -294,9 +293,13 @@ export function StartPage({ portalMode = false }: StartPageProps) {
       ...result.data.details,
       references,
     }))
+    form.set('budget', result.data.details.budget === 'unspecified' ? '' : result.data.details.budget)
+    form.set('consultation', result.data.consultation ? 'true' : 'false')
     form.set('companyWebsite', '')
     form.set('turnstileToken', turnstileToken)
     form.set('formTicket', formTicket)
+    form.set('termsVersion', TERMS_VERSION)
+    form.set('consentAt', new Date().toISOString())
     if (file) form.set('file', file)
 
     lastSubmitAt.current = Date.now()
@@ -309,14 +312,20 @@ export function StartPage({ portalMode = false }: StartPageProps) {
     try {
       const requestReference = await submitProjectRequest(form)
       setReference(requestReference)
+      setBrief(emptyProjectBrief)
+      setFile(null)
+      setConsentAccepted(false)
+      toast.success(t('notifications.requestSent', { reference: requestReference }))
       try {
         window.localStorage.removeItem(DRAFT_KEY)
       } catch (error) {
         void error
       }
     } catch (error) {
-      void error
-      setSubmitError(t('start.submitError'))
+      const code = await getFunctionErrorCode(error)
+      const message = code === 'invalid_input' ? t('start.submitError') : t(messageKeyForFunctionError(code))
+      setSubmitError(message)
+      toast.error(message)
     } finally {
       setIsSubmitting(false)
       setTurnstileToken('')
@@ -370,14 +379,14 @@ export function StartPage({ portalMode = false }: StartPageProps) {
             </h1>
             <p className="mt-3 text-muted-foreground">{t('start.successDescription')}</p>
             <p className="mt-5 rounded-button border border-line bg-background p-4">
-              <span className="block text-xs text-muted-foreground">{t('start.reference')}</span>
+              <span className="block text-sm text-photon/70">{t('start.reference')}</span>
               <strong className="selectable mt-1 block font-mono text-lg" dir="ltr">{reference}</strong>
             </p>
             <h2 className="mt-8 text-xl font-semibold">{t('start.nextTitle')}</h2>
             <ol className="mt-4 grid gap-3 sm:grid-cols-2">
               {(['review', 'call', 'proposal', 'kickoff'] as const).map((nextStep, index) => (
                 <li key={nextStep} className="rounded-button border border-line p-4">
-                  <span className="text-xs font-semibold text-accent-text">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="text-sm font-semibold text-accent-text">{String(index + 1).padStart(2, '0')}</span>
                   <h3 className="mt-2 font-semibold">{t(`projectProcess.steps.${nextStep}.title`)}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     {t(`projectProcess.steps.${nextStep}.description`)}
@@ -426,7 +435,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                     style={{ width: `${progress}%` }}
                   />
                 </div>
-                <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
+                <p className="mt-3 text-sm text-photon/70" aria-live="polite">
                   {t('start.draftSaved')}
                 </p>
 
@@ -586,6 +595,28 @@ export function StartPage({ portalMode = false }: StartPageProps) {
 
                   {step === 4 ? (
                     <div className="space-y-5">
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="block text-sm font-medium">
+                          {t('start.projectName')} *
+                          <input
+                            value={brief.details.projectName}
+                            onChange={(event) => updateBrief('details', { ...brief.details, projectName: event.target.value })}
+                            maxLength={120}
+                            placeholder={t('start.projectNamePlaceholder')}
+                            className={fieldInputClass()}
+                          />
+                        </label>
+                        <label className="block text-sm font-medium">
+                          {t('start.businessType')} *
+                          <input
+                            value={brief.details.businessType}
+                            onChange={(event) => updateBrief('details', { ...brief.details, businessType: event.target.value })}
+                            maxLength={120}
+                            placeholder={t('start.businessTypePlaceholder')}
+                            className={fieldInputClass()}
+                          />
+                        </label>
+                      </div>
                       <label className="block text-base font-semibold" htmlFor="brief-description">
                         {t('start.descriptionField')}
                         <textarea
@@ -608,7 +639,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                           dir="ltr"
                           className={`${fieldInputClass()} resize-y py-3 text-start`}
                         />
-                        <span className="mt-1 block text-xs font-normal text-muted-foreground">{t('start.referencesHint')}</span>
+                        <span className="mt-1 block text-sm font-normal text-photon/70">{t('start.referencesHint')}</span>
                       </label>
                       <div>
                         <label htmlFor="brief-file" className="flex min-h-14 cursor-pointer items-center gap-3 rounded-button border border-line bg-background px-4 py-3 text-sm font-medium hover:border-line-strong focus-within:ring-2 focus-within:ring-ring">
@@ -622,7 +653,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                           onChange={handleFileChange}
                           className="sr-only"
                         />
-                        <p className="mt-2 text-xs text-muted-foreground">{t('start.fileHint')}</p>
+                        <p className="mt-2 text-sm text-photon/70">{t('start.fileHint')}</p>
                         {fileError ? <p role="alert" className="mt-2 text-sm text-glow">{fileError}</p> : null}
                       </div>
                     </div>
@@ -684,8 +715,51 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                             <option key={time} value={time}>{t(`start.options.contactTime.${time}`)}</option>
                           ))}
                         </select>
-                        <span className="mt-2 block text-xs font-normal text-muted-foreground">{t('start.contactHint')}</span>
+                        <span className="mt-2 block text-sm font-normal text-photon/70">{t('start.contactHint')}</span>
                       </label>
+                                                                  <label className="block text-sm font-medium sm:col-span-2">
+                        {t('start.budgetRange')}
+                        <select
+                          value={brief.details.budget}
+                          onChange={(event) => updateBrief('details', { ...brief.details, budget: event.target.value as ProjectBriefValues['details']['budget'] })}
+                          className={fieldInputClass()}
+                        >
+                          {(['unspecified', 'small', 'medium', 'large'] as const).map((value) => (
+                            <option key={value} value={value}>{t(`start.options.budget.${value}`)}</option>
+                          ))}
+                        </select>
+                        <span className="mt-2 block text-sm font-normal text-photon/70">{t('start.budgetHint')}</span>
+                      </label>
+<div className="sm:col-span-2">
+                        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-muted-foreground">
+                          <input
+                            type="checkbox"
+                            checked={brief.consultation}
+                            onChange={(event) => setBrief((current) => ({ ...current, consultation: event.target.checked }))}
+                            className="mt-1 size-4 accent-violet-500"
+                          />
+                          <span>
+                            <span className="font-medium text-foreground">{t('start.consultationLabel')}</span>
+                            <span className="mt-1 block text-sm text-photon/80">{t('start.consultationHint')}</span>
+                          </span>
+                        </label>
+                      </div>
+<div className="sm:col-span-2">
+                        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-muted-foreground">
+                          <input
+                            type="checkbox"
+                            checked={consentAccepted}
+                            onChange={(event) => setConsentAccepted(event.target.checked)}
+                            className="mt-1 size-4 accent-violet-500"
+                          />
+                          <span>
+                            {t('start.consentLabel')}{' '}
+                            <Link to="/terms" className="text-accent-text underline-offset-4 hover:underline">{t('footer.terms')}</Link>
+                            {' · '}
+                            <Link to="/privacy" className="text-accent-text underline-offset-4 hover:underline">{t('footer.privacy')}</Link>
+                          </span>
+                        </label>
+                      </div>
                       <div className="sm:col-span-2">
                         <TurnstileField
                           key={captchaKey}
@@ -713,7 +787,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                       {language === 'ar' ? <ArrowLeft aria-hidden="true" className="size-4" /> : <ArrowRight aria-hidden="true" className="size-4" />}
                     </Button>
                   ) : (
-                    <Button type="button" size="lg" disabled={isSubmitting || !turnstileToken || !formTicket} onClick={() => void submitBrief()}>
+                    <Button type="button" size="lg" disabled={isSubmitting || !turnstileToken || !formTicket || !consentAccepted} onClick={() => void submitBrief()}>
                       {isSubmitting ? t('start.sending') : t('start.submit')}
                       <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
                     </Button>
@@ -745,9 +819,10 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                   <SummaryItem
                     label={t('start.summaryContact')}
                     value={[brief.contact.email, brief.contact.whatsapp, brief.contact.telegram].filter(Boolean).join(' · ') || t('start.notSelected')}
+                    selectable
                   />
                 </dl>
-                <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-5 border-t border-line pt-4 text-sm leading-relaxed text-photon/70">
                   {t('projectProcess.priceNote')}
                 </p>
               </aside>
@@ -785,11 +860,19 @@ function StackSelect({
   )
 }
 
-function SummaryItem({ label, value }: { label: string; value: string }) {
+function SummaryItem({
+  label,
+  value,
+  selectable = false,
+}: {
+  label: string
+  value: string
+  selectable?: boolean
+}) {
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 break-words leading-relaxed" dir="auto">{value}</dd>
+      <dd className={`mt-1 break-words leading-relaxed${selectable ? ' selectable' : ''}`} dir="auto">{value}</dd>
     </div>
   )
 }

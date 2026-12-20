@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
 import { Logo } from '@/components/brand/logo'
+import { NotificationBell } from '@/components/notifications/notification-bell'
 import { Container } from '@/components/ui/container'
 import { LanguageToggle } from '@/components/ui/language-toggle'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -31,6 +32,7 @@ export function PortalFrame({ children }: { children: ReactNode }) {
             </Link>
             <LanguageToggle />
             <ThemeToggle />
+            <NotificationBell />
           </nav>
         </Container>
       </header>

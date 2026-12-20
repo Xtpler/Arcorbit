@@ -1,111 +1,363 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://quantumgate.dev/?lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/" />
+    <loc>https://arcorbit.dev/?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/?lang=ar</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/" />
+    <loc>https://arcorbit.dev/?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/services?lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/services?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/services?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/services" />
+    <loc>https://arcorbit.dev/services?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/services?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/services?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/services" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/services?lang=ar</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/services?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/services?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/services" />
+    <loc>https://arcorbit.dev/services?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/services?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/services?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/services" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/portfolio?lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/portfolio?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/portfolio?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/portfolio" />
+    <loc>https://arcorbit.dev/portfolio?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/portfolio?lang=ar</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/portfolio?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/portfolio?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/portfolio" />
+    <loc>https://arcorbit.dev/portfolio?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/process?lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/process?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/process?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/process" />
+    <loc>https://arcorbit.dev/process?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/process?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/process?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/process" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/process?lang=ar</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/process?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/process?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/process" />
+    <loc>https://arcorbit.dev/process?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/process?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/process?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/process" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/start?lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/start?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/start?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/start" />
+    <loc>https://arcorbit.dev/start?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/start?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/start?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/start" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/start?lang=ar</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/start?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/start?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/start" />
+    <loc>https://arcorbit.dev/start?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/start?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/start?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/start" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/about?lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/about?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/about?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/about" />
+    <loc>https://arcorbit.dev/about?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/about?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/about?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/about" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/about?lang=ar</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/about?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/about?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/about" />
+    <loc>https://arcorbit.dev/about?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/about?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/about?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/about" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/blog?lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/blog?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/blog?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/blog" />
+    <loc>https://arcorbit.dev/blog?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/blog?lang=ar</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/blog?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/blog?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/blog" />
+    <loc>https://arcorbit.dev/blog?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/privacy?lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/privacy?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/privacy?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/privacy" />
+    <loc>https://arcorbit.dev/privacy?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/privacy?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/privacy" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/privacy?lang=ar</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/privacy?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/privacy?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/privacy" />
+    <loc>https://arcorbit.dev/privacy?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/privacy?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/privacy" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/terms?lang=en</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/terms?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/terms?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/terms" />
+    <loc>https://arcorbit.dev/terms?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/terms?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/terms?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/terms" />
   </url>
   <url>
-    <loc>https://quantumgate.dev/terms?lang=ar</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://quantumgate.dev/terms?lang=en" />
-    <xhtml:link rel="alternate" hreflang="ar" href="https://quantumgate.dev/terms?lang=ar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://quantumgate.dev/terms" />
+    <loc>https://arcorbit.dev/terms?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/terms?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/terms?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/terms" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/sitemap?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/sitemap?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/sitemap?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/sitemap" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/sitemap?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/sitemap?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/sitemap?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/sitemap" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/portfolio/creative-portfolio?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio/creative-portfolio?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio/creative-portfolio?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio/creative-portfolio" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/portfolio/creative-portfolio?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio/creative-portfolio?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio/creative-portfolio?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio/creative-portfolio" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/portfolio/operations-platform?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio/operations-platform?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio/operations-platform?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio/operations-platform" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/portfolio/operations-platform?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio/operations-platform?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio/operations-platform?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio/operations-platform" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/portfolio/curated-store?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio/curated-store?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio/curated-store?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio/curated-store" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/portfolio/curated-store?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio/curated-store?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio/curated-store?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio/curated-store" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/portfolio/simple-booking?lang=en</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio/simple-booking?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio/simple-booking?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio/simple-booking" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/portfolio/simple-booking?lang=ar</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio/simple-booking?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/portfolio/simple-booking?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/portfolio/simple-booking" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/cost-of-building-a-website-or-app?lang=en</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/cost-of-building-a-website-or-app?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/cost-of-building-a-website-or-app?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/cost-of-building-a-website-or-app" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/cost-of-building-a-website-or-app?lang=ar</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/cost-of-building-a-website-or-app?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/cost-of-building-a-website-or-app?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/cost-of-building-a-website-or-app" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/website-or-mobile-app?lang=en</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/website-or-mobile-app?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/website-or-mobile-app?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/website-or-mobile-app" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/website-or-mobile-app?lang=ar</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/website-or-mobile-app?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/website-or-mobile-app?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/website-or-mobile-app" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/what-a-project-brief-should-include?lang=en</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/what-a-project-brief-should-include?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/what-a-project-brief-should-include?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/what-a-project-brief-should-include" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/what-a-project-brief-should-include?lang=ar</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/what-a-project-brief-should-include?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/what-a-project-brief-should-include?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/what-a-project-brief-should-include" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/protecting-a-website-from-attacks?lang=en</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/protecting-a-website-from-attacks?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/protecting-a-website-from-attacks?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/protecting-a-website-from-attacks" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/protecting-a-website-from-attacks?lang=ar</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/protecting-a-website-from-attacks?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/protecting-a-website-from-attacks?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/protecting-a-website-from-attacks" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/how-long-does-mobile-app-development-take?lang=en</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/how-long-does-mobile-app-development-take?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/how-long-does-mobile-app-development-take?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/how-long-does-mobile-app-development-take" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/how-long-does-mobile-app-development-take?lang=ar</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/how-long-does-mobile-app-development-take?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/how-long-does-mobile-app-development-take?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/how-long-does-mobile-app-development-take" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/design-mistakes-that-hurt-conversion?lang=en</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/design-mistakes-that-hurt-conversion?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/design-mistakes-that-hurt-conversion?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/design-mistakes-that-hurt-conversion" />
+  </url>
+  <url>
+    <loc>https://arcorbit.dev/blog/design-mistakes-that-hurt-conversion?lang=ar</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog/design-mistakes-that-hurt-conversion?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://arcorbit.dev/blog/design-mistakes-that-hurt-conversion?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://arcorbit.dev/blog/design-mistakes-that-hurt-conversion" />
   </url>
 </urlset>
