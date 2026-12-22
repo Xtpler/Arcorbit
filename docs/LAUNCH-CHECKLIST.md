@@ -1,5 +1,21 @@
 # Arcorbit Launch Checklist
 
+## Status (updated 2026-12-22)
+
+**Done (in repo):**
+- Brand/domain normalized to Arcorbit / `arcorbit.dev`; old-domain references removed except `supabase/rename.sql` (intentional DB migration).
+- CSP in `public/_headers` allows Turnstile (`challenges.cloudflare.com`) and Cloudflare Web Analytics beacon (`static.cloudflareinsights.com` script-src, `cloudflareinsights.com` connect-src). If Web Analytics is not used, remove the beacon or disable it in Cloudflare.
+- Public Edge Function auth fixed for anonymous visitors: `supabase/functions/_shared/auth.ts` treats anon/publishable/`role=anon` bearer as anonymous and falls back to anonymous when `getUser()` fails (public forms remain protected by Turnstile + rate limiting). Applied to `save-idea-submission` and `submit-project-request`.
+- `.env` ignored; `.env.example` contains placeholders/test Turnstile site key only. No secrets committed.
+- `npm run build` / `npm run lint` / encoding check pass locally (lint has 5 pre-existing warnings).
+
+**Left (manual / environment):**
+- Supabase CLI was not authenticated in this shell; deploy Edge Functions to project `ptczizyxxstjwtvkcatg` from an authenticated terminal: `verify-turnstile`, `submit-project-request`, `save-idea-submission`, `submit-contact-message`, `submit-privacy-request` (and `notify-owner` if used). Use `--use-api` if Docker is unavailable.
+- Confirm Supabase Edge Function secret `TURNSTILE_SECRET_KEY` is set (server-side Turnstile verification). Confirm `ALLOWED_ORIGINS` includes `https://arcorbit.dev,https://www.arcorbit.dev` (+ localhost for dev).
+- Confirm hosting env has `VITE_SITE_URL=https://arcorbit.dev`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_TURNSTILE_SITE_KEY`.
+- Apply/verify `supabase/setup.sql` (and any required SQL) on the production Supabase project.
+- Run smoke tests on production: Idea Gate, `/start`, `/contact`, privacy request, portal login (success + Turnstile fail + rate limit + offline), admin contact/messages/errors.
+
 ## 1) Frontend environment variables (`.env` / Vercel project env)
 
 Set these in `.env` locally and in the hosting provider (Vercel) for Production/Preview as needed.
@@ -50,6 +66,7 @@ Run the idempotent SQL in `supabase/setup.sql` in the Supabase SQL editor (safe 
 ## 4) Edge Functions to deploy
 
 Deploy these public functions (all have `verify_jwt = false` in `supabase/config.toml`):
+- `verify-turnstile`
 - `submit-project-request`
 - `save-idea-submission`
 - `submit-contact-message`
