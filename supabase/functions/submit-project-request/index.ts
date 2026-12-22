@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { isAnonToken } from '../_shared/auth.ts'
 import { scheduleOwnerNotification } from '../_shared/notify-owner.ts'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -237,6 +238,7 @@ async function verifyFormTicket(ticket: string, secret: string): Promise<boolean
   )
 }
 
+
 function readFields(form: FormData): RequestFields | null {
   const name = readText(form, 'name', 120)
   const email = readText(form, 'email', 254)
@@ -430,21 +432,17 @@ Deno.serve(async (request) => {
     auth: { autoRefreshToken: false, persistSession: false },
   })
   const authorization = request.headers.get('authorization') ?? ''
-  const bearerToken = authorization.replace(/^Bearer\s+/i, '')
+  const bearerToken = authorization.replace(/^Bearer\s+/i, '').trim()
   let userId: string | null = null
-  if (bearerToken && bearerToken !== anonKey) {
+  if (bearerToken && !isAnonToken(bearerToken, anonKey)) {
     const userClient = createClient(supabaseUrl, anonKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     })
     const { data, error } = await userClient.auth.getUser(bearerToken)
-    if (error || !data.user) {
-      return jsonResponse(
-        { error: 'Authentication could not be verified.', code: 'unauthorized' },
-        401,
-        responseOrigin,
-      )
+    if (!error && data.user) {
+      userId = data.user.id
     }
-    userId = data.user.id
+    // If verification fails, continue as anonymous (public form protected by Turnstile + rate limit).
   }
 
   const sourceIp = request.headers.get('cf-connecting-ip') ??
