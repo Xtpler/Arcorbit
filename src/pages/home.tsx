@@ -1,5 +1,4 @@
 import {
-  ArrowDown,
   ArrowUpRight,
   BadgeCheck,
   Code2,
@@ -13,20 +12,19 @@ import {
   ShoppingBag,
   Smartphone,
 } from 'lucide-react'
-import { motion, useReducedMotion } from 'framer-motion'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { GateArtwork } from '@/components/brand/gate-artwork'
 import { ContentState } from '@/components/content/content-state'
+import { HeroHeadline } from '@/components/home/hero-headline'
 import { IdeaGate } from '@/components/home/idea-gate'
 import { ProcessStory } from '@/components/home/process-story'
 import { TechnologyMarquee } from '@/components/home/technology-marquee'
 import { CtaSection } from '@/components/sections/cta-section'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
-import { MagneticButton } from '@/components/ui/magnetic-button'
 import { Reveal } from '@/components/ui/reveal'
 import { TiltCard } from '@/components/ui/tilt-card'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -36,7 +34,7 @@ import { usePublishedContent } from '@/lib/content'
 export function HomePage() {
   const { t } = useTranslation()
   const { language } = useLanguage()
-  const reduceMotion = useReducedMotion()
+  const [ideaDraft, setIdeaDraft] = useState('')
   const services = usePublishedContent('services')
   const portfolio = usePublishedContent('portfolio_items')
   useDocumentTitle(t('nav.home'))
@@ -62,75 +60,12 @@ export function HomePage() {
 
   return (
     <>
-      <section className="relative overflow-hidden pb-6 pt-6 sm:pb-10 sm:pt-10 lg:pb-12">
+      <section className="relative overflow-hidden pb-8 pt-14 sm:pb-12 sm:pt-20 lg:pb-16 lg:pt-28">
         <Container className="relative z-10">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="display-heading font-semibold">
-              <motion.span
-                className="block"
-                initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: reduceMotion ? 0.18 : 0.45, ease: 'easeOut' }}
-              >
-                {t('home.hero.titleLead')}
-              </motion.span>
-              <motion.span
-                className="block"
-                initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: reduceMotion ? 0.18 : 0.45, delay: reduceMotion ? 0 : 0.08, ease: 'easeOut' }}
-              >
-                {t('home.hero.titleHighlight')}
-              </motion.span>
-              <motion.span
-                className="block text-cyan"
-                initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: reduceMotion ? 0.18 : 0.45, delay: reduceMotion ? 0 : 0.16, ease: 'easeOut' }}
-              >
-                {t('home.hero.titleAccent')}
-              </motion.span>
-            </h1>
-
-            <Reveal delay={0.06}>
-              <p className="mx-auto mt-4 max-w-2xl text-base font-medium leading-relaxed text-foreground/85 sm:text-lg">
-                {t('home.hero.supporting')}
-              </p>
-              <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {t('home.hero.subline')}
-              </p>
-            </Reveal>
-
-            <Reveal delay={0.1} y={10}>
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  className="min-h-11"
-                  onClick={() => {
-                    document.getElementById('services')?.scrollIntoView({
-                      behavior: reduceMotion ? 'auto' : 'smooth',
-                      block: 'start',
-                    })
-                  }}
-                >
-                  {t('home.hero.ctaServices')}
-                  <ArrowDown aria-hidden="true" className="size-4" />
-                </Button>
-                <MagneticButton asChild size="lg" className="min-h-11">
-                  <Link to="/start">
-                    {t('home.hero.ctaStart')}
-                    <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
-                  </Link>
-                </MagneticButton>
-              </div>
-            </Reveal>
+          <div className="mx-auto flex max-w-6xl flex-col items-center">
+            <HeroHeadline draft={ideaDraft} />
+            <IdeaGate onIdeaChange={setIdeaDraft} />
           </div>
-
-          <Reveal delay={0.14} y={12}>
-            <IdeaGate />
-          </Reveal>
           <TechnologyMarquee />
         </Container>
       </section>
