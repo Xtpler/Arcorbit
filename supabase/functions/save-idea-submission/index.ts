@@ -8,11 +8,16 @@ const corsHeaders = {
   'Vary': 'Origin',
 }
 const TEMPLATES = new Set([
-  'restaurant',
   'store',
+  'restaurant',
   'clinic',
-  'portfolio',
+  'corporate',
   'education',
+  'booking',
+  'real-estate',
+  'games',
+  'portfolio',
+  // Kept for older clients that still submit the previous category id.
   'business',
 ])
 

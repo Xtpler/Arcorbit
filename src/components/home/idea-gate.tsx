@@ -10,8 +10,9 @@ import { IdeaPreview } from '@/components/home/idea-preview'
 import { TurnstileField } from '@/components/security/turnstile-field'
 import { MagneticButton } from '@/components/ui/magnetic-button'
 import {
-  matchIdeaTemplate,
-  type IdeaTemplateId,
+  resolveIdeaCategory,
+  type IdeaCategoryMatch,
+  type KnownIdeaCategoryId,
 } from '@/lib/idea-templates'
 import {
   getProjectRequestFormTicket,
@@ -34,7 +35,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
 
   const [idea, setIdea] = useState('')
   const [submitted, setSubmitted] = useState<string | null>(null)
-  const [template, setTemplate] = useState<IdeaTemplateId | null>(null)
+  const [match, setMatch] = useState<IdeaCategoryMatch | null>(null)
   const [error, setError] = useState(false)
   const [gateNotice, setGateNotice] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
@@ -78,7 +79,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
       ticket,
     }: {
       value: string
-      selectedTemplate: IdeaTemplateId | null
+      selectedTemplate: KnownIdeaCategoryId | null
       token: string
       ticket: string
     }) => {
@@ -154,13 +155,13 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
     setError(false)
     setGateNotice('')
     setIdea(trimmed)
-    const matchedTemplate = matchIdeaTemplate(trimmed)
-    setTemplate(matchedTemplate)
+    const categoryMatch = await resolveIdeaCategory(trimmed)
+    setMatch(categoryMatch)
     submission.reset()
     try {
       const requestReference = await submission.mutateAsync({
         value: trimmed,
-        selectedTemplate: matchedTemplate,
+        selectedTemplate: categoryMatch.confident ? categoryMatch.category : null,
         token: turnstileToken,
         ticket: formTicket,
       })
@@ -194,7 +195,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
 
   function resetGate(): void {
     setSubmitted(null)
-    setTemplate(null)
+    setMatch(null)
     setIdea('')
     onIdeaChange?.('')
     setError(false)
@@ -330,9 +331,9 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
       </div>
 
       <AnimatePresence mode="wait">
-        {isOpen && template !== null && submitted !== null ? (
+        {isOpen && match !== null && submitted !== null ? (
           <motion.div
-            key={`${session}-${template}`}
+            key={`${session}-${match.category}`}
             ref={previewRef}
             initial={
               shouldReduceMotion ? false : { opacity: 0, y: -18, scale: 0.97 }
@@ -348,7 +349,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
           >
             <IdeaPreview
               idea={submitted}
-              template={template}
+              category={match.category}
               onReset={resetGate}
             />
           </motion.div>

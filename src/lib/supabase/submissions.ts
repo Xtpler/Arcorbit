@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase/client'
-import type { IdeaTemplateId } from '@/lib/idea-templates'
+import type { KnownIdeaCategoryId } from '@/lib/idea-templates'
 
 export async function submitProjectRequest(form: FormData): Promise<string> {
   const { data, error } = await supabase.functions.invoke<{ reference: string }>(
@@ -28,7 +28,7 @@ export async function getProjectRequestFormTicket(): Promise<string> {
 
 export async function saveIdeaSubmission(
   idea: string,
-  template: IdeaTemplateId | null,
+  template: KnownIdeaCategoryId | null,
   turnstileToken: string,
   formTicket: string,
 ): Promise<string> {

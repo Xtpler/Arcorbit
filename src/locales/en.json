@@ -158,17 +158,48 @@
       "submitHint": "Press Enter to open the gate.",
       "error": "Type a few words about your idea first.",
       "preview": {
-        "eyebrow": "Preliminary demonstration",
+        "eyebrow": "Preliminary direction · Not a quotation",
         "ideaLabel": "Your idea",
         "featuresLabel": "Suggested features",
-        "timelineLabel": "Estimated timeline",
         "start": "Start this project",
         "reset": "Try another idea",
-        "note": "This is a first direction only. We will use your project brief to shape the real scope.",
         "wireframeLabel": "{{label}} concept preview",
-        "disclaimer": "This is a preliminary concept, not a final design or quote."
+        "disclaimer": "This is a preliminary direction only, not a quotation. Final scope, price and timeline are agreed after the project brief."
+      },
+      "clarify": {
+        "eyebrow": "No confident match yet",
+        "title": "Tell us a bit more",
+        "description": "We would rather ask than guess with a generic template. Answer three quick questions and we will only show a direction if it clearly fits.",
+        "ideaLabel": "Your idea",
+        "questions": {
+          "what": {
+            "label": "What does it do?",
+            "placeholder": "For example: a game where friends compete in quick quizzes"
+          },
+          "who": {
+            "label": "Who uses it?",
+            "placeholder": "For example: students, families, local teams"
+          },
+          "features": {
+            "label": "Key features?",
+            "placeholder": "For example: profiles, scoreboard, challenges"
+          }
+        },
+        "submit": "Show my direction",
+        "stillUnsure": "Still too broad for a confident match. You can refine your answers, or take it straight to the project brief.",
+        "openBrief": "Open the project brief",
+        "wireframeLabel": "Questions to clarify your idea"
       },
       "templates": {
+        "store": {
+          "label": "Online store & e-commerce",
+          "tagline": "A shopping flow that shows products clearly and moves visitors to checkout.",
+          "features": [
+            "Product catalogue with filters",
+            "Cart and secure checkout",
+            "Inventory and order management"
+          ]
+        },
         "restaurant": {
           "label": "Restaurant & café",
           "tagline": "A clear storefront with the menu, story and reservations up front.",
@@ -176,38 +207,25 @@
             "Digital menu with categories",
             "Reservation or online ordering",
             "Location, hours and reviews"
-          ],
-          "timeline": "2–3 weeks"
-        },
-        "store": {
-          "label": "Online store",
-          "tagline": "A shopping flow that shows products clearly and moves visitors to checkout.",
-          "features": [
-            "Product catalogue with filters",
-            "Cart and secure checkout",
-            "Inventory and order management"
-          ],
-          "timeline": "3–4 weeks"
+          ]
         },
         "clinic": {
-          "label": "Clinic & booking",
-          "tagline": "Clear scheduling that cuts phone calls and keeps the calendar full.",
+          "label": "Clinic & health",
+          "tagline": "Clear scheduling that cuts phone calls and keeps the clinic calendar full.",
           "features": [
             "Online appointment booking",
             "Services and patient records",
             "Reminders and notifications"
-          ],
-          "timeline": "3–4 weeks"
+          ]
         },
-        "portfolio": {
-          "label": "Portfolio",
-          "tagline": "A visual space that puts your work first and keeps contact one tap away.",
+        "corporate": {
+          "label": "Corporate website",
+          "tagline": "An official website that explains the company and its services and turns visitors into leads.",
           "features": [
-            "Large visual project gallery",
-            "Bio, services and credentials",
-            "Direct contact form"
-          ],
-          "timeline": "1–2 weeks"
+            "Company profile and services",
+            "Team, insights and case studies",
+            "Contact and lead capture"
+          ]
         },
         "education": {
           "label": "Education platform",
@@ -216,18 +234,52 @@
             "Courses and modules",
             "Progress tracking and quizzes",
             "Student and instructor accounts"
-          ],
-          "timeline": "4–6 weeks"
+          ]
         },
-        "business": {
-          "label": "Business product",
-          "tagline": "One clear dashboard that brings your data, tasks and customers together.",
+        "booking": {
+          "label": "Booking platform",
+          "tagline": "A clear reservation flow that shows availability and confirms appointments fast.",
           "features": [
-            "Dashboard with live data",
-            "Users, roles and permissions",
-            "Reports and exports"
-          ],
-          "timeline": "4–6 weeks"
+            "Availability and time slots",
+            "Reservation confirmation and reminders",
+            "Calendar and customer management"
+          ]
+        },
+        "real-estate": {
+          "label": "Real estate",
+          "tagline": "Property listings with clear search, photos and a short path to inquiry.",
+          "features": [
+            "Property listings with filters",
+            "Photo gallery and map details",
+            "Agent contact and viewing requests"
+          ]
+        },
+        "games": {
+          "label": "Games & entertainment",
+          "tagline": "A playful, interactive screen for games, challenges or entertainment content.",
+          "features": [
+            "Game or content library",
+            "Player profiles and progress",
+            "Scoreboards and challenges"
+          ]
+        },
+        "portfolio": {
+          "label": "Portfolio",
+          "tagline": "A visual space that puts your work first and keeps contact one tap away.",
+          "features": [
+            "Large visual project gallery",
+            "Bio, services and credentials",
+            "Direct contact form"
+          ]
+        },
+        "other": {
+          "label": "Something else",
+          "tagline": "We will not guess. Tell us more so we can understand the right direction.",
+          "features": [
+            "A clear description of the idea",
+            "A specific audience",
+            "The most important features"
+          ]
         }
       },
       "gateLabel": "Arcorbit Gate"
