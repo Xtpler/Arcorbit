@@ -139,7 +139,8 @@
     "notFound": "The requested item could not be found or you do not have access to it.",
     "generationFailed": "The prototype could not be generated. Please try again.",
     "generationTimeout": "Generating the prototype took too long. Please try again.",
-    "versionLocked": "This version cannot be changed. Restore another version or generate a new one."
+    "versionLocked": "This version cannot be changed. Restore another version or generate a new one.",
+    "providerUnavailable": "The preview service is temporarily unavailable. Please try again shortly."
   },
   "artwork": {
     "alt": "Abstract gate and orbit illustration for {{title}}"
@@ -152,7 +153,13 @@
       "before": "Your",
       "after": "deserves to exist.",
       "accessibleHeading": "Your idea deserves to exist.",
-      "rotatingWords": ["idea", "store", "clinic", "cafe", "app"],
+      "rotatingWords": [
+        "idea",
+        "store",
+        "clinic",
+        "cafe",
+        "app"
+      ],
       "fallbackWord": "idea"
     },
     "ideaGate": {
@@ -162,13 +169,45 @@
       "submitHint": "Press Enter to open the gate.",
       "error": "Type a few words about your idea first.",
       "preview": {
-        "eyebrow": "Preliminary direction · Not a quotation",
+        "eyebrow": "Auto-generated preview",
         "ideaLabel": "Your idea",
         "featuresLabel": "Suggested features",
         "start": "Start this project",
         "reset": "Try another idea",
         "wireframeLabel": "{{label}} concept preview",
-        "disclaimer": "This is a preliminary direction only, not a quotation. Final scope, price and timeline are agreed after the project brief."
+        "disclaimer": "Interactive preliminary concept, not a quotation or commitment.",
+        "privacyNote": "Do not write confidential information in your idea description.",
+        "generateCta": "Create preview",
+        "generatingTitle": "Creating your preview",
+        "remainingToday": "Remaining today: {{count}}",
+        "steps": {
+          "analyze": "Analyzing the idea",
+          "structure": "Mapping the structure",
+          "pages": "Building the pages"
+        },
+        "cancel": "Cancel",
+        "errorTitle": "We couldn't create the preview right now.",
+        "errorBody": "The preview service did not respond. Try again in a moment or start your project directly.",
+        "rateLimitTitle": "Daily preview limit reached",
+        "rateLimitBody": "You have reached the preview limit for now. Try again later or start your project directly.",
+        "providerUnavailableTitle": "Preview service is temporarily unavailable",
+        "providerUnavailableBody": "The preview service is not available right now. Please try again shortly or start your project directly.",
+        "startDirect": "Start your project directly",
+        "retry": "Try again",
+        "retryCooldown": "Retry in {{seconds}}s",
+        "openFullscreen": "Open full size",
+        "closeFullscreen": "Close full-size preview",
+        "fullscreenTitle": "Full-size preview",
+        "deviceLabel": "Preview device",
+        "deviceDesktop": "Desktop",
+        "deviceMobile": "Mobile",
+        "loadingFrame": "Loading the preview…",
+        "runtimeError": "We couldn't display this preview.",
+        "timelineLabel": "Estimated timeline",
+        "timelineValue": "3–6 weeks",
+        "timelineNote": "Rough estimate that may change after reviewing the requirements.",
+        "title": "Interactive preview",
+        "frameTitle": "Interactive preview: {{title}}"
       },
       "clarify": {
         "eyebrow": "No confident match yet",
@@ -550,7 +589,8 @@
     "projectName": "Project name",
     "projectNamePlaceholder": "Example: My company website",
     "businessType": "Business type",
-    "businessTypePlaceholder": "Example: Restaurant, clinic, store..."
+    "businessTypePlaceholder": "Example: Restaurant, clinic, store...",
+    "previewAttached": "Concept preview attached to this brief."
   },
   "projectProcess": {
     "eyebrow": "A clear path from brief to kickoff",
@@ -656,6 +696,10 @@
           "title": "Changes to this policy",
           "body": "We may update this policy when services, providers, or legal requirements change. The Last updated date shows the latest version. Continued use after an update means the updated policy applies from its effective date."
         },
+        "previews": {
+          "title": "Automatic previews",
+          "body": "When you create an automatic preview, the text of your idea is sent to a third-party generative service to produce an illustrative interactive preview. Preview inputs and generated results are stored in our database for a limited period of up to 30 days and are then deleted. Do not include confidential, personal, financial, or secret information in your idea description."
+        },
         "contact": {
           "title": "Contact",
           "body": "For privacy requests or questions, contact us through the website contact channel or the portal. Please include enough detail for us to locate the relevant record."
@@ -689,6 +733,10 @@
         "acceptance": {
           "title": "Definitions and acceptance",
           "body": "\"Arcorbit\", \"we\", and \"us\" mean the studio operating this website. \"Client\", \"you\", and \"your\" mean the person or organization requesting or purchasing services. \"Deliverables\" means the work products described in a written proposal. By using this website, requesting a proposal, or approving a project, you agree to these terms. If you act on behalf of an organization, you confirm you have authority to bind it."
+        },
+        "previews": {
+          "title": "Automatic previews are illustrative only",
+          "body": "Automatic previews are generated illustrations for discussion only. They are not a quotation, commitment, deliverable, or guarantee of scope, price, timeline, or technical approach. Final scope, price, timeline, and deliverables are set only in a written proposal approved by both parties."
         },
         "start": {
           "title": "How a project starts",
@@ -1036,7 +1084,7 @@
     "previewEmptyTitle": "No preview yet",
     "previewEmptyBody": "Create a preview to launch your interactive prototype here.",
     "generatingTitle": "Designing your live prototype",
-    "generatingDefault": "Gemini is working on it…",
+    "generatingDefault": "The preview builder is working on it…",
     "loadingTitle": "Preparing your workspace",
     "loadingProject": "Loading your project and previews…",
     "loadingSession": "Checking your session…",
@@ -1047,11 +1095,11 @@
       "building": "Writing HTML, CSS and JavaScript, then validating the result…"
     },
     "signInTitle": "Sign in to generate your live prototype",
-    "signInBody": "Your idea is ready. Sign in and Gemini will design and code an interactive prototype tailored to it, right inside this window.",
+    "signInBody": "Your idea is ready. Sign in and the preview builder will design and code an interactive prototype tailored to it, right inside this window.",
     "signInCta": "Sign in to create preview",
     "signInNote": "New to Arcorbit? You can create an account from the sign-in page, then return to this idea.",
     "startTitle": "Turn this idea into a live prototype",
-    "startBody": "Gemini will design the pages, visual identity, content and interactions, then write a working prototype you can open and test right here.",
+    "startBody": "The preview builder will design the pages, visual identity, content and interactions, then write a working prototype you can open and test right here.",
     "basedOnIdea": "Your idea",
     "createButton": "Create preview",
     "startNote": "Generation can take up to a minute. Each preview uses one generation from your hourly and daily limit.",
@@ -1122,7 +1170,7 @@
     "pageTitle": "Project builder",
     "pageDescription": "Generate a working prototype from your idea, refine it with follow-up instructions, compare versions and approve the design to begin development.",
     "startIdeaTitle": "What would you like to build?",
-    "startIdeaBody": "Describe your product idea in a sentence or two. Gemini will turn it into an interactive prototype you can test, refine and approve.",
+    "startIdeaBody": "Describe your product idea in a sentence or two. The preview builder will turn it into an interactive prototype you can test, refine and approve.",
     "startIdeaLabel": "Your project idea",
     "startIdeaPlaceholder": "For example: an online clothing store with a catalogue, product details, cart and account login.",
     "startIdeaCta": "Start building",
@@ -1373,7 +1421,8 @@
       "enabled": "Enabled",
       "disabled": "Disabled",
       "save": "Save social links"
-    }
+    },
+    "previewId": "Preview reference"
   },
   "breadcrumb": {
     "home": "Home",

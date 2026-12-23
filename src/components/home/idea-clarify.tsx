@@ -42,7 +42,7 @@ function QuestionField({
       >
         <span
           aria-hidden="true"
-          className="flex size-5 shrink-0 items-center justify-center rounded-full bg-gate-violet/15 font-mono text-[10px] font-semibold text-accent-text"
+          className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gate-violet/15 font-mono text-sm font-semibold text-accent-text"
         >
           {index + 1}
         </span>
@@ -99,7 +99,7 @@ export function IdeaClarify({ idea, onResolved, onReset }: IdeaClarifyProps) {
 
   return (
     <div className="relative overflow-hidden rounded-card border border-line bg-card p-4 sm:p-6">
-      <p className="text-xs font-medium text-muted-foreground">
+      <p className="text-sm font-medium text-muted-foreground">
         {t('home.ideaGate.clarify.eyebrow')}
       </p>
 
@@ -118,7 +118,7 @@ export function IdeaClarify({ idea, onResolved, onReset }: IdeaClarifyProps) {
       </div>
 
       <div className="mt-4 rounded-button border border-line bg-background p-3.5">
-        <p className="text-xs font-medium text-muted-foreground">
+        <p className="text-sm font-medium text-muted-foreground">
           {t('home.ideaGate.clarify.ideaLabel')}
         </p>
         <p
@@ -198,7 +198,7 @@ export function IdeaClarify({ idea, onResolved, onReset }: IdeaClarifyProps) {
         </div>
       </form>
 
-      <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4 text-xs leading-relaxed text-muted-foreground sm:flex-row sm:items-start sm:justify-between">
+      <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4 text-sm leading-relaxed text-muted-foreground sm:flex-row sm:items-start sm:justify-between">
         <p className="flex items-start gap-2">
           <Info
             aria-hidden="true"

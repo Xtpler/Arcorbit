@@ -1,22 +1,12 @@
-export const PREVIEW_RUNTIME_CSP = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline'",
-  "style-src 'unsafe-inline'",
-  'img-src data: blob:',
-  'font-src data:',
-  'media-src data: blob:',
-  "connect-src 'none'",
-  "frame-src 'none'",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'none'",
-].join('; ')
+export const PREVIEW_RUNTIME_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:"
 
 export const PREVIEW_RUNTIME_HTML = `<!doctype html>
 <html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="${PREVIEW_RUNTIME_CSP}">
   <meta name="referrer" content="no-referrer">
   <title>Arcorbit preview runtime</title>
   <script>
@@ -27,6 +17,20 @@ export const PREVIEW_RUNTIME_HTML = `<!doctype html>
       var loaded = false;
       var styleEl = null;
       var appScript = null;
+
+      document.addEventListener('submit', function (event) {
+        event.preventDefault();
+      }, true);
+
+      document.addEventListener('click', function (event) {
+        var target = event.target;
+        while (target && target.tagName && target.tagName.toUpperCase() !== 'A') {
+          target = target.parentElement;
+        }
+        if (!target) return;
+        var href = target.getAttribute('href') || '';
+        if (href && href.charAt(0) !== '#') event.preventDefault();
+      }, true);
 
       function post(type, extra) {
         if (window.parent === window) return;
@@ -82,14 +86,27 @@ export const PREVIEW_RUNTIME_HTML = `<!doctype html>
         return cleaned.indexOf('http:') === 0 || cleaned.indexOf('https:') === 0 || cleaned.indexOf('//') === 0;
       }
 
+      function exceedsSizeLimit(html, css, js) {
+        var total = 0;
+        try {
+          total = new TextEncoder().encode(html + css + js).length;
+        } catch (error) {
+          total = (html.length + css.length + js.length) * 4;
+        }
+        return total > 200 * 1024;
+      }
+
       function sanitizeTree(root) {
         var forbidden = {
           script: true, iframe: true, object: true, embed: true, link: true,
           meta: true, base: true, frame: true, frameset: true
         };
         var urlAttributes = {
-          href: true, src: true, 'xlink:href': true, action: true,
-          formaction: true, poster: true, srcset: true
+          href: true, src: true, 'xlink:href': true, poster: true
+        };
+        var strippedAttributes = {
+          action: true, method: true, target: true, formaction: true,
+          ping: true, srcset: true, srcdoc: true
         };
         var nodes = root.querySelectorAll('*');
         for (var index = 0; index < nodes.length; index += 1) {
@@ -105,7 +122,7 @@ export const PREVIEW_RUNTIME_HTML = `<!doctype html>
             var attrName = attributes[attrIndex].name;
             var lowerName = attrName.toLowerCase();
             var value = attributes[attrIndex].value;
-            if (lowerName.indexOf('on') === 0 || lowerName === 'srcdoc') {
+            if (lowerName.indexOf('on') === 0 || strippedAttributes[lowerName]) {
               node.removeAttribute(attrName);
               continue;
             }
@@ -122,6 +139,12 @@ export const PREVIEW_RUNTIME_HTML = `<!doctype html>
 
       function render(html, css, js, language) {
         var currentId = requestId;
+        if (exceedsSizeLimit(html, css, js)) {
+          failed = true;
+          loaded = false;
+          post('arcorbit-preview-error', { message: 'Preview is too large to render.' });
+          return;
+        }
         installStorageShim();
         document.documentElement.lang = language;
         document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';

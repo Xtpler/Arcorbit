@@ -923,9 +923,9 @@ export function matchIdeaCategory(input: string): IdeaCategoryMatch {
 }
 
 /**
- * Provider seam for a future AI-backed matcher (for example an Edge Function
- * configured through environment variables to use Gemini's free tier). The
- * app currently resolves everything locally and makes no external calls.
+ * Provider seam for a future AI-backed matcher supplied through an Edge
+ * Function. The app currently resolves everything locally and makes no
+ * external calls.
  */
 export type IdeaCategoryMatcher = (
   input: string,

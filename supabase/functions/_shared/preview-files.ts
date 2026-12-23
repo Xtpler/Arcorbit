@@ -1,3 +1,5 @@
+import { z } from 'npm:zod@4'
+
 export type PreviewFilePath = 'index.html' | 'styles.css' | 'app.js'
 export type PreviewFileLanguage = 'html' | 'css' | 'js'
 
@@ -34,13 +36,30 @@ export type GeneratedProjectResult =
 const MAX_HTML_LENGTH = 70_000
 const MAX_CSS_LENGTH = 50_000
 const MAX_JS_LENGTH = 70_000
-const MAX_TOTAL_LENGTH = 165_000
+const MAX_TOTAL_BYTES = 200 * 1024
 const COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 const ARABIC_PATTERN = /[\u0600-\u06ff]/
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
+const colorSchema = z.string().trim().regex(COLOR_PATTERN)
+const generatedProjectSchema = z.object({
+  language: z.enum(['ar', 'en']).optional(),
+  title: z.string().trim().min(1).max(240),
+  tagline: z.string().trim().min(1).max(480),
+  summary: z.string().trim().min(1).max(4000),
+  pages: z.array(z.string().trim().min(1).max(160)).max(12).optional().default([]),
+  changeSummary: z.string().trim().max(2000).optional().default(''),
+  design: z.object({
+    primary: colorSchema,
+    secondary: colorSchema,
+    accent: colorSchema,
+    mood: z.string().trim().min(1).max(120),
+  }).strict(),
+  files: z.object({
+    html: z.string().trim().min(40).max(MAX_HTML_LENGTH),
+    css: z.string().trim().min(20).max(MAX_CSS_LENGTH),
+    js: z.string().trim().min(80).max(MAX_JS_LENGTH),
+  }).strict(),
+}).strict()
 
 function isDisallowedControl(code: number): boolean {
   return (
@@ -67,12 +86,6 @@ function stripCodeFence(text: string): string {
   return fenced ? fenced[1].trim() : trimmed
 }
 
-function readColor(value: unknown, fallback: string): string {
-  if (typeof value !== 'string') return fallback
-  const trimmed = value.trim()
-  return COLOR_PATTERN.test(trimmed) ? trimmed : fallback
-}
-
 function validateHtml(html: string): string | null {
   if (html.length > MAX_HTML_LENGTH) return 'HTML file is too large.'
   const forbiddenTags = /<\s*\/?\s*(?:script|style|link|meta|base|iframe|object|embed|frame|frameset)\b/i
@@ -81,11 +94,14 @@ function validateHtml(html: string): string | null {
     return 'HTML contains inline event handlers.'
   }
   if (/javascript\s*:|vbscript\s*:|data\s*:\s*text\/html/i.test(html)) return 'HTML contains an unsafe URL.'
-  if (/(?:src|href|poster|srcset|action)\s*=\s*["']\s*(?:https?:)?\/\//i.test(html)) {
+  if (/(?:src|href|poster|srcset|action|formaction|xlink:href|ping|data)\s*=\s*["']\s*(?:https?:)?\/\//i.test(html)) {
     return 'HTML references an external resource.'
   }
   if (/url\(\s*["']?\s*(?:https?:)?\/\//i.test(html)) return 'HTML references an external resource.'
-  if (/<\s*form\b[^>]*\baction\s*=/i.test(html)) return 'HTML forms must not submit to an external action.'
+  if (/<\s*form\b[^>]*\b(?:action|method)\s*=/i.test(html)) {
+    return 'HTML forms must not submit to an external action.'
+  }
+  if (/\bsrcdoc\s*=/i.test(html)) return 'HTML contains an embedded document.'
   return null
 }
 
@@ -118,7 +134,10 @@ function validateJs(js: string): string | null {
     [/\bsessionStorage\b/, 'browser storage'],
     [/\bindexedDB\b/, 'browser storage'],
     [/\bdocument\.cookie\b/, 'cookies'],
-    [/\bwindow\.(?:top|parent|opener)\b/, 'parent window access'],
+    [/\b(?:window|self|globalThis)\s*(?:\.\s*(?:parent|top|opener)|\[\s*['"](?:parent|top|opener)['"]\s*\])/, 'parent window access'],
+    [/\b(?:window|self|globalThis)\s*\.\s*(?:parent|top|opener)\b/, 'parent window access'],
+    [/\b(?:parent|top|opener)\s*\.\s*(?:postMessage|document|location|frames|closed|name)\b/, 'parent window access'],
+    [/\bpostMessage\b/, 'parent window access'],
     [/\bwindow\.open\s*\(/, 'popups'],
     [/\b(?:alert|confirm|prompt)\s*\(/, 'blocking dialogs'],
     [/\blocation\.(?:href|assign|replace|reload)\b/, 'page navigation'],
@@ -137,43 +156,46 @@ export function parseGeneratedProject(rawText: string): GeneratedProjectResult {
   } catch {
     return { ok: false, error: 'The generated response was not valid JSON.' }
   }
-  if (!isRecord(parsed)) {
-    return { ok: false, error: 'The generated response must be a JSON object.' }
+
+  const validated = generatedProjectSchema.safeParse(parsed)
+  if (!validated.success) {
+    const firstIssue = validated.error.issues[0]
+    const issuePath = firstIssue?.path?.length ? `${firstIssue.path.join('.')}: ` : ''
+    return {
+      ok: false,
+      error: `The generated response did not match the required schema (${issuePath}${firstIssue?.message ?? 'invalid output'}).`.slice(0, 240),
+    }
   }
 
-  const title = sanitizeText(parsed.title, 120)
-  const tagline = sanitizeText(parsed.tagline, 240)
-  const summary = sanitizeText(parsed.summary, 2000)
-  const changeSummary = sanitizeText(parsed.changeSummary, 1000)
+  const data = validated.data
+  const title = sanitizeText(data.title, 120)
+  const tagline = sanitizeText(data.tagline, 240)
+  const summary = sanitizeText(data.summary, 2000)
+  const changeSummary = sanitizeText(data.changeSummary, 1000)
   if (!title || !tagline || !summary) {
     return { ok: false, error: 'The generated project metadata is incomplete.' }
   }
 
-  const rawPages = Array.isArray(parsed.pages) ? parsed.pages : []
   const pages: string[] = []
-  for (const page of rawPages) {
+  for (const page of data.pages) {
     const cleanPage = sanitizeText(page, 80)
     if (cleanPage && !pages.includes(cleanPage)) pages.push(cleanPage)
     if (pages.length >= 12) break
   }
   if (pages.length === 0) pages.push('Home')
 
-  const designRaw = isRecord(parsed.design) ? parsed.design : {}
   const design = {
-    primary: readColor(designRaw.primary, '#7c3aed'),
-    secondary: readColor(designRaw.secondary, '#111827'),
-    accent: readColor(designRaw.accent, '#22d3ee'),
-    mood: sanitizeText(designRaw.mood, 60) || 'modern',
+    primary: data.design.primary,
+    secondary: data.design.secondary,
+    accent: data.design.accent,
+    mood: sanitizeText(data.design.mood, 60) || 'modern',
   }
 
-  const filesRaw = isRecord(parsed.files) ? parsed.files : {}
-  const html = typeof filesRaw.html === 'string' ? filesRaw.html.trim() : ''
-  const css = typeof filesRaw.css === 'string' ? filesRaw.css.trim() : ''
-  const js = typeof filesRaw.js === 'string' ? filesRaw.js.trim() : ''
-  if (html.length < 40 || css.length < 20 || js.length < 80) {
-    return { ok: false, error: 'The generated project files are incomplete.' }
-  }
-  if (html.length + css.length + js.length > MAX_TOTAL_LENGTH) {
+  const html = data.files.html
+  const css = data.files.css
+  const js = data.files.js
+  const totalBytes = new TextEncoder().encode(`${html}${css}${js}`).length
+  if (totalBytes > MAX_TOTAL_BYTES) {
     return { ok: false, error: 'The generated project is too large.' }
   }
 
@@ -184,9 +206,7 @@ export function parseGeneratedProject(rawText: string): GeneratedProjectResult {
   const jsError = validateJs(js)
   if (jsError) return { ok: false, error: jsError }
 
-  const language = parsed.language === 'ar' || parsed.language === 'en'
-    ? parsed.language
-    : (ARABIC_PATTERN.test(`${title} ${tagline} ${summary}`) ? 'ar' : 'en')
+  const language = data.language ?? (ARABIC_PATTERN.test(`${title} ${tagline} ${summary}`) ? 'ar' : 'en')
 
   return {
     ok: true,

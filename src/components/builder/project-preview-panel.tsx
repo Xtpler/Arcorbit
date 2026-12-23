@@ -1,4 +1,4 @@
-import { CheckCircle2, RefreshCw, Sparkles } from 'lucide-react'
+import { CheckCircle2, PenLine, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -42,7 +42,7 @@ export function ProjectPreviewPanel({ projectId, project }: ProjectPreviewPanelP
         </div>
         <Button asChild size="sm" variant="secondary">
           <Link to={`/portal/builder?project=${projectId}`}>
-            <Sparkles aria-hidden="true" className="size-4" />
+            <PenLine aria-hidden="true" className="size-4" />
             {t('builder.openBuilder')}
           </Link>
         </Button>
@@ -62,7 +62,7 @@ export function ProjectPreviewPanel({ projectId, project }: ProjectPreviewPanelP
           </p>
           <Button asChild size="sm" className="mt-4">
             <Link to={`/portal/builder?project=${projectId}`}>
-              <Sparkles aria-hidden="true" className="size-4" />
+              <PenLine aria-hidden="true" className="size-4" />
               {t('builder.portalPreviewEmptyCta')}
             </Link>
           </Button>

@@ -13,6 +13,8 @@ const ALLOWED_FILE_TYPES: Record<string, string> = {
   zip: 'application/zip',
 }
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const PREVIEW_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const PROJECT_TYPES = new Set([
   'websites',
   'web-apps',
@@ -334,8 +336,15 @@ function readFields(form: FormData): RequestFields | null {
     : ''
   const rawReferences = details.references
   const preferredContactTime = readAllowedValue(details.preferredContactTime, CONTACT_TIMES)
+  const previewIdRaw = typeof details.previewId === 'string'
+    ? sanitize(details.previewId)
+    : ''
+  const previewId = previewIdRaw === '' || PREVIEW_ID_PATTERN.test(previewIdRaw)
+    ? previewIdRaw
+    : null
   if (
     characterLength(description) < 10 || characterLength(description) > 5000 ||
+    previewId === null ||
     !Array.isArray(rawReferences) || rawReferences.length > 5 ||
     !rawReferences.every((reference) =>
       typeof reference === 'string' &&
@@ -364,6 +373,7 @@ function readFields(form: FormData): RequestFields | null {
       references: rawReferences.map((reference) => sanitize(reference as string)),
       preferredContactTime,
       budget: budget === 'unspecified' ? '' : budget,
+      previewId,
     },
     idea: description.slice(0, 2000),
     consultation,

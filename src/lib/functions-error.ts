@@ -10,6 +10,7 @@ export type FunctionErrorCode =
   | 'not_found'
   | 'generation_failed'
   | 'generation_timeout'
+  | 'provider_unavailable'
   | 'version_locked'
   | 'network'
   | 'unknown'
@@ -24,6 +25,7 @@ const codeToMessageKey: Record<FunctionErrorCode, string> = {
   not_found: 'security.notFound',
   generation_failed: 'security.generationFailed',
   generation_timeout: 'security.generationTimeout',
+  provider_unavailable: 'security.providerUnavailable',
   version_locked: 'security.versionLocked',
   network: 'security.networkError',
   unknown: 'security.requestFailed',

@@ -205,7 +205,7 @@ declare
     'project_milestones', 'project_files', 'messages', 'testimonials',
     'blog_posts', 'site_settings', 'notifications',
     'project_request_rate_limits', 'audit_log',
-    'project_preview_versions', 'preview_generation_limits'
+    'project_preview_versions', 'preview_generation_limits', 'preview_runs'
   ];
   audited_tables text[] := array[
     'profiles', 'user_roles', 'services', 'portfolio_items', 'packages',
@@ -244,7 +244,7 @@ grant select, update on public.profiles to authenticated;
 grant select on public.user_roles to authenticated;
 grant select on public.project_requests, public.idea_submissions, public.projects,
   public.project_milestones, public.project_files, public.messages,
-  public.project_preview_versions,
+  public.project_preview_versions, public.preview_runs,
   public.notifications, public.project_request_notes, public.audit_log
 to authenticated;
 grant insert on public.messages, public.project_files to authenticated;
@@ -258,8 +258,9 @@ grant insert, update, delete on public.profiles, public.user_roles, public.servi
 to authenticated;
 
 revoke all on public.project_request_rate_limits, public.audit_log,
-  public.preview_generation_limits
+  public.preview_generation_limits, public.preview_runs
   from anon, authenticated;
+grant select on public.project_request_rate_limits to service_role;
 
 do $$
 declare
@@ -288,6 +289,8 @@ grant execute on function public.consume_project_request_rate_limit(text)
   to service_role;
 grant execute on function public.consume_preview_generation_limit(uuid, integer, integer)
   to service_role;
+grant execute on function public.consume_preview_rate_limit(text, integer, integer, text, integer)
+  to service_role;
 grant execute on function public.has_role(uuid, public.app_role)
   to authenticated;
 
@@ -302,6 +305,17 @@ begin
       'qg-project-request-rate-limit-cleanup',
       '17 * * * *',
       'delete from public.project_request_rate_limits where window_started_at < now() - interval ''2 days'''
+    );
+  end if;
+  if to_regclass('cron.job') is not null
+    and not exists (
+      select 1 from cron.job where jobname = 'arcorbit-preview-runs-cleanup'
+    )
+  then
+    perform cron.schedule(
+      'arcorbit-preview-runs-cleanup',
+      '29 * * * *',
+      'delete from public.preview_runs where expires_at < now()'
     );
   end if;
 end; $$;

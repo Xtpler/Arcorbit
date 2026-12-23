@@ -27,10 +27,12 @@ const sectionKeys = {
     'transfers',
     'children',
     'changes',
+    'previews',
     'contact',
   ],
   terms: [
     'acceptance',
+    'previews',
     'services',
     'start',
     'scope',

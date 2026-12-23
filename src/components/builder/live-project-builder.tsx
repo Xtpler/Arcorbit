@@ -4,11 +4,11 @@ import {
   ArrowRight,
   CheckCircle2,
   History,
+  Layers,
   LoaderCircle,
   LogIn,
   Plus,
   RotateCcw,
-  Sparkles,
   ThumbsDown,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -48,24 +48,20 @@ function BuilderStartSurface({
   const { t } = useTranslation()
 
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-card shadow-[0_18px_50px_-36px_rgba(76,29,149,0.45)]">
+    <div className="overflow-hidden rounded-card border border-line bg-card">
       <div className="flex items-center gap-2 border-b border-line bg-card-strong px-3 py-2">
         <span aria-hidden="true" className="flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-line-strong" />
           <span className="size-2 rounded-full bg-line-strong" />
           <span className="size-2 rounded-full bg-cyan/70" />
         </span>
-        <span className="text-xs font-semibold">{t('builder.livePreview')}</span>
+        <span className="text-sm font-semibold">{t('builder.livePreview')}</span>
       </div>
       <div
         className={cn(
-          'flex min-h-[340px] items-center justify-center overflow-hidden p-4 sm:min-h-[420px] sm:p-6',
+          'flex min-h-[340px] items-center justify-center overflow-hidden bg-background/40 p-4 sm:min-h-[420px] sm:p-6',
           className,
         )}
-        style={{
-          backgroundImage:
-            'radial-gradient(circle at 20% 20%, rgba(124, 58, 237, 0.16), transparent 55%), radial-gradient(circle at 80% 80%, rgba(34, 211, 238, 0.12), transparent 50%)',
-        }}
       >
         {children}
       </div>
@@ -442,9 +438,9 @@ export function LiveProjectBuilder({
         <BuilderStartSurface
           className={mode === 'home' ? 'sm:min-h-[380px]' : undefined}
         >
-          <div className="w-full max-w-md rounded-card border border-line bg-card/95 p-5 text-center shadow-[0_16px_44px_-30px_rgba(76,29,149,0.55)] sm:p-6">
+          <div className="w-full max-w-md rounded-card border border-line bg-card p-5 text-center sm:p-6">
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-gate-violet/15 text-accent-text">
-              <Sparkles aria-hidden="true" className="size-5" />
+              <Layers aria-hidden="true" className="size-5" />
             </div>
             <h3 className="mt-3 text-lg font-semibold tracking-tight">
               {t('builder.signInTitle')}
@@ -468,9 +464,9 @@ export function LiveProjectBuilder({
 
     return (
       <BuilderStartSurface className={mode === 'home' ? 'sm:min-h-[380px]' : undefined}>
-        <div className="w-full max-w-lg rounded-card border border-line bg-card/95 p-5 text-center shadow-[0_16px_44px_-30px_rgba(76,29,149,0.55)] sm:p-6">
+        <div className="w-full max-w-lg rounded-card border border-line bg-card p-5 text-center sm:p-6">
           <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-gate-violet/15 text-accent-text">
-            <Sparkles aria-hidden="true" className="size-5" />
+            <Layers aria-hidden="true" className="size-5" />
           </div>
           <h3 className="mt-3 text-lg font-semibold tracking-tight">
             {t('builder.startTitle')}
@@ -523,7 +519,7 @@ export function LiveProjectBuilder({
             onClick={triggerGenerate}
             disabled={mutation.isPending || !sourceIdea.trim()}
           >
-            <Sparkles aria-hidden="true" className="size-4" />
+            <Layers aria-hidden="true" className="size-4" />
             {t('builder.createButton')}
           </Button>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
@@ -631,7 +627,7 @@ export function LiveProjectBuilder({
                 {t('builder.editorHint')}
               </p>
             </div>
-            <Sparkles
+            <Layers
               aria-hidden="true"
               className="mt-0.5 size-5 shrink-0 text-accent-text"
             />
@@ -727,7 +723,7 @@ export function LiveProjectBuilder({
                   className="size-4 motion-safe:animate-spin"
                 />
               ) : (
-                <Sparkles aria-hidden="true" className="size-4" />
+                <Layers aria-hidden="true" className="size-4" />
               )}
               {isGenerating
                 ? t('builder.generatingButton')

@@ -160,6 +160,20 @@ type PreviewGenerationLimitRow = Timestamps & {
   last_generation_at: string | null
 }
 
+export type PreviewRunRow = {
+  id: string
+  idea: string
+  language: 'ar' | 'en'
+  title: string
+  summary: string
+  analysis: PreviewAnalysis
+  files: PreviewFile[]
+  change_summary: string
+  ip_hash: string
+  created_at: string
+  expires_at: string
+}
+
 type ProjectMilestoneRow = Timestamps & {
   id: string
   project_id: string
@@ -246,6 +260,8 @@ type RequestRateLimitRow = Timestamps & {
   ip_hash: string
   window_started_at: string
   request_count: number
+  day_started_at: string
+  day_count: number
   last_request_at: string
 }
 
@@ -274,6 +290,7 @@ export type Database = {
       project_files: TableDefinition<ProjectFileRow>
       project_preview_versions: TableDefinition<ProjectPreviewVersionRow>
       preview_generation_limits: TableDefinition<PreviewGenerationLimitRow>
+      preview_runs: TableDefinition<PreviewRunRow>
       messages: TableDefinition<MessageRow>
       testimonials: TableDefinition<TestimonialRow>
       blog_posts: TableDefinition<BlogPostRow>
@@ -299,6 +316,23 @@ export type Database = {
           _day_limit?: number
         }
         Returns: boolean
+      }
+      consume_preview_rate_limit: {
+        Args: {
+          _ip_hash: string
+          _hour_limit?: number
+          _day_limit?: number
+          _global_key?: string
+          _global_limit?: number
+        }
+        Returns: {
+          allowed: boolean
+          reason: string | null
+          remaining: number
+          hourlyRemaining: number
+          dailyRemaining: number
+          globalRemaining: number
+        }
       }
       admin_create_client_notification: {
         Args: {

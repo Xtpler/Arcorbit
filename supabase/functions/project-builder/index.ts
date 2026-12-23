@@ -83,6 +83,184 @@ function fieldText(record: Record<string, unknown>, key: string, maxLength: numb
   return sanitizeText(value, maxLength)
 }
 
+function sourceIp(request: Request): string {
+  return (
+    request.headers.get('cf-connecting-ip') ??
+    request.headers.get('x-real-ip') ??
+    request.headers.get('x-forwarded-for')?.split(',').pop()?.trim() ??
+    ''
+  )
+}
+
+async function hashIp(ip: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip))
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+function globalRateKey(now = new Date()): string {
+  return `preview-global:${now.toISOString().slice(0, 10)}`
+}
+
+function activeWindowCount(
+  row: Record<string, unknown> | null,
+  startedKey: string,
+  countKey: string,
+  windowMs: number,
+  nowMs: number,
+): number {
+  if (!row) return 0
+  const started = Date.parse(String(row[startedKey] ?? ''))
+  if (!Number.isFinite(started) || nowMs - started >= windowMs) return 0
+  const count = Number(row[countKey] ?? 0)
+  return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
+}
+
+interface RateLimitQuota {
+  allowed: boolean
+  reason: string | null
+  remaining: number
+  hourlyRemaining: number
+  dailyRemaining: number
+  globalRemaining: number
+}
+
+function buildQuota(
+  hourlyUsed: number,
+  dailyUsed: number,
+  globalUsed: number,
+  hourLimit: number,
+  dayLimit: number,
+  globalLimit: number,
+): RateLimitQuota {
+  const hourlyRemaining = Math.max(hourLimit - hourlyUsed, 0)
+  const dailyRemaining = Math.max(dayLimit - dailyUsed, 0)
+  const globalRemaining = Math.max(globalLimit - globalUsed, 0)
+  const remaining = Math.min(hourlyRemaining, dailyRemaining, globalRemaining)
+  let reason: string | null = null
+  if (dailyRemaining === 0) reason = 'day'
+  else if (hourlyRemaining === 0) reason = 'hour'
+  else if (globalRemaining === 0) reason = 'global'
+  return {
+    allowed: reason === null,
+    reason,
+    remaining,
+    hourlyRemaining,
+    dailyRemaining,
+    globalRemaining,
+  }
+}
+
+function normalizeQuota(data: unknown): RateLimitQuota | null {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return null
+  const record = data as Record<string, unknown>
+  const number = (value: unknown) => {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0
+  }
+  const reason = typeof record.reason === 'string' && record.reason ? record.reason : null
+  const allowed = record.allowed === true
+  return {
+    allowed,
+    reason: allowed ? null : (reason ?? 'limit'),
+    remaining: number(record.remaining),
+    hourlyRemaining: number(record.hourlyRemaining),
+    dailyRemaining: number(record.dailyRemaining),
+    globalRemaining: number(record.globalRemaining),
+  }
+}
+
+async function verifyTurnstile(
+  token: string,
+  secret: string,
+  remoteIp: string,
+): Promise<boolean> {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 10_000)
+  try {
+    const verification = await fetch(
+      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      {
+        method: 'POST',
+        body: new URLSearchParams({
+          secret,
+          response: token,
+          remoteip: remoteIp,
+        }),
+        signal: controller.signal,
+      },
+    )
+    if (!verification.ok) return false
+    const result = await verification.json() as { success?: boolean }
+    return result.success === true
+  } catch {
+    return false
+  } finally {
+    clearTimeout(timeoutId)
+  }
+}
+
+async function logErrorCode(
+  serviceClient: ReturnType<typeof createClient>,
+  route: string,
+  code: string,
+  userAgent: string,
+): Promise<void> {
+  try {
+    const refCode = `ERR-${crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`
+    await serviceClient.from('error_logs').insert({
+      route: sanitizeText(route, 200) || 'project-builder',
+      message: sanitizeText(code, 300) || 'unknown_error',
+      ref_code: refCode,
+      user_agent: sanitizeText(userAgent, 300),
+    })
+  } catch {
+    // Error logging must never block or break the response.
+  }
+}
+
+function failWithQuota(
+  message: string,
+  code: string,
+  status: number,
+  origin: string | null,
+  quota: RateLimitQuota,
+): Response {
+  return response(
+    {
+      error: message,
+      code,
+      remaining: quota.remaining,
+      remainingToday: quota.remaining,
+      hourlyRemaining: quota.hourlyRemaining,
+      dailyRemaining: quota.dailyRemaining,
+    },
+    status,
+    origin,
+  )
+}
+
+async function readQuota(
+  serviceClient: ReturnType<typeof createClient>,
+  ipHash: string,
+  hourLimit: number,
+  dayLimit: number,
+  globalCap: number,
+): Promise<RateLimitQuota | null> {
+  const { data, error } = await serviceClient
+    .from('project_request_rate_limits')
+    .select('ip_hash, window_started_at, request_count, day_started_at, day_count')
+    .in('ip_hash', [ipHash, globalRateKey()])
+  if (error) return null
+  const rows = (data ?? []) as Array<Record<string, unknown>>
+  const ipRow = rows.find((row) => row.ip_hash === ipHash) ?? null
+  const globalRow = rows.find((row) => row.ip_hash === globalRateKey()) ?? null
+  const nowMs = Date.now()
+  const hourlyUsed = activeWindowCount(ipRow, 'window_started_at', 'request_count', 3_600_000, nowMs)
+  const dailyUsed = activeWindowCount(ipRow, 'day_started_at', 'day_count', 86_400_000, nowMs)
+  const globalUsed = activeWindowCount(globalRow, 'day_started_at', 'day_count', 86_400_000, nowMs)
+  return buildQuota(hourlyUsed, dailyUsed, globalUsed, hourLimit, dayLimit, globalCap)
+}
+
 async function loadOwnedProject(
   serviceClient: ReturnType<typeof createClient>,
   projectId: string,
@@ -232,11 +410,197 @@ Deno.serve(async (request) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !geminiApiKey) {
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     console.error('[project-builder] Required Edge Function secrets are missing.')
     return fail('Preview generation is unavailable.', 'unavailable', 503, allowedOrigin)
   }
+  const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+  const userAgent = request.headers.get('user-agent') ?? ''
+  const action = typeof record.action === 'string' ? record.action : ''
+  if (!['preview', 'quota', 'generate', 'revert', 'approve', 'reject'].includes(action)) {
+    return fail('Invalid request fields.', 'invalid_input', 400, allowedOrigin)
+  }
+
+  const hourLimit = parseLimit(Deno.env.get('PREVIEW_HOUR_LIMIT'), 12, 1000)
+  const dayLimit = parseLimit(Deno.env.get('PREVIEW_DAY_LIMIT'), 40, 10_000)
+  const globalCap = parseLimit(Deno.env.get('PREVIEW_DAILY_CAP'), 100, 100_000)
+
+  if (action === 'quota') {
+    const ip = sourceIp(request)
+    if (!ip) {
+      return fail('Preview generation is temporarily unavailable.', 'unavailable', 503, allowedOrigin)
+    }
+    const ipHash = await hashIp(ip)
+    const quota = await readQuota(serviceClient, ipHash, hourLimit, dayLimit, globalCap)
+    if (!quota) {
+      console.error('[project-builder] Preview quota read failed.')
+      await logErrorCode(serviceClient, 'project-builder', 'quota_read_failed', userAgent)
+      return fail('Preview generation is temporarily unavailable.', 'unavailable', 503, allowedOrigin)
+    }
+    return response(
+      {
+        remaining: quota.remaining,
+        remainingToday: quota.remaining,
+        hourlyRemaining: quota.hourlyRemaining,
+        dailyRemaining: quota.dailyRemaining,
+        allowed: quota.allowed,
+      },
+      200,
+      allowedOrigin,
+    )
+  }
+
+  if (action === 'preview') {
+    const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
+    const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
+    if (!geminiApiKey || !turnstileSecret) {
+      console.error('[project-builder] Preview service secrets are missing.')
+      await logErrorCode(serviceClient, 'project-builder', 'service_not_configured', userAgent)
+      return fail('The preview service is temporarily unavailable. Please try again.', 'provider_unavailable', 503, allowedOrigin)
+    }
+    const ideaValue = record.idea
+    if (typeof ideaValue !== 'string') {
+      return fail('Describe your idea before creating a preview.', 'invalid_input', 400, allowedOrigin)
+    }
+    const idea = sanitizeText(ideaValue, 2000)
+    if (!idea || Array.from(idea).length > 600) {
+      return fail('Describe your idea before creating a preview.', 'invalid_input', 400, allowedOrigin)
+    }
+    const turnstileToken = typeof record.turnstileToken === 'string' ? record.turnstileToken : ''
+    if (!turnstileToken || turnstileToken.length > 4096) {
+      return fail('Please complete verification and try again.', 'turnstile_failed', 400, allowedOrigin)
+    }
+    const ip = sourceIp(request)
+    if (!ip) {
+      return fail('The preview service is temporarily unavailable. Please try again.', 'unavailable', 503, allowedOrigin)
+    }
+    const verified = await verifyTurnstile(turnstileToken, turnstileSecret, ip)
+    if (!verified) {
+      await logErrorCode(serviceClient, 'project-builder', 'turnstile_failed', userAgent)
+      return fail('Please complete verification and try again.', 'turnstile_failed', 400, allowedOrigin)
+    }
+    const ipHash = await hashIp(ip)
+    const { data: rateData, error: rateError } = await serviceClient.rpc(
+      'consume_preview_rate_limit',
+      {
+        _ip_hash: ipHash,
+        _hour_limit: hourLimit,
+        _day_limit: dayLimit,
+        _global_key: globalRateKey(),
+        _global_limit: globalCap,
+      },
+    )
+    if (rateError) {
+      console.error('[project-builder] Preview rate limit failed:', rateError.code ?? 'unknown')
+      await logErrorCode(serviceClient, 'project-builder', 'rate_limit_unavailable', userAgent)
+      return fail('The preview service is temporarily unavailable. Please try again.', 'unavailable', 503, allowedOrigin)
+    }
+    const quota = normalizeQuota(rateData)
+    if (!quota) {
+      await logErrorCode(serviceClient, 'project-builder', 'rate_limit_invalid', userAgent)
+      return fail('The preview service is temporarily unavailable. Please try again.', 'unavailable', 503, allowedOrigin)
+    }
+    if (!quota.allowed) {
+      await logErrorCode(serviceClient, 'project-builder', `rate_limited:${quota.reason ?? 'limit'}`, userAgent)
+      return failWithQuota(
+        'Preview generation limit reached. Please try again later.',
+        'rate_limited',
+        429,
+        allowedOrigin,
+        quota,
+      )
+    }
+
+    const outcome = await generatePreviewProject({
+      apiKey: geminiApiKey,
+      model: Deno.env.get('GEMINI_MODEL'),
+      fallbackModels: Deno.env.get('GEMINI_MODEL_FALLBACKS'),
+      idea,
+    })
+    if (!outcome.ok) {
+      console.error('[project-builder] Preview generation failed:', outcome.kind, outcome.detail)
+      await logErrorCode(
+        serviceClient,
+        'project-builder',
+        outcome.detail || outcome.kind,
+        userAgent,
+      )
+      if (outcome.kind === 'rate_limited') {
+        return failWithQuota('The preview service is busy. Please try again shortly.', 'rate_limited', 429, allowedOrigin, quota)
+      }
+      if (outcome.kind === 'timeout') {
+        return failWithQuota('Preview generation timed out. Please try again.', 'generation_timeout', 504, allowedOrigin, quota)
+      }
+      if (outcome.kind === 'invalid_output') {
+        return failWithQuota('The generated preview could not be validated. Please try again.', 'generation_failed', 502, allowedOrigin, quota)
+      }
+      return failWithQuota('The preview service is temporarily unavailable. Please try again.', 'provider_unavailable', 503, allowedOrigin, quota)
+    }
+
+    const generated = outcome.value
+    const previewId = crypto.randomUUID()
+    const createdAt = new Date().toISOString()
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+    let savedCreatedAt = createdAt
+    let savedExpiresAt = expiresAt
+    const { data: savedRun, error: saveError } = await serviceClient
+      .from('preview_runs')
+      .insert({
+        id: previewId,
+        idea,
+        language: generated.analysis.language,
+        title: generated.analysis.title,
+        summary: generated.analysis.summary,
+        analysis: generated.analysis,
+        files: generated.files,
+        change_summary: generated.changeSummary,
+        ip_hash: ipHash,
+        created_at: createdAt,
+        expires_at: expiresAt,
+      })
+      .select('id, created_at, expires_at')
+      .single()
+    if (saveError || !savedRun) {
+      console.error('[project-builder] Preview save failed:', saveError?.code ?? 'unknown')
+      await logErrorCode(serviceClient, 'project-builder', 'preview_save_failed', userAgent)
+    } else {
+      const run = savedRun as { id?: string; created_at?: string; expires_at?: string }
+      savedCreatedAt = run.created_at ?? createdAt
+      savedExpiresAt = run.expires_at ?? expiresAt
+    }
+
+    try {
+      scheduleOwnerNotification(supabaseUrl, serviceRoleKey, {
+        reference: `PREVIEW-${previewId.slice(0, 8).toUpperCase()}`,
+        projectType: 'Interactive preview',
+        summary: `Interactive preview generated (${generated.analysis.language})`,
+      })
+    } catch {
+      console.warn('[project-builder] Preview notification skipped.')
+    }
+
+    return response(
+      {
+        preview: {
+          id: previewId,
+          analysis: generated.analysis,
+          files: generated.files,
+          changeSummary: generated.changeSummary,
+          createdAt: savedCreatedAt,
+          expiresAt: savedExpiresAt,
+        },
+        remaining: quota.remaining,
+        remainingToday: quota.remaining,
+        hourlyRemaining: quota.hourlyRemaining,
+      },
+      200,
+      allowedOrigin,
+    )
+  }
+
+  const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
 
   const authorization = request.headers.get('authorization') ?? ''
   const bearerToken = authorization.replace(/^Bearer\s+/i, '').trim()
@@ -257,15 +621,6 @@ Deno.serve(async (request) => {
     return fail('Please sign in again to continue.', 'unauthorized', 401, allowedOrigin)
   }
 
-  const action = typeof record.action === 'string' ? record.action : ''
-  if (!['generate', 'revert', 'approve', 'reject'].includes(action)) {
-    return fail('Invalid request fields.', 'invalid_input', 400, allowedOrigin)
-  }
-
-  const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-
   const projectIdValue = fieldText(record, 'projectId', 64)
   const versionIdValue = fieldText(record, 'versionId', 64)
   const baseVersionIdValue = fieldText(record, 'baseVersionId', 64)
@@ -281,6 +636,10 @@ Deno.serve(async (request) => {
 
   try {
     if (action === 'generate') {
+      if (!geminiApiKey) {
+        await logErrorCode(serviceClient, 'project-builder', 'service_not_configured', userAgent)
+        return fail('The preview service is temporarily unavailable. Please try again.', 'provider_unavailable', 503, allowedOrigin)
+      }
       const idea = fieldText(record, 'idea', 600)
       const instruction = fieldText(record, 'instruction', 600)
       if (idea === null || instruction === null) {
@@ -309,8 +668,6 @@ Deno.serve(async (request) => {
         return fail('Describe your idea before creating a preview.', 'invalid_input', 400, allowedOrigin)
       }
 
-      const hourLimit = parseLimit(Deno.env.get('PREVIEW_HOUR_LIMIT'), 12, 1000)
-      const dayLimit = parseLimit(Deno.env.get('PREVIEW_DAY_LIMIT'), 40, 10_000)
       const { data: allowed, error: limitError } = await serviceClient.rpc(
         'consume_preview_generation_limit',
         { _user_id: userId, _hour_limit: hourLimit, _day_limit: dayLimit },
@@ -338,12 +695,14 @@ Deno.serve(async (request) => {
       const outcome = await generatePreviewProject({
         apiKey: geminiApiKey,
         model: Deno.env.get('GEMINI_MODEL'),
+        fallbackModels: Deno.env.get('GEMINI_MODEL_FALLBACKS'),
         idea: projectContext,
         instruction: instruction.trim() || undefined,
         base: generationBase,
       })
       if (!outcome.ok) {
         console.error('[project-builder] Generation failed:', outcome.kind, outcome.detail)
+        await logErrorCode(serviceClient, 'project-builder', outcome.detail || outcome.kind, userAgent)
         if (outcome.kind === 'rate_limited') {
           return fail('The preview service is busy. Please try again shortly.', 'rate_limited', 429, allowedOrigin)
         }
@@ -353,7 +712,7 @@ Deno.serve(async (request) => {
         if (outcome.kind === 'invalid_output') {
           return fail('The generated preview could not be validated. Please try again.', 'generation_failed', 502, allowedOrigin)
         }
-        return fail('The preview service is temporarily unavailable. Please try again.', 'generation_failed', 503, allowedOrigin)
+        return fail('The preview service is temporarily unavailable. Please try again.', 'provider_unavailable', 503, allowedOrigin)
       }
 
       const generated = outcome.value
@@ -582,10 +941,9 @@ Deno.serve(async (request) => {
 
     return fail('Invalid request fields.', 'invalid_input', 400, allowedOrigin)
   } catch (error) {
-    console.error(
-      '[project-builder] Unexpected failure:',
-      error instanceof Error ? `${error.name}: ${error.message}` : 'unknown',
-    )
+    const name = error instanceof Error ? error.name : 'unknown'
+    console.error('[project-builder] Unexpected failure:', name)
+    await logErrorCode(serviceClient, 'project-builder', 'unexpected_failure', userAgent)
     return fail('The preview service is temporarily unavailable.', 'unavailable', 503, allowedOrigin)
   }
 })

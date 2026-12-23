@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Sparkles } from 'lucide-react'
+import { ArrowLeft, Layers } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -93,7 +93,7 @@ export function PortalBuilderPage() {
         className="mx-auto max-w-2xl rounded-card border border-line bg-card p-5 sm:p-7"
       >
         <div className="flex size-12 items-center justify-center rounded-full bg-gate-violet/15 text-accent-text">
-          <Sparkles aria-hidden="true" className="size-5" />
+          <Layers aria-hidden="true" className="size-5" />
         </div>
         <h2 id="builder-start-heading" className="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">
           {t('builder.startIdeaTitle')}
@@ -126,7 +126,7 @@ export function PortalBuilderPage() {
             </p>
           ) : null}
           <Button type="submit" size="lg" className="mt-4 w-full sm:w-auto">
-            <Sparkles aria-hidden="true" className="size-4" />
+            <Layers aria-hidden="true" className="size-4" />
             {t('builder.startIdeaCta')}
           </Button>
         </form>

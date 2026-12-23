@@ -2,10 +2,60 @@ import { useQuery } from '@tanstack/react-query'
 
 import { supabase } from '@/lib/supabase/client'
 import type {
+  PreviewAnalysis,
+  PreviewFile,
   ProjectFileRow,
   ProjectPreviewVersionRow,
   ProjectRow,
 } from '@/lib/supabase/database.types'
+
+export interface PreviewQuota {
+  remaining: number
+  remainingToday: number
+  hourlyRemaining: number
+  dailyRemaining: number
+  allowed?: boolean
+}
+
+export interface PublicPreview {
+  id: string
+  analysis: PreviewAnalysis
+  files: PreviewFile[]
+  changeSummary: string
+  createdAt?: string
+  expiresAt?: string
+}
+
+export interface PublicPreviewResponse extends PreviewQuota {
+  preview: PublicPreview
+}
+
+export interface PublicPreviewRequest {
+  idea: string
+  turnstileToken: string
+  signal?: AbortSignal
+}
+
+export async function fetchPreviewQuota(): Promise<PreviewQuota> {
+  const { data, error } = await supabase.functions.invoke('project-builder', {
+    body: { action: 'quota' },
+  })
+  if (error) throw error
+  return data as PreviewQuota
+}
+
+export async function createPublicPreview({
+  idea,
+  turnstileToken,
+  signal,
+}: PublicPreviewRequest): Promise<PublicPreviewResponse> {
+  const { data, error } = await supabase.functions.invoke('project-builder', {
+    body: { action: 'preview', idea, turnstileToken },
+    signal,
+  })
+  if (error) throw error
+  return data as PublicPreviewResponse
+}
 
 export interface BuilderRequest {
   action: 'generate' | 'revert' | 'approve' | 'reject'
@@ -53,7 +103,9 @@ export function usePreviewVersions(projectId: string | undefined) {
   })
 }
 
-export function getPreviewVersionFiles(version: ProjectPreviewVersionRow | null | undefined) {
+export function getPreviewVersionFiles(
+  version: { files: PreviewFile[] } | null | undefined,
+) {
   const files = Array.isArray(version?.files) ? version.files : []
   return {
     html: files.find((file) => file.path === 'index.html')?.content ?? '',

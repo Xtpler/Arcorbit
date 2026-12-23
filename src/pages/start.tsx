@@ -50,6 +50,8 @@ const FILE_TYPES: Record<string, string[]> = {
 }
 const CLIENT_THROTTLE_MS = 30_000
 const LAST_SUBMIT_KEY = 'arcorbit-project-request-last-submit'
+const PREVIEW_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 interface StartPageProps {
   portalMode?: boolean
@@ -86,13 +88,16 @@ function readInitialBrief(searchParams: URLSearchParams): ProjectBriefValues {
   const draft = readDraft()
   const service = projectTypes.find((type) => type === searchParams.get('service')) ?? ''
   const idea = searchParams.get('idea')
+  const previewParam = searchParams.get('preview')?.trim() ?? ''
+  const previewId = PREVIEW_ID_PATTERN.test(previewParam) ? previewParam : ''
 
   return {
     ...draft,
     service: draft.service || service,
     details: {
       ...draft.details,
-      description: draft.details.description || idea?.slice(0, 5000) || '',
+      description: idea ? idea.slice(0, 5000) : draft.details.description,
+      previewId: searchParams.has('preview') ? previewId : draft.details.previewId,
     },
   }
 }
@@ -438,6 +443,11 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                 <p className="mt-3 text-sm text-photon/70" aria-live="polite">
                   {t('start.draftSaved')}
                 </p>
+                {brief.details.previewId ? (
+                  <p className="mt-2 rounded-button border border-line bg-background p-3 text-sm leading-relaxed text-muted-foreground">
+                    {t('start.previewAttached')}
+                  </p>
+                ) : null}
 
                 <div className="mt-7">
                   {step === 0 ? (
@@ -825,6 +835,14 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                 <p className="mt-5 border-t border-line pt-4 text-sm leading-relaxed text-photon/70">
                   {t('projectProcess.priceNote')}
                 </p>
+                {brief.details.previewId ? (
+                  <div className="mt-4 rounded-button border border-line bg-background p-3 text-sm">
+                    <p className="font-medium text-foreground">{t('start.previewAttached')}</p>
+                    <p dir="ltr" className="selectable mt-1 break-all text-start text-muted-foreground">
+                      {brief.details.previewId}
+                    </p>
+                  </div>
+                ) : null}
               </aside>
             </div>
           </>

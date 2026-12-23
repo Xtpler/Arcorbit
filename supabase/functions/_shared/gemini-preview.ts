@@ -1,3 +1,5 @@
+import { z } from 'npm:zod@4'
+
 import {
   filesToBundle,
   parseGeneratedProject,
@@ -7,8 +9,10 @@ import {
   type PreviewFile,
 } from './preview-files.ts'
 
-const DEFAULT_MODEL = 'gemini-2.5-flash'
 const REQUEST_TIMEOUT_MS = 55_000
+const DEFAULT_MAX_OUTPUT_TOKENS = 16_384
+const MAX_OUTPUT_TOKENS_LIMIT = 65_536
+const MODEL_PATTERN = /^[a-z0-9][a-z0-9._-]*$/i
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -61,7 +65,7 @@ Return ONLY one JSON object that matches the requested response schema. Never wr
 The prototype is a self-contained single-page web app made of exactly three files:
 1. files.html — semantic markup that is inserted directly inside <body>. Do NOT include <html>, <head>, <body>, <script>, <style>, <link>, <meta>, <base>, <iframe>, <object>, or <embed> tags. Do NOT use inline on* event attributes, javascript: URLs, or a <form action>. Forms are fine when handled in JavaScript.
 2. files.css — all visual styling and responsive rules. Use CSS custom properties, modern layout (grid/flex), fluid typography, hover/focus states, and @media queries. Do NOT use @import, external URLs, remote images, or remote fonts. Use system font stacks only (for example system-ui, "Segoe UI", Tahoma, Arial, sans-serif).
-3. files.js — vanilla JavaScript wrapped in an IIFE. It runs after the markup is inserted, so the DOM is ready. Implement all interactions with addEventListener and in-memory state. Do NOT use fetch, XMLHttpRequest, WebSocket, EventSource, storage APIs (localStorage/sessionStorage/indexedDB), cookies, external scripts, dynamic imports, eval, new Function, alert/confirm/prompt, window.open, location changes, document.write, or references to window.parent/top/opener. Never access the network. Call event.preventDefault() on form submissions.
+3. files.js — vanilla JavaScript wrapped in an IIFE. It runs after the markup is inserted, so the DOM is ready. Implement all interactions with addEventListener and in-memory state. Do NOT use fetch, XMLHttpRequest, WebSocket, EventSource, storage APIs (localStorage/sessionStorage/indexedDB), cookies, external scripts, dynamic imports, eval, new Function, alert/confirm/prompt, window.open, location changes, document.write, postMessage, or references to window.parent/top/opener. Never access the network or the parent window. Call event.preventDefault() on form submissions.
 
 The frame sandbox is opaque and blocks all network access, so the prototype must be fully self-contained:
 - Never reference external images, icons, fonts, scripts, or styles. Draw imagery with inline <svg> elements (use gradients, shapes, and detailed product/illustration scenes) or data:image/svg+xml URLs. Decorative gradients and patterns are welcome.
@@ -75,7 +79,7 @@ What the prototype must include:
 - Rich content: at least 4–8 realistic items/cards/services with varied names, descriptions, prices/ratings/durations where relevant, and distinct inline SVG artwork for each card or item — no broken image placeholders, no gray empty boxes, no lorem ipsum.
 - Responsive behavior from 360px phones to 1440px desktops: the header adapts (for example a working mobile menu toggle), grids collapse gracefully, tap targets are at least 40px, no horizontal overflow. Use accessible labels, aria attributes where needed, visible :focus-visible styles, semantic landmarks/headings, and respect prefers-reduced-motion for animations.
 - Visual polish: layered surfaces, soft shadows, subtle borders, restrained motion, consistent radii, and a coherent accent color. Avoid external assets and avoid default browser-looking controls.
-- Keep files compact but complete. Aim for roughly 8–28 KB of HTML, 6–18 KB of CSS, and 6–22 KB of JavaScript. Never truncate the code or leave TODO placeholders.
+- Keep files compact but complete. Aim for roughly 8–28 KB of HTML, 6–18 KB of CSS, and 6–22 KB of JavaScript, and never exceed 200 KB total. Never truncate the code or leave TODO placeholders.
 
 When a previous version is supplied and the user gives a follow-up instruction:
 - Treat the instruction as an edit to the existing project. Change ONLY what the instruction asks for (for example colors, a new page/section, authentication, dashboard, cart behavior, content, layout tweak).
@@ -94,6 +98,7 @@ export interface PreviewGenerationBase {
 export interface PreviewGenerationInput {
   apiKey: string
   model?: string
+  fallbackModels?: string | string[]
   idea: string
   instruction?: string
   base?: PreviewGenerationBase | null
@@ -101,7 +106,12 @@ export interface PreviewGenerationInput {
 
 export type PreviewGenerationOutcome =
   | { ok: true; value: GeneratedProject }
-  | { ok: false; kind: 'rate_limited' | 'timeout' | 'invalid_output' | 'provider_error'; detail: string }
+  | {
+      ok: false
+      kind: 'rate_limited' | 'timeout' | 'invalid_output' | 'provider_unavailable' | 'provider_error'
+      detail: string
+      modelsTried?: string[]
+    }
 
 function buildUserPrompt(input: PreviewGenerationInput, repairNote?: string): string {
   const sections: string[] = []
@@ -156,159 +166,248 @@ function buildUserPrompt(input: PreviewGenerationInput, repairNote?: string): st
   return sections.join('\n')
 }
 
-function resolveModel(model?: string): string {
-  const cleaned = sanitizeText(model || DEFAULT_MODEL, 80).replace(/^models\//, '')
-  return /^[a-z0-9][a-z0-9._-]*$/i.test(cleaned) ? cleaned : DEFAULT_MODEL
+function normalizeModel(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const cleaned = sanitizeText(value, 80).replace(/^models\//, '')
+  return MODEL_PATTERN.test(cleaned) ? cleaned : ''
+}
+
+function readFallbackList(value: string | string[] | undefined, envFallback: string | undefined): string[] {
+  if (Array.isArray(value)) return value
+  if (typeof value === 'string') return value.split(',')
+  return typeof envFallback === 'string' ? envFallback.split(',') : []
+}
+
+export function resolveModelChain(
+  model?: string,
+  fallbackModels?: string | string[],
+): string[] {
+  const env = typeof Deno !== 'undefined' ? Deno.env : undefined
+  const primary = normalizeModel(model ?? env?.get('GEMINI_MODEL'))
+  const fallbackSource = fallbackModels ?? env?.get('GEMINI_MODEL_FALLBACKS')
+  const fallbacks = readFallbackList(fallbackSource, env?.get('GEMINI_MODEL_FALLBACKS'))
+  const chain: string[] = []
+  for (const candidate of [primary, ...fallbacks.map((item) => normalizeModel(item))]) {
+    if (candidate && !chain.includes(candidate)) chain.push(candidate)
+  }
+  return chain
+}
+
+function parseMaxOutputTokens(): number {
+  const raw = typeof Deno !== 'undefined' ? Deno.env.get('GEMINI_MAX_OUTPUT_TOKENS') : ''
+  const parsed = Number.parseInt(raw ?? '', 10)
+  if (!Number.isFinite(parsed) || parsed < 512) return DEFAULT_MAX_OUTPUT_TOKENS
+  return Math.min(parsed, MAX_OUTPUT_TOKENS_LIMIT)
+}
+
+function parseThinkingBudget(): number {
+  const raw = typeof Deno !== 'undefined' ? Deno.env.get('GEMINI_THINKING_BUDGET') : ''
+  const parsed = Number.parseInt(raw ?? '', 10)
+  return Number.isFinite(parsed) ? Math.min(Math.max(parsed, 0), 8192) : 0
 }
 
 function extractCandidateText(payload: unknown): { text: string; finishReason: string; blockReason: string } {
-  if (typeof payload !== 'object' || payload === null) {
-    return { text: '', finishReason: '', blockReason: '' }
-  }
-  const record = payload as Record<string, unknown>
-  const feedback = typeof record.promptFeedback === 'object' && record.promptFeedback !== null
-    ? record.promptFeedback as Record<string, unknown>
-    : {}
-  const blockReason = typeof feedback.blockReason === 'string' ? feedback.blockReason : ''
-  const candidates = Array.isArray(record.candidates) ? record.candidates : []
-  const first = typeof candidates[0] === 'object' && candidates[0] !== null
-    ? candidates[0] as Record<string, unknown>
-    : {}
-  const finishReason = typeof first.finishReason === 'string' ? first.finishReason : ''
-  const content = typeof first.content === 'object' && first.content !== null
-    ? first.content as Record<string, unknown>
-    : {}
-  const parts = Array.isArray(content.parts) ? content.parts : []
-  const text = parts
-    .map((part) => {
-      if (typeof part !== 'object' || part === null) return ''
-      const textValue = (part as Record<string, unknown>).text
-      return typeof textValue === 'string' ? textValue : ''
-    })
+  const payloadSchema = z.object({
+    promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
+    candidates: z.array(z.object({
+      finishReason: z.string().optional(),
+      content: z.object({
+        parts: z.array(z.object({ text: z.string().optional() })).optional(),
+      }).optional(),
+    })).optional(),
+  }).passthrough()
+  const parsed = payloadSchema.safeParse(payload)
+  if (!parsed.success) return { text: '', finishReason: '', blockReason: '' }
+  const record = parsed.data
+  const blockReason = record.promptFeedback?.blockReason ?? ''
+  const first = record.candidates?.[0]
+  const finishReason = first?.finishReason ?? ''
+  const text = (first?.content?.parts ?? [])
+    .map((part) => part.text ?? '')
     .join('')
   return { text, finishReason, blockReason }
 }
+
+type GeminiCallResult =
+  | { ok: true; text: string }
+  | {
+      ok: false
+      kind: 'model_not_found' | 'rate_limited' | 'timeout' | 'provider_error'
+      detail: string
+      retryable: boolean
+    }
 
 async function callGemini(
   input: PreviewGenerationInput,
   model: string,
   userPrompt: string,
-): Promise<
-  | { ok: true; text: string }
-  | { ok: false; kind: 'rate_limited' | 'timeout' | 'provider_error'; detail: string; retryable: boolean }
-> {
+): Promise<GeminiCallResult> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
-  const thinkingBudget = Number.parseInt(
-    (typeof Deno !== 'undefined' ? Deno.env.get('GEMINI_THINKING_BUDGET') : '') ?? '0',
-    10,
-  )
   const generationConfig: Record<string, unknown> = {
     temperature: input.base ? 0.45 : 0.7,
     topP: 0.9,
-    maxOutputTokens: 16_384,
+    maxOutputTokens: parseMaxOutputTokens(),
     responseMimeType: 'application/json',
     responseSchema: RESPONSE_SCHEMA,
   }
   if (model.includes('2.5') || model.includes('thinking')) {
-    generationConfig.thinkingConfig = {
-      thinkingBudget: Number.isFinite(thinkingBudget) ? Math.min(Math.max(thinkingBudget, 0), 8192) : 0,
-    }
+    generationConfig.thinkingConfig = { thinkingBudget: parseThinkingBudget() }
   }
 
-  let response: Response
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': input.apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig,
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    })
-  } catch (error) {
-    const name = error instanceof Error ? error.name : 'unknown'
-    if (name === 'TimeoutError' || name === 'AbortError') {
-      return { ok: false, kind: 'timeout', detail: 'Gemini request timed out.', retryable: false }
+    let response: Response
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': input.apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig,
+        }),
+        signal: controller.signal,
+      })
+    } catch (error) {
+      if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
+        return { ok: false, kind: 'timeout', detail: 'generation_timeout', retryable: false }
+      }
+      const name = error instanceof Error ? error.name : 'unknown'
+      return { ok: false, kind: 'provider_error', detail: `provider_request_failed:${name}`, retryable: true }
     }
-    return { ok: false, kind: 'provider_error', detail: `Gemini request failed (${name}).`, retryable: true }
-  }
 
-  let bodyText = ''
-  try {
-    bodyText = await response.text()
-  } catch (error) {
-    const name = error instanceof Error ? error.name : 'unknown'
-    return { ok: false, kind: 'provider_error', detail: `Gemini response could not be read (${name}).`, retryable: true }
-  }
-
-  if (!response.ok) {
+    if (response.status === 404) {
+      return { ok: false, kind: 'model_not_found', detail: 'model_not_found', retryable: false }
+    }
     if (response.status === 429) {
-      return { ok: false, kind: 'rate_limited', detail: 'Gemini rate limit reached.', retryable: false }
+      return { ok: false, kind: 'rate_limited', detail: 'provider_rate_limited', retryable: false }
     }
-    return {
-      ok: false,
-      kind: 'provider_error',
-      detail: `Gemini responded with status ${response.status}.`,
-      retryable: response.status >= 500,
+    if (!response.ok) {
+      return {
+        ok: false,
+        kind: 'provider_error',
+        detail: `provider_status_${response.status}`,
+        retryable: response.status >= 500,
+      }
     }
-  }
 
-  let payload: unknown
-  try {
-    payload = JSON.parse(bodyText)
-  } catch {
-    return { ok: false, kind: 'provider_error', detail: 'Gemini returned a non-JSON response.', retryable: true }
-  }
-
-  const { text, finishReason, blockReason } = extractCandidateText(payload)
-  if (blockReason) {
-    return { ok: false, kind: 'provider_error', detail: `Gemini blocked the prompt (${blockReason}).`, retryable: false }
-  }
-  if (!text) {
-    return {
-      ok: false,
-      kind: 'provider_error',
-      detail: `Gemini returned no content (${finishReason || 'unknown'}).`,
-      retryable: finishReason === 'MAX_TOKENS' ? false : true,
+    let bodyText = ''
+    try {
+      bodyText = await response.text()
+    } catch (error) {
+      if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
+        return { ok: false, kind: 'timeout', detail: 'generation_timeout', retryable: false }
+      }
+      const name = error instanceof Error ? error.name : 'unknown'
+      return { ok: false, kind: 'provider_error', detail: `provider_read_failed:${name}`, retryable: true }
     }
+
+    let payload: unknown
+    try {
+      payload = JSON.parse(bodyText)
+    } catch {
+      return { ok: false, kind: 'provider_error', detail: 'provider_invalid_json', retryable: true }
+    }
+
+    const { text, finishReason, blockReason } = extractCandidateText(payload)
+    if (blockReason) {
+      return { ok: false, kind: 'provider_error', detail: 'provider_blocked_prompt', retryable: false }
+    }
+    if (!text) {
+      return {
+        ok: false,
+        kind: 'provider_error',
+        detail: `provider_empty_output:${finishReason || 'unknown'}`,
+        retryable: finishReason === 'MAX_TOKENS' ? false : true,
+      }
+    }
+    if (finishReason === 'MAX_TOKENS') {
+      return { ok: false, kind: 'provider_error', detail: 'generation_truncated', retryable: true }
+    }
+    return { ok: true, text }
+  } finally {
+    clearTimeout(timeoutId)
   }
-  if (finishReason === 'MAX_TOKENS') {
-    return { ok: false, kind: 'provider_error', detail: 'Gemini output was truncated.', retryable: true }
-  }
-  return { ok: true, text }
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export async function generatePreviewProject(
   input: PreviewGenerationInput,
 ): Promise<PreviewGenerationOutcome> {
-  const model = resolveModel(input.model)
-  let repairNote = ''
-  let lastError = 'The preview could not be generated.'
-
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const userPrompt = buildUserPrompt(input, repairNote)
-    const response = await callGemini(input, model, userPrompt)
-    if (!response.ok) {
-      if (!response.retryable || attempt > 0) {
-        lastError = response.detail
-        return { ok: false, kind: response.kind, detail: response.detail }
-      }
-      await new Promise((resolve) => setTimeout(resolve, 700))
-      continue
-    }
-
-    const parsed = parseGeneratedProject(response.text)
-    if (parsed.ok) {
-      return { ok: true, value: parsed.value }
-    }
-    lastError = parsed.error
-    repairNote = parsed.error
+  const models = resolveModelChain(input.model, input.fallbackModels)
+  if (models.length === 0) {
+    return { ok: false, kind: 'provider_unavailable', detail: 'model_not_configured' }
   }
 
-  return { ok: false, kind: 'invalid_output', detail: lastError }
+  const modelsTried: string[] = []
+  let lastKind: 'rate_limited' | 'timeout' | 'invalid_output' | 'provider_unavailable' =
+    'provider_unavailable'
+  let lastDetail = 'provider_unavailable'
+  let sawModelNotFound = false
+
+  for (const model of models) {
+    modelsTried.push(model)
+    let repairNote = ''
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const userPrompt = buildUserPrompt(input, repairNote)
+      const response = await callGemini(input, model, userPrompt)
+      if (!response.ok) {
+        if (response.kind === 'model_not_found') {
+          console.warn('[project-builder] model_not_found', model)
+          sawModelNotFound = true
+          lastKind = 'provider_unavailable'
+          lastDetail = 'model_not_found'
+          break
+        }
+        if (response.kind === 'rate_limited') {
+          lastKind = 'rate_limited'
+          lastDetail = response.detail
+          break
+        }
+        if (response.kind === 'timeout') {
+          lastKind = 'timeout'
+          lastDetail = response.detail
+          break
+        }
+        if (response.retryable && attempt === 0) {
+          await wait(700)
+          continue
+        }
+        lastKind = 'provider_unavailable'
+        lastDetail = response.detail
+        break
+      }
+
+      const parsed = parseGeneratedProject(response.text)
+      if (parsed.ok) {
+        return { ok: true, value: parsed.value }
+      }
+      lastKind = 'invalid_output'
+      lastDetail = parsed.error
+      repairNote = parsed.error
+    }
+  }
+
+  if (lastKind === 'invalid_output') {
+    return { ok: false, kind: 'invalid_output', detail: lastDetail, modelsTried }
+  }
+  if (lastKind === 'rate_limited') {
+    return { ok: false, kind: 'rate_limited', detail: lastDetail, modelsTried }
+  }
+  if (lastKind === 'timeout') {
+    return { ok: false, kind: 'timeout', detail: lastDetail, modelsTried }
+  }
+  return {
+    ok: false,
+    kind: sawModelNotFound ? 'provider_unavailable' : 'provider_unavailable',
+    detail: sawModelNotFound ? 'model_not_found' : lastDetail,
+    modelsTried,
+  }
 }

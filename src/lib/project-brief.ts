@@ -60,6 +60,13 @@ const timelineSchema = z.object({
 })
 
 const budgetRanges = ['unspecified', 'small', 'medium', 'large'] as const
+const previewIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const previewIdSchema = z
+  .string()
+  .trim()
+  .max(36)
+  .refine((value) => value === '' || previewIdPattern.test(value))
 
 const detailsSchema = z.object({
   projectName: z.string().trim().min(2).max(120),
@@ -68,6 +75,7 @@ const detailsSchema = z.object({
   references: z.string().max(1800),
   preferredContactTime: z.enum(['anytime', 'morning', 'afternoon', 'evening']),
   budget: z.enum(budgetRanges).default('unspecified'),
+  previewId: previewIdSchema.default(''),
 })
 
 const contactSchema = z.object({
@@ -201,6 +209,7 @@ export const emptyProjectBrief: ProjectBriefValues = {
     references: '',
     preferredContactTime: 'anytime',
     budget: 'unspecified',
+    previewId: '',
   },
   contact: {
     name: '',

@@ -1,10 +1,8 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { useMutation } from '@tanstack/react-query'
 import { CornerDownLeft, PenLine } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
-import { toast } from 'sonner'
 
 import { IdeaPreview } from '@/components/home/idea-preview'
 import { TurnstileField } from '@/components/security/turnstile-field'
@@ -12,18 +10,11 @@ import { MagneticButton } from '@/components/ui/magnetic-button'
 import {
   resolveIdeaCategory,
   type IdeaCategoryMatch,
-  type KnownIdeaCategoryId,
 } from '@/lib/idea-templates'
-import {
-  getProjectRequestFormTicket,
-  saveIdeaSubmission,
-} from '@/lib/supabase/submissions'
 import { cn } from '@/lib/utils'
-import { getFunctionErrorCode, messageKeyForFunctionError } from '@/lib/functions-error'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const IDEA_SCHEMA = z.string().trim().min(1).max(140)
-const LAST_SUBMIT_KEY = 'arcorbit-idea-submission-last-submit'
 
 interface IdeaGateProps {
   onIdeaChange?: (idea: string) => void
@@ -39,14 +30,11 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
   const [error, setError] = useState(false)
   const [gateNotice, setGateNotice] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
-  const [formTicket, setFormTicket] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
   const [session, setSession] = useState(0)
-  const turnstileConfigured = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim())
 
   const inputRef = useRef<HTMLInputElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
-  const startedAt = useRef(0)
   const handleToken = useCallback((token: string) => {
     setTurnstileToken(token)
     if (token) setGateNotice('')
@@ -54,38 +42,10 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
   const handleCaptchaError = useCallback(() => {
     setTurnstileToken('')
   }, [])
-
-  useEffect(() => {
-    startedAt.current = Date.now()
-    if (!turnstileConfigured) return undefined
-    let active = true
-    void getProjectRequestFormTicket()
-      .then((ticket) => {
-        if (active) setFormTicket(ticket)
-      })
-      .catch(() => {
-        if (active) setGateNotice(t('security.turnstileFailed'))
-      })
-    return () => {
-      active = false
-    }
-  }, [captchaKey, t, turnstileConfigured])
-
-  const submission = useMutation({
-    mutationFn: async ({
-      value,
-      selectedTemplate,
-      token,
-      ticket,
-    }: {
-      value: string
-      selectedTemplate: KnownIdeaCategoryId | null
-      token: string
-      ticket: string
-    }) => {
-      return saveIdeaSubmission(value, selectedTemplate, token, ticket)
-    },
-  })
+  const refreshTurnstile = useCallback(() => {
+    setTurnstileToken('')
+    setCaptchaKey((current) => current + 1)
+  }, [])
 
   useEffect(() => {
     if (window.location.hash !== '#idea-gate') {
@@ -124,68 +84,24 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
     const parsedIdea = IDEA_SCHEMA.safeParse(value)
     const trimmed = parsedIdea.success ? parsedIdea.data : ''
 
-    if (trimmed.length === 0 || submission.isPending) {
-      if (trimmed.length === 0) {
-        setError(true)
-        inputRef.current?.focus()
-      }
+    if (trimmed.length === 0) {
+      setError(true)
+      inputRef.current?.focus()
       return
     }
-
-    if (!turnstileToken) return
-    if (!formTicket) {
+    if (!turnstileToken) {
       setGateNotice(t('security.turnstileFailed'))
-      return
-    }
-    if (Date.now() - startedAt.current < 3000) {
-      setGateNotice(t('security.waitBeforeSubmit'))
-      return
-    }
-    let lastSubmit = 0
-    try {
-      lastSubmit = Number(window.sessionStorage.getItem(LAST_SUBMIT_KEY) ?? 0)
-    } catch {
-      lastSubmit = 0
-    }
-    if (Date.now() - lastSubmit < 30_000) {
-      setGateNotice(t('security.throttle'))
       return
     }
 
     setError(false)
     setGateNotice('')
     setIdea(trimmed)
+    onIdeaChange?.(trimmed)
     const categoryMatch = await resolveIdeaCategory(trimmed)
     setMatch(categoryMatch)
-    submission.reset()
-    try {
-      const requestReference = await submission.mutateAsync({
-        value: trimmed,
-        selectedTemplate: categoryMatch.confident ? categoryMatch.category : null,
-        token: turnstileToken,
-        ticket: formTicket,
-      })
-      toast.success(t('notifications.requestSent', { reference: requestReference }))
-    } catch (error) {
-      const code = await getFunctionErrorCode(error)
-      const message = t(messageKeyForFunctionError(code))
-      setGateNotice(message)
-      toast.error(message)
-      setTurnstileToken('')
-      setFormTicket('')
-      setCaptchaKey((current) => current + 1)
-      return
-    }
-    try {
-      window.sessionStorage.setItem(LAST_SUBMIT_KEY, String(Date.now()))
-    } catch {
-      // Session storage is optional; the server also enforces a rate limit.
-    }
     setSubmitted(trimmed)
     setSession((current) => current + 1)
-    setTurnstileToken('')
-    setFormTicket('')
-    setCaptchaKey((current) => current + 1)
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -199,7 +115,9 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
     setIdea('')
     onIdeaChange?.('')
     setError(false)
-    submission.reset()
+    setGateNotice('')
+    setTurnstileToken('')
+    setCaptchaKey((current) => current + 1)
     window.requestAnimationFrame(() => inputRef.current?.focus())
   }
 
@@ -207,8 +125,6 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
     setGateNotice('')
     setError(false)
     setTurnstileToken('')
-    setFormTicket('')
-    submission.reset()
     setCaptchaKey((current) => current + 1)
   }
 
@@ -230,7 +146,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
 
       <div
         className={cn(
-          'rounded-card border bg-card/95 shadow-[0_22px_60px_-32px_rgba(76,29,149,0.3)] transition-colors duration-200 focus-within:border-accent-text/60 focus-within:ring-2 focus-within:ring-ring/30 dark:shadow-[0_24px_90px_-36px_rgba(124,58,237,0.6)]',
+          'rounded-card border bg-card transition-colors duration-200 focus-within:border-accent-text/60 focus-within:ring-2 focus-within:ring-ring/30',
           isOpen ? 'mx-auto max-w-2xl border-gate-violet/40' : 'border-line',
         )}
       >
@@ -259,7 +175,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
                 placeholder={t('home.ideaGate.inputPlaceholder')}
                 aria-invalid={error || undefined}
                 aria-describedby={
-                  error ? 'idea-error idea-hint' : 'idea-hint'
+                  error ? 'idea-error idea-hint idea-privacy' : 'idea-privacy'
                 }
                 aria-label={t('home.ideaGate.inputLabel')}
                 autoComplete="off"
@@ -275,11 +191,8 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
               size="lg"
               className="h-13 w-full px-5 sm:h-14 sm:w-auto sm:px-7"
               wrapperClassName="w-full sm:w-auto sm:shrink-0"
-              disabled={submission.isPending}
             >
-              {submission.isPending
-                ? t('content.saving')
-                : t('home.ideaGate.submit')}
+              {t('home.ideaGate.submit')}
               <CornerDownLeft
                 aria-hidden="true"
                 className="size-4 rtl:-scale-x-100"
@@ -296,11 +209,19 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
             />
           </div>
         </form>
+        <div className="px-4 pb-3 sm:px-5">
+          <p
+            id="idea-privacy"
+            className="text-sm leading-relaxed text-muted-foreground"
+          >
+            {t('home.ideaGate.preview.privacyNote')}
+          </p>
+        </div>
       </div>
 
       <div
         className={cn(
-          'mt-3 flex flex-col items-center gap-1.5 px-1 text-center text-xs',
+          'mt-3 flex flex-col items-center gap-1.5 px-1 text-center text-sm',
           isOpen && 'mx-auto max-w-2xl',
         )}
       >
@@ -319,10 +240,6 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
           ) : !verificationNotice && gateNotice ? (
             <p role="alert" className="font-medium text-accent-text">
               {gateNotice}
-            </p>
-          ) : !verificationNotice && submission.isError ? (
-            <p role="alert" className="font-medium text-accent-text">
-              {t('content.submitError')}
             </p>
           ) : null}
         </div>
@@ -358,7 +275,9 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
             <IdeaPreview
               idea={submitted}
               category={match.category}
+              turnstileToken={turnstileToken}
               onReset={resetGate}
+              onRefreshTurnstile={refreshTurnstile}
             />
           </motion.div>
         ) : null}

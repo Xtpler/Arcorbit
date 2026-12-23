@@ -149,6 +149,7 @@ export function LeadsManager() {
             .map((key) => recordString(techChoice, key))
             .filter(Boolean)
           const references = recordList(details, 'references')
+          const previewId = recordString(details, 'previewId')
 
           return (
           <article key={lead.id} className="mt-4 rounded-card border border-line bg-card p-5">
@@ -195,6 +196,12 @@ export function LeadsManager() {
                 label={t('admin.projectStage')}
                 value={t(`start.options.${recordString(scope, 'projectStage')}`, { defaultValue: recordString(scope, 'projectStage') || t('start.notSelected') })}
               />
+              {previewId ? (
+                <div>
+                  <dt className="text-xs text-muted-foreground">{t('admin.previewId')}</dt>
+                  <dd dir="ltr" className="selectable mt-1 break-all text-start">{previewId}</dd>
+                </div>
+              ) : null}
             </dl>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <BriefSection
