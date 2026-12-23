@@ -1,5 +1,6 @@
 import { ArrowUpRight, Check, Monitor, RotateCcw, Smartphone, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
@@ -513,38 +514,42 @@ function GeneratedPreview({
   return (
     <>
       {card}
-      {fullscreen && status === 'success' && preview ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('home.ideaGate.preview.fullscreenTitle')}
-          className="fixed inset-0 z-50 flex flex-col gap-3 bg-background p-3 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="min-w-0 truncate text-base font-semibold text-foreground">
-              {t('home.ideaGate.preview.fullscreenTitle')}
-            </h2>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setFullscreen(false)}
+      {fullscreen && status === 'success' && preview
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('home.ideaGate.preview.fullscreenTitle')}
+              className="fixed inset-0 z-[90] flex flex-col gap-3 bg-background p-3 sm:p-5"
             >
-              <X aria-hidden="true" className="size-4" />
-              {t('home.ideaGate.preview.closeFullscreen')}
-            </Button>
-          </div>
-          <div className="min-h-0 flex-1">
-            <PreviewSurface
-              key={`fullscreen-${preview.id}`}
-              files={files}
-              language={previewLanguage}
-              title={t('home.ideaGate.preview.frameTitle', { title: previewTitle })}
-              className="h-full"
-              frameClassName="h-full"
-            />
-          </div>
-        </div>
-      ) : null}
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="min-w-0 truncate text-base font-semibold text-foreground">
+                  {t('home.ideaGate.preview.fullscreenTitle')}
+                </h2>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setFullscreen(false)}
+                  autoFocus
+                >
+                  <X aria-hidden="true" className="size-4" />
+                  {t('home.ideaGate.preview.closeFullscreen')}
+                </Button>
+              </div>
+              <div className="min-h-0 flex-1">
+                <PreviewSurface
+                  key={`fullscreen-${preview.id}`}
+                  files={files}
+                  language={previewLanguage}
+                  title={t('home.ideaGate.preview.frameTitle', { title: previewTitle })}
+                  className="h-full"
+                  frameClassName="h-full"
+                />
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   )
 }

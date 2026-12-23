@@ -218,6 +218,10 @@ async function logErrorCode(
   }
 }
 
+function remainingToday(quota: RateLimitQuota): number {
+  return Math.min(quota.dailyRemaining, quota.globalRemaining)
+}
+
 function failWithQuota(
   message: string,
   code: string,
@@ -230,7 +234,7 @@ function failWithQuota(
       error: message,
       code,
       remaining: quota.remaining,
-      remainingToday: quota.remaining,
+      remainingToday: remainingToday(quota),
       hourlyRemaining: quota.hourlyRemaining,
       dailyRemaining: quota.dailyRemaining,
     },
@@ -442,7 +446,7 @@ Deno.serve(async (request) => {
     return response(
       {
         remaining: quota.remaining,
-        remainingToday: quota.remaining,
+        remainingToday: remainingToday(quota),
         hourlyRemaining: quota.hourlyRemaining,
         dailyRemaining: quota.dailyRemaining,
         allowed: quota.allowed,
@@ -592,7 +596,7 @@ Deno.serve(async (request) => {
           expiresAt: savedExpiresAt,
         },
         remaining: quota.remaining,
-        remainingToday: quota.remaining,
+        remainingToday: remainingToday(quota),
         hourlyRemaining: quota.hourlyRemaining,
       },
       200,
