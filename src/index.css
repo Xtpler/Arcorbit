@@ -287,9 +287,23 @@ body.arcorbit-custom-cursor-enabled * {
   cursor: none !important;
 }
 
+body.arcorbit-custom-cursor-enabled [data-cursor-native],
+body.arcorbit-custom-cursor-enabled [data-cursor-native] * {
+  cursor: auto !important;
+}
+
+body.arcorbit-custom-cursor-enabled [data-cursor-native] a,
+body.arcorbit-custom-cursor-enabled [data-cursor-native] button,
+body.arcorbit-custom-cursor-enabled [data-cursor-native] [role='button'] {
+  cursor: pointer !important;
+}
+
 body.arcorbit-custom-cursor-enabled input,
 body.arcorbit-custom-cursor-enabled textarea,
-body.arcorbit-custom-cursor-enabled [contenteditable='true'] {
+body.arcorbit-custom-cursor-enabled [contenteditable='true'],
+body.arcorbit-custom-cursor-enabled [data-cursor-native] input,
+body.arcorbit-custom-cursor-enabled [data-cursor-native] textarea,
+body.arcorbit-custom-cursor-enabled [data-cursor-native] [contenteditable='true'] {
   cursor: text !important;
 }
 

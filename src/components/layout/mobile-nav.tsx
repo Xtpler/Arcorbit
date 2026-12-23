@@ -48,7 +48,7 @@ export function MobileNav() {
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-void/90 lg:hidden" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-background/90 lg:hidden" />
         <Dialog.Content asChild>
           <motion.div
             initial={reduceMotion ? false : { clipPath: 'circle(0% at 50% 50%)' }}
@@ -60,13 +60,13 @@ export function MobileNav() {
             }}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="fixed inset-0 z-50 flex h-[100dvh] flex-col overflow-y-auto bg-void px-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-white outline-none sm:px-8 lg:hidden"
+            className="fixed inset-0 z-50 flex h-[100dvh] flex-col overflow-y-auto bg-background px-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-foreground outline-none sm:px-8 lg:hidden"
           >
             <svg
               aria-hidden="true"
               viewBox="0 0 420 820"
               preserveAspectRatio="xMidYMid slice"
-              className="pointer-events-none absolute inset-0 h-full w-full text-violet-300/[0.12]"
+              className="pointer-events-none absolute inset-0 h-full w-full text-accent-text/65"
             >
               <path
                 d="M56 820V358C56 188 130 72 210 72s154 116 154 286v462"
@@ -112,7 +112,6 @@ export function MobileNav() {
                   variant="ghost"
                   size="icon"
                   aria-label={t('nav.closeMenu')}
-                  className="text-white hover:bg-white/10 hover:text-white"
                 >
                   <X aria-hidden="true" className="size-5" />
                 </Button>
@@ -147,45 +146,48 @@ export function MobileNav() {
                   }}
                   transition={{ duration: reduceMotion ? 0 : 0.32, ease: 'easeOut' }}
                 >
-                  <Dialog.Close asChild>
-                    <NavLink
-                      to={item.to}
-                      end={item.to === '/'}
-                      className={({ isActive }) =>
-                        cn(
-                          'group relative flex min-h-14 items-center gap-4 rounded-button px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300',
-                          isActive
-                            ? 'bg-white/[0.06] text-white'
-                            : 'text-white/65 hover:bg-white/[0.04] hover:text-white',
-                        )
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              'absolute inset-y-3 start-0 w-1 rounded-full bg-gate-violet transition-opacity',
-                              isActive ? 'opacity-100' : 'opacity-0',
-                            )}
-                          />
-                          <span className="w-9 shrink-0 font-mono text-sm text-violet-200/75">
-                            {String(index + 1).padStart(2, '0')}
-                          </span>
-                          <span className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-                            {t(item.labelKey)}
-                          </span>
-                        </>
-                      )}
-                    </NavLink>
-                  </Dialog.Close>
+                  <NavLink
+                    to={item.to}
+                    end={item.to === '/'}
+                    onClick={() => setOpen(false)}
+                    className={({ isActive }) =>
+                      cn(
+                        'group relative flex min-h-14 items-center gap-4 rounded-button px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                        isActive
+                          ? 'bg-card text-foreground'
+                          : 'text-muted-foreground hover:bg-card hover:text-foreground',
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'absolute inset-y-3 start-0 w-1 rounded-full bg-primary transition-opacity',
+                            isActive ? 'opacity-100' : 'opacity-0',
+                          )}
+                        />
+                        <span className="w-9 shrink-0 font-mono text-sm text-accent-text">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        <span className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+                          {t(item.labelKey)}
+                        </span>
+                      </>
+                    )}
+                  </NavLink>
                 </motion.div>
               ))}
             </motion.nav>
 
-            <div className="sticky bottom-0 z-10 mt-auto border-t border-white/10 bg-void pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <div className="sticky bottom-0 z-10 mt-auto border-t border-line bg-background pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               <Dialog.Close asChild>
-                <Button asChild size="lg" className="min-h-14 w-full">
+                <Button
+                  asChild
+                  size="lg"
+                  className="min-h-14 w-full bg-primary text-primary-foreground hover:bg-primary/90"
+                >
                   <Link to="/start">
                     {t('nav.startProject')}
                     <ArrowUpRight
@@ -199,11 +201,11 @@ export function MobileNav() {
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <LanguageToggle
                   showLabel
-                  className="min-h-12 w-full justify-center text-white/85 hover:bg-white/10 hover:text-white"
+                  className="min-h-12 w-full justify-center text-foreground hover:bg-card-strong"
                 />
                 <ThemeToggle
                   showLabel
-                  className="min-h-12 w-full justify-center text-white/85 hover:bg-white/10 hover:text-white"
+                  className="min-h-12 w-full justify-center text-foreground hover:bg-card-strong"
                 />
               </div>
             </div>

@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { createErrorReference, logClientError } from '@/lib/errors'
+import { cn } from '@/lib/utils'
+
+type TurnstileSize = 'normal' | 'compact' | 'flexible'
 
 interface TurnstileOptions {
   sitekey: string
@@ -10,6 +13,7 @@ interface TurnstileOptions {
   'expired-callback': () => void
   'error-callback': () => void
   theme: 'auto'
+  size: TurnstileSize
 }
 
 interface TurnstileApi {
@@ -59,11 +63,21 @@ interface TurnstileFieldProps {
   onToken: (token: string) => void
   onError?: () => void
   className?: string
+  size?: TurnstileSize
+  notice?: string
+  onRetry?: () => void
 }
 
 type ErrorState = { message: string; reference: string }
 
-export function TurnstileField({ onToken, onError, className }: TurnstileFieldProps) {
+export function TurnstileField({
+  onToken,
+  onError,
+  className,
+  size = 'normal',
+  notice,
+  onRetry,
+}: TurnstileFieldProps) {
   const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
@@ -73,6 +87,8 @@ export function TurnstileField({ onToken, onError, className }: TurnstileFieldPr
   const [error, setError] = useState<ErrorState | null>(null)
   const [retryKey, setRetryKey] = useState(0)
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()
+  const compact = size === 'compact'
+  const displayError = error?.message ?? (notice?.trim() ? notice : null)
 
   onTokenRef.current = onToken
   onErrorRef.current = onError
@@ -117,6 +133,7 @@ export function TurnstileField({ onToken, onError, className }: TurnstileFieldPr
             onErrorRef.current?.()
           },
           theme: 'auto',
+          size,
         })
       })
       .catch((loadError: unknown) => {
@@ -143,7 +160,14 @@ export function TurnstileField({ onToken, onError, className }: TurnstileFieldPr
         containerRef.current.innerHTML = ''
       }
     }
-  }, [retryKey, siteKey, t])
+  }, [retryKey, siteKey, size, t])
+
+  function retry(): void {
+    referenceRef.current = createErrorReference()
+    setError(null)
+    setRetryKey((value) => value + 1)
+    onRetry?.()
+  }
 
   if (!siteKey) {
     return (
@@ -153,22 +177,44 @@ export function TurnstileField({ onToken, onError, className }: TurnstileFieldPr
     )
   }
 
+  if (compact) {
+    return (
+      <div className={cn('flex min-h-9 items-center justify-center', className)}>
+        <div
+          ref={containerRef}
+          className={cn('min-h-9', displayError && 'hidden')}
+        />
+        {displayError ? (
+          <div role="alert" className="flex min-h-9 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs">
+            <span className="font-medium text-accent-text">{displayError}</span>
+            <button
+              type="button"
+              onClick={retry}
+              className="rounded-button font-semibold text-foreground underline decoration-accent-text/50 underline-offset-4 transition-colors duration-200 hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              {t('security.retryVerification')}
+            </button>
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+
   return (
     <div className={className}>
-      <div ref={containerRef} className="min-h-[65px]" />
-      {error ? (
+      <div
+        ref={containerRef}
+        className={cn('min-h-[65px]', displayError && 'hidden')}
+      />
+      {displayError ? (
         <div role="alert" className="mt-2 rounded-card border border-line bg-background p-3 text-sm">
-          <p className="text-muted-foreground">{error.message}</p>
+          <p className="text-muted-foreground">{displayError}</p>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             className="mt-2 px-0"
-            onClick={() => {
-              referenceRef.current = createErrorReference()
-              setError(null)
-              setRetryKey((value) => value + 1)
-            }}
+            onClick={retry}
           >
             {t('security.retryVerification')}
           </Button>

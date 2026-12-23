@@ -6,11 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { toast } from 'sonner'
 
-import { GateCore } from '@/components/home/gate-core'
 import { IdeaPreview } from '@/components/home/idea-preview'
 import { TurnstileField } from '@/components/security/turnstile-field'
 import { MagneticButton } from '@/components/ui/magnetic-button'
-import { toTextArray } from '@/lib/i18n-values'
 import {
   matchIdeaTemplate,
   type IdeaTemplateId,
@@ -26,7 +24,11 @@ const EASE = [0.22, 1, 0.36, 1] as const
 const IDEA_SCHEMA = z.string().trim().min(1).max(140)
 const LAST_SUBMIT_KEY = 'arcorbit-idea-submission-last-submit'
 
-export function IdeaGate() {
+interface IdeaGateProps {
+  onIdeaChange?: (idea: string) => void
+}
+
+export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
   const { t } = useTranslation()
   const shouldReduceMotion = useReducedMotion()
 
@@ -99,10 +101,6 @@ export function IdeaGate() {
 
     return () => window.clearTimeout(timer)
   }, [shouldReduceMotion])
-
-  const examples = toTextArray(
-    t('home.ideaGate.examples', { returnObjects: true }),
-  )
 
   const isOpen = submitted !== null
 
@@ -194,204 +192,140 @@ export function IdeaGate() {
     void openGate(idea)
   }
 
-  function tryExample(value: string): void {
-    void openGate(value)
-  }
-
   function resetGate(): void {
     setSubmitted(null)
     setTemplate(null)
     setIdea('')
+    onIdeaChange?.('')
     setError(false)
     submission.reset()
     window.requestAnimationFrame(() => inputRef.current?.focus())
   }
 
+  function retryVerification(): void {
+    setGateNotice('')
+    setError(false)
+    setTurnstileToken('')
+    setFormTicket('')
+    submission.reset()
+    setCaptchaKey((current) => current + 1)
+  }
+
+  const verificationNotice =
+    gateNotice === t('security.turnstileFailed') ? gateNotice : ''
+
   return (
     <div
       id="idea-gate"
-      className="mx-auto mt-8 w-full max-w-2xl scroll-mt-24 sm:mt-10"
+      data-cursor-native
+      className="mx-auto mt-10 w-full max-w-2xl scroll-mt-24 sm:mt-14"
     >
       <p aria-live="polite" className="sr-only">
         {isOpen ? t('home.ideaGate.preview.eyebrow') : ''}
       </p>
 
-      <div className="relative">
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-8 bottom-0 origin-bottom sm:-top-10"
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : { opacity: isOpen ? 1 : 0.75, scale: isOpen ? 1.01 : 1 }
-          }
-          transition={{ duration: 0.7, ease: EASE }}
-        >
-          <motion.svg
-            viewBox="0 0 640 360"
-            preserveAspectRatio="none"
-            className="absolute inset-0 size-full"
-            fill="none"
-          >
-            <motion.path
-              d="M60 360V190C60 92 158 24 320 24s260 68 260 166v170"
-              stroke="var(--color-gate-violet)"
-              strokeWidth="1.5"
-              initial={shouldReduceMotion ? false : { pathLength: 0 }}
-              animate={{ pathLength: 1, opacity: isOpen ? 0.28 : 0.5 }}
-              transition={{
-                pathLength: { duration: shouldReduceMotion ? 0 : 1.4, ease: 'easeOut' },
-                opacity: { duration: shouldReduceMotion ? 0.18 : 0.4 },
-              }}
-            />
-            <motion.path
-              d="M110 360V198C110 118 188 64 320 64s210 54 210 134v162"
-              stroke="var(--color-cyan)"
-              strokeWidth="1"
-              initial={shouldReduceMotion ? false : { pathLength: 0 }}
-              animate={{ pathLength: 1, opacity: isOpen ? 0.16 : 0.26 }}
-              transition={{
-                pathLength: { duration: shouldReduceMotion ? 0 : 1.4, delay: shouldReduceMotion ? 0 : 0.12, ease: 'easeOut' },
-                opacity: { duration: shouldReduceMotion ? 0.18 : 0.4 },
-              }}
-            />
-          </motion.svg>
-          <div className="absolute inset-x-[18%] top-10 h-24 rounded-full bg-gate-violet/10 blur-3xl" />
-          <motion.div
-            className="absolute inset-x-8 top-6 bottom-6 rounded-t-[10rem] bg-gate-violet/[0.04] sm:rounded-t-[13rem]"
-            animate={shouldReduceMotion ? undefined : { opacity: isOpen ? 1 : 0.4 }}
-            transition={{ duration: 0.7, ease: EASE }}
-          />
-        </motion.div>
+      <div
+        className={cn(
+          'rounded-card border bg-card/95 shadow-[0_22px_60px_-32px_rgba(76,29,149,0.3)] transition-colors duration-200 focus-within:border-accent-text/60 focus-within:ring-2 focus-within:ring-ring/30 dark:shadow-[0_24px_90px_-36px_rgba(124,58,237,0.6)]',
+          isOpen ? 'border-gate-violet/40' : 'border-line',
+        )}
+      >
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="flex flex-col gap-2 p-1.5 sm:flex-row sm:items-stretch sm:gap-0 sm:p-2">
+            <div className="relative min-w-0 flex-1">
+              <label htmlFor="idea-input" className="sr-only">
+                {t('home.ideaGate.inputLabel')}
+              </label>
+              <PenLine
+                aria-hidden="true"
+                className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                ref={inputRef}
+                id="idea-input"
+                dir="auto"
+                value={idea}
+                onChange={(event) => {
+                  setIdea(event.target.value)
+                  onIdeaChange?.(event.target.value)
+                  if (error) {
+                    setError(false)
+                  }
+                }}
+                placeholder={t('home.ideaGate.inputPlaceholder')}
+                aria-invalid={error || undefined}
+                aria-describedby={
+                  error ? 'idea-error idea-hint' : 'idea-hint'
+                }
+                aria-label={t('home.ideaGate.inputLabel')}
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                maxLength={140}
+                className="h-13 w-full rounded-button bg-transparent ps-11 pe-4 text-base font-medium text-foreground caret-accent-text placeholder:text-muted-foreground focus:outline-none sm:h-14 sm:text-lg"
+              />
+            </div>
 
-        <div className="relative flex flex-col items-center">
-          <GateCore active={isOpen} className="relative z-10 w-28 sm:w-32" />
-
-          <div className="relative z-10 mt-1 w-full">
-            <p className="mb-2 text-center text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
-              {t('home.ideaGate.gateLabel')}
-            </p>
-            <div
-              className={cn(
-                'rounded-button border bg-card/95 transition-colors duration-200 focus-within:border-glow/60 focus-within:ring-2 focus-within:ring-ring/30',
-                isOpen ? 'border-gate-violet/40' : 'border-line',
-              )}
+            <MagneticButton
+              type="submit"
+              size="lg"
+              className="h-13 w-full px-5 sm:h-14 sm:w-auto sm:px-7"
+              wrapperClassName="w-full sm:w-auto sm:shrink-0"
+              disabled={submission.isPending}
             >
-              <form onSubmit={handleSubmit} noValidate>
-                <div className="flex flex-col gap-2 p-1.5 sm:flex-row sm:items-stretch sm:gap-0">
-                  <div className="relative min-w-0 flex-1">
-                    <label htmlFor="idea-input" className="sr-only">
-                      {t('home.ideaGate.inputLabel')}
-                    </label>
-                    <PenLine
-                      aria-hidden="true"
-                      className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <input
-                      ref={inputRef}
-                      id="idea-input"
-                      dir="auto"
-                      value={idea}
-                      onChange={(event) => {
-                        setIdea(event.target.value)
-                        if (error) {
-                          setError(false)
-                        }
-                      }}
-                      placeholder={t('home.ideaGate.inputPlaceholder')}
-                      aria-invalid={error || undefined}
-                      aria-describedby={
-                        error ? 'idea-error idea-hint' : 'idea-hint'
-                      }
-                      aria-label={t('home.ideaGate.inputLabel')}
-                      autoComplete="off"
-                      spellCheck={false}
-                      enterKeyHint="go"
-                      maxLength={140}
-                      className="h-12 w-full rounded-button bg-transparent ps-11 pe-4 text-base font-medium text-foreground caret-cyan placeholder:text-muted-foreground focus:outline-none sm:h-13"
-                    />
-                  </div>
-
-                  <MagneticButton
-                    type="submit"
-                    size="lg"
-                    className="h-12 w-full px-5 sm:h-13 sm:w-auto sm:rounded-[0.7rem]"
-                    wrapperClassName="w-full sm:w-auto sm:shrink-0"
-                    disabled={submission.isPending}
-                  >
-                    {submission.isPending
-                      ? t('content.saving')
-                      : t('home.ideaGate.submit')}
-                    <CornerDownLeft
-                      aria-hidden="true"
-                      className="size-4 rtl:-scale-x-100"
-                    />
-                  </MagneticButton>
-                </div>
-                <div className="px-3 pb-3">
-                  <div
-                    className="sr-only"
-                    aria-hidden="true"
-                  >
-                    <label htmlFor="idea-company-website">{t('security.companyWebsite')}</label>
-                    <input
-                      id="idea-company-website"
-                      name="companyWebsite"
-                      tabIndex={-1}
-                      autoComplete="off"
-                    />
-                  </div>
-                  <TurnstileField
-                    key={captchaKey}
-                    onToken={handleToken}
-                    onError={handleCaptchaError}
-                  />
-                </div>
-              </form>
-            </div>
-
-            <div className="mt-2 flex min-h-4 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 text-xs">
-              <p id="idea-hint" className="text-muted-foreground">
-                {t('home.ideaGate.submitHint')}
-              </p>
-              {error ? (
-                <p
-                  id="idea-error"
-                  role="alert"
-                  className="font-medium text-glow"
-                >
-                  {t('home.ideaGate.error')}
-                </p>
-              ) : gateNotice ? (
-                <p role="alert" className="font-medium text-glow">
-                  {gateNotice}
-                </p>
-              ) : submission.isError ? (
-                <p role="alert" className="font-medium text-glow">
-                  {t('content.submitError')}
-                </p>
-              ) : null}
-            </div>
+              {submission.isPending
+                ? t('content.saving')
+                : t('home.ideaGate.submit')}
+              <CornerDownLeft
+                aria-hidden="true"
+                className="size-4 rtl:-scale-x-100"
+              />
+            </MagneticButton>
           </div>
+          <div className="sr-only" aria-hidden="true">
+            <label htmlFor="idea-company-website">{t('security.companyWebsite')}</label>
+            <input
+              id="idea-company-website"
+              name="companyWebsite"
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+        </form>
+      </div>
 
-          <div className="relative z-10 mt-5 w-full">
-            <p className="text-center text-xs font-medium text-muted-foreground">
-              {t('home.ideaGate.examplesLabel')}
+      <div className="mt-3 flex flex-col items-center gap-1.5 px-1 text-center text-xs">
+        <div className="flex min-h-4 flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <p id="idea-hint" className="text-muted-foreground">
+            {t('home.ideaGate.submitHint')}
+          </p>
+          {error ? (
+            <p
+              id="idea-error"
+              role="alert"
+              className="font-medium text-accent-text"
+            >
+              {t('home.ideaGate.error')}
             </p>
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center">
-              {examples.map((example) => (
-                <button
-                  key={example}
-                  type="button"
-                  dir="auto"
-                  onClick={() => tryExample(example)}
-                  className="inline-flex shrink-0 items-center rounded-button border border-line px-3.5 py-2 text-xs font-medium text-muted-foreground transition-colors duration-200 hover:border-line-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                >
-                  {example}
-                </button>
-              ))}
-            </div>
-          </div>
+          ) : !verificationNotice && gateNotice ? (
+            <p role="alert" className="font-medium text-accent-text">
+              {gateNotice}
+            </p>
+          ) : !verificationNotice && submission.isError ? (
+            <p role="alert" className="font-medium text-accent-text">
+              {t('content.submitError')}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex min-h-9 w-full items-center justify-center">
+          <TurnstileField
+            key={captchaKey}
+            size="compact"
+            notice={verificationNotice}
+            onRetry={retryVerification}
+            onToken={handleToken}
+            onError={handleCaptchaError}
+          />
         </div>
       </div>
 

@@ -145,14 +145,11 @@
       "description": "Arcorbit is a digital product studio designing and building websites, web apps and mobile apps."
     },
     "hero": {
-      "titleLead": "Type your idea.",
-      "titleHighlight": "Watch it become a",
-      "titleAccent": "product.",
-      "description": "We design and build professional websites and apps that help businesses grow.",
-      "supporting": "Your vision starts with an idea. We turn it into a digital reality.",
-      "subline": "We design and build professional websites and apps that help businesses grow.",
-      "ctaServices": "Explore Our Services",
-      "ctaStart": "Start Your Project"
+      "before": "Your",
+      "after": "deserves to exist.",
+      "accessibleHeading": "Your idea deserves to exist.",
+      "rotatingWords": ["idea", "store", "clinic", "cafe", "app"],
+      "fallbackWord": "idea"
     },
     "ideaGate": {
       "inputLabel": "Your idea",
@@ -160,12 +157,6 @@
       "submit": "Open the gate",
       "submitHint": "Press Enter to open the gate.",
       "error": "Type a few words about your idea first.",
-      "examplesLabel": "Try an example",
-      "examples": [
-        "A website for a restaurant",
-        "An online clothing store",
-        "A clinic booking app"
-      ],
       "preview": {
         "eyebrow": "Preliminary demonstration",
         "ideaLabel": "Your idea",
