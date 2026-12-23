@@ -6,7 +6,6 @@ import { Link, NavLink } from 'react-router-dom'
 import { Logo } from '@/components/brand/logo'
 import { MobileNav } from '@/components/layout/mobile-nav'
 import { ServicesMegaMenu } from '@/components/layout/services-mega-menu'
-import { Container } from '@/components/ui/container'
 import { LanguageToggle } from '@/components/ui/language-toggle'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { MagneticButton } from '@/components/ui/magnetic-button'
@@ -27,13 +26,13 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 border-b transition-[background-color,border-color] duration-300',
+        'sticky top-0 z-40 w-full border-b transition-[background-color,border-color] duration-300',
         isScrolled
           ? 'border-line bg-background/95 backdrop-blur-xl'
           : 'border-transparent bg-transparent',
       )}
     >
-      <Container className="flex h-16 items-center gap-2 sm:h-18">
+      <div className="flex h-16 w-full items-center gap-2 ps-4 pe-4 sm:h-18 md:ps-6 md:pe-6 lg:ps-8 lg:pe-8">
         <Link
           to="/"
           aria-label={`${t('brand.name')} | ${t('brand.tagline')}`}
@@ -109,7 +108,7 @@ export function SiteHeader() {
           </MagneticButton>
           <MobileNav />
         </div>
-      </Container>
+      </div>
     </header>
   )
 }
