@@ -15,18 +15,18 @@ where value::text ~* '(Quantum Gate|QuantumGate|كوانتم جيت|كوانتم
 
 insert into public.site_settings (key, value) values
   ('brand', '{"name_ar":"أركوربت","name_en":"Arcorbit"}'::jsonb),
-  ('contact', '{"email":"hello@arcorbit.dev","phone":""}'::jsonb),
-  ('social_links', '{"instagram":"https://instagram.com/","linkedin":"https://www.linkedin.com/"}'::jsonb)
+  ('contact', '{"email":"contact@arcorbit.dev","phone":""}'::jsonb),
+  ('social_links', '{"instagram":{"url":"https://instagram.com/","enabled":false},"linkedin":{"url":"https://www.linkedin.com/","enabled":false},"whatsapp":{"url":"","enabled":false},"telegram":{"url":"","enabled":false}}'::jsonb)
 on conflict (key) do update
 set value = case excluded.key
   when 'brand' then coalesce(public.site_settings.value, '{}'::jsonb)
     || '{"name_ar":"أركوربت","name_en":"Arcorbit"}'::jsonb
   when 'contact' then jsonb_set(
     coalesce(public.site_settings.value, '{}'::jsonb),
-    '{email}', to_jsonb('hello@arcorbit.dev'::text), true
+    '{email}', to_jsonb('contact@arcorbit.dev'::text), true
   )
   when 'social_links' then coalesce(public.site_settings.value, '{}'::jsonb)
-    || '{"instagram":"https://instagram.com/","linkedin":"https://www.linkedin.com/"}'::jsonb
+    || '{"instagram":{"url":"https://instagram.com/","enabled":false},"linkedin":{"url":"https://www.linkedin.com/","enabled":false},"whatsapp":{"url":"","enabled":false},"telegram":{"url":"","enabled":false}}'::jsonb
   else public.site_settings.value
 end;
 

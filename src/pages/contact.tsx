@@ -6,12 +6,17 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { TurnstileField } from '@/components/security/turnstile-field'
+import { InstagramIcon, LinkedInIcon } from '@/components/brand/social-icons'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { getProjectRequestFormTicket } from '@/lib/supabase/submissions'
 import { supabase } from '@/lib/supabase/client'
-import { useSiteContactSettings } from '@/lib/supabase/site-settings'
+import {
+  CONTACT_EMAIL_FALLBACK,
+  getEnabledSocialUrl,
+  useSiteContactSettings,
+} from '@/lib/supabase/site-settings'
 import { getFunctionErrorCode, messageKeyForFunctionError } from '@/lib/functions-error'
 
 const schema = z.object({
@@ -22,14 +27,6 @@ const schema = z.object({
 })
 
 const LAST_KEY = 'arcorbit-contact-last-submit'
-
-function normalizeWhatsApp(value: string): string {
-  const v = value.trim()
-  if (!v) return ''
-  if (v.startsWith('http')) return v
-  const digits = v.replace(/[^\d+]/g, '')
-  return digits ? `https://wa.me/${digits.replace(/^\+/, '')}` : ''
-}
 
 export function ContactPage() {
   const { t } = useTranslation()
@@ -110,10 +107,12 @@ export function ContactPage() {
     }
   }
 
-  const email = settings.data?.email?.trim() || ''
-  const whatsapp = normalizeWhatsApp(settings.data?.whatsapp || '')
-  const telegram = (settings.data?.telegram || '').trim()
-  const instagram = (settings.data?.instagram || '').trim()
+  const email = settings.data?.email?.trim() || CONTACT_EMAIL_FALLBACK
+  const socialLinks = settings.data?.socialLinks
+  const whatsapp = getEnabledSocialUrl(socialLinks?.whatsapp)
+  const telegram = getEnabledSocialUrl(socialLinks?.telegram)
+  const instagram = getEnabledSocialUrl(socialLinks?.instagram)
+  const linkedin = getEnabledSocialUrl(socialLinks?.linkedin)
 
   return (
     <section className="relative py-12 sm:py-16">
@@ -123,10 +122,11 @@ export function ContactPage() {
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">{t('contact.description')}</p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            {whatsapp ? <Button asChild variant="secondary"><a href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle className="size-4" />WhatsApp</a></Button> : null}
-            {email ? <Button asChild variant="secondary"><a href={`mailto:${email}`}><Mail className="size-4" />{t('contact.emailButton')}</a></Button> : null}
-            {telegram ? <Button asChild variant="secondary"><a href={telegram.startsWith('http') ? telegram : `https://t.me/${telegram.replace(/^@/, '')}`} target="_blank" rel="noreferrer"><Send className="size-4" />Telegram</a></Button> : null}
-            {instagram ? <Button asChild variant="secondary"><a href={instagram} target="_blank" rel="noreferrer">{t('contact.instagramButton')}</a></Button> : null}
+            {whatsapp ? <Button asChild variant="secondary"><a href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" className="size-4" />WhatsApp</a></Button> : null}
+            {email ? <Button asChild variant="secondary"><a href={`mailto:${email}`}><Mail aria-hidden="true" className="size-4" />{t('contact.emailButton')}</a></Button> : null}
+            {telegram ? <Button asChild variant="secondary"><a href={telegram} target="_blank" rel="noreferrer"><Send aria-hidden="true" className="size-4" />Telegram</a></Button> : null}
+            {instagram ? <Button asChild variant="secondary"><a href={instagram} target="_blank" rel="noreferrer"><InstagramIcon aria-hidden="true" className="size-4" />{t('contact.instagramButton')}</a></Button> : null}
+            {linkedin ? <Button asChild variant="secondary"><a href={linkedin} target="_blank" rel="noreferrer"><LinkedInIcon aria-hidden="true" className="size-4" />{t('contact.linkedinButton')}</a></Button> : null}
           </div>
 
           <div className="mt-8 rounded-card border border-line bg-card p-5 sm:p-8">

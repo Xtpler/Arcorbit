@@ -1199,7 +1199,18 @@
     "deleted": "تم حذف العنصر.",
     "realClientWork": "عمل حقيقي لعميل (إخفاء شارة النموذج التوضيحي)",
     "contactMessages": "رسائل التواصل",
-    "contactMessagesHint": "الرسائل الواردة من نموذج التواصل."
+    "contactMessagesHint": "الرسائل الواردة من نموذج التواصل.",
+    "socialLinks": {
+      "title": "روابط التواصل",
+      "description": "اضبط الرابط والظهور لكل شبكة. تُعرض الروابط المفعّلة فقط عندما يكون الرابط صالحًا ويبدأ بـ https.",
+      "instagram": "إنستغرام",
+      "linkedin": "لينكدإن",
+      "whatsapp": "واتساب",
+      "telegram": "تيليجرام",
+      "enabled": "مفعّل",
+      "disabled": "معطّل",
+      "save": "حفظ روابط التواصل"
+    }
   },
   "breadcrumb": {
     "home": "الرئيسية",
@@ -1222,7 +1233,7 @@
     "allArticles": "كل المقالات"
   },
   "footer": {
-    "description": "منتجات رقمية نبنيها بعناية.",
+    "description": "منتجات رقمية تُبنى بهدف.",
     "explore": "استكشف",
     "studio": "الاستوديو",
     "startHere": "ابدأ من هنا",
@@ -1230,7 +1241,7 @@
     "privacy": "الخصوصية",
     "terms": "الشروط",
     "sitemap": "خريطة الموقع",
-    "rights": "جميع الحقوق محفوظة."
+    "copyright": "{{year}} {{brand}}. جميع الحقوق محفوظة."
   },
   "contact": {
     "title": "تواصل معنا",
@@ -1244,6 +1255,7 @@
     "sendAnother": "إرسال رسالة أخرى",
     "emailButton": "البريد الإلكتروني",
     "instagramButton": "Instagram",
+    "linkedinButton": "LinkedIn",
     "successTitle": "تم استلام رسالتك",
     "successDescription": "شكرًا لك. سنراجع رسالتك ونرد عليك في أقرب وقت.",
     "error": "تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى.",

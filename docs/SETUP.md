@@ -75,6 +75,6 @@ Deploy the generated `dist/` directory and configure the host to serve `index.ht
 
 `npm run build` generates the sitemap and robots file. If `VITE_SITE_URL` is unset, the build uses `https://arcorbit.dev`.
 
-Before launch, verify the `hello@arcorbit.dev` contact in `public/.well-known/security.txt` and set `VITE_SITE_URL` to the canonical production origin.
+Before launch, verify the `contact@arcorbit.dev` contact in `public/.well-known/security.txt` and set `VITE_SITE_URL` to the canonical production origin.
 
 Configure a permanent 301 redirect from the former domain to the matching path and query on `https://arcorbit.dev`. This redirect is configured in Cloudflare, not in this repository.

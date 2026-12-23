@@ -1199,7 +1199,18 @@
     "deleted": "Item deleted.",
     "realClientWork": "Real client work (hide demo badge)",
     "contactMessages": "Contact messages",
-    "contactMessagesHint": "Messages sent from the contact form."
+    "contactMessagesHint": "Messages sent from the contact form.",
+    "socialLinks": {
+      "title": "Social links",
+      "description": "Set the URL and visibility for each social network. Only enabled links with a valid https URL are shown.",
+      "instagram": "Instagram",
+      "linkedin": "LinkedIn",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "save": "Save social links"
+    }
   },
   "breadcrumb": {
     "home": "Home",
@@ -1230,7 +1241,7 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "sitemap": "Sitemap",
-    "rights": "All rights reserved."
+    "copyright": "{{year}} {{brand}}. All rights reserved."
   },
   "contact": {
     "title": "Contact",
@@ -1244,6 +1255,7 @@
     "sendAnother": "Send another message",
     "emailButton": "Email",
     "instagramButton": "Instagram",
+    "linkedinButton": "LinkedIn",
     "successTitle": "Message received",
     "successDescription": "Thank you. We will review your message and reply as soon as possible.",
     "error": "Could not send the message. Please try again.",

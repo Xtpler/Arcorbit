@@ -770,8 +770,8 @@ on conflict (slug) do update set
 
 insert into public.site_settings (key, value) values
 ('brand', '{"name_ar":"أركوربت","name_en":"Arcorbit"}'::jsonb),
-('contact', '{"email":"hello@arcorbit.dev","phone":""}'::jsonb),
-('social_links', '{"instagram":"https://instagram.com/","linkedin":"https://www.linkedin.com/"}'::jsonb)
+('contact', '{"email":"contact@arcorbit.dev","phone":""}'::jsonb),
+('social_links', '{"instagram":{"url":"https://instagram.com/","enabled":false},"linkedin":{"url":"https://www.linkedin.com/","enabled":false},"whatsapp":{"url":"","enabled":false},"telegram":{"url":"","enabled":false}}'::jsonb)
 on conflict (key) do update set value = excluded.value;
 
 insert into storage.buckets (id, name, public)

@@ -7,6 +7,7 @@ import { ContentState } from '@/components/content/content-state'
 import { Button } from '@/components/ui/button'
 import { deleteAdminSetting, fetchAdminSettings, saveAdminSetting } from '@/lib/supabase/admin'
 import type { Json } from '@/lib/supabase/database.types'
+import { normalizeSocialLinks, SOCIAL_KEYS, type SocialKey, type SocialLinks } from '@/lib/supabase/site-settings'
 
 function isJsonValue(value: unknown): value is Json {
   if (
@@ -33,6 +34,7 @@ export function SettingsManager() {
   const [editingKey, setEditingKey] = useState<string | null>(null)
   const [valueText, setValueText] = useState('{}')
   const [actionError, setActionError] = useState('')
+  const [socialDraft, setSocialDraft] = useState<SocialLinks | null>(null)
   const settingsQuery = useQuery({
     queryKey: ['admin-settings'],
     queryFn: fetchAdminSettings,
@@ -53,6 +55,25 @@ export function SettingsManager() {
       if (setting.key === 'maintenance_mode') {
         await queryClient.invalidateQueries({ queryKey: ['site-setting', 'maintenance_mode'] })
       }
+      if (setting.key === 'social_links') {
+        setSocialDraft(null)
+        await queryClient.invalidateQueries({ queryKey: ['site-settings-contact'] })
+      }
+    },
+    onError: () => {
+      setActionError(t('admin.actionError'))
+      toast.error(t('admin.actionError'))
+    },
+  })
+
+  const saveSocialMutation = useMutation({
+    mutationFn: (value: SocialLinks) => saveAdminSetting('social_links', value as unknown as Json),
+    onSuccess: async () => {
+      setSocialDraft(null)
+      setActionError('')
+      toast.success(t('admin.saved'))
+      await queryClient.invalidateQueries({ queryKey: ['admin-settings'] })
+      await queryClient.invalidateQueries({ queryKey: ['site-settings-contact'] })
     },
     onError: () => {
       setActionError(t('admin.actionError'))
@@ -136,6 +157,23 @@ export function SettingsManager() {
       : {}),
   }
 
+  const socialKeys: SocialKey[] = [...SOCIAL_KEYS]
+  const savedSocialLinks = settingsQuery.data?.find((setting) => setting.key === 'social_links')?.value
+  const socialLinks = socialDraft ?? normalizeSocialLinks(savedSocialLinks)
+  const socialBusy = settingsQuery.isPending || saveSocialMutation.isPending
+
+  function updateSocialLink(key: SocialKey, patch: Partial<{ url: string; enabled: boolean }>) {
+    setSocialDraft((current) => {
+      const base = current ?? normalizeSocialLinks(savedSocialLinks)
+      return { ...base, [key]: { ...base[key], ...patch } }
+    })
+  }
+
+  function saveSocialLinks() {
+    setActionError('')
+    saveSocialMutation.mutate(normalizeSocialLinks(socialLinks))
+  }
+
   return (
     <section>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -200,6 +238,59 @@ export function SettingsManager() {
           {t(maintenanceEnabled ? 'admin.disableMaintenance' : 'admin.enableMaintenance')}
         </Button>
       </div>
+
+      <fieldset className="mt-4 rounded-card border border-line bg-card p-4">
+        <legend className="px-1 font-semibold">{t('admin.socialLinks.title')}</legend>
+        <p className="mt-1 text-sm text-muted-foreground">{t('admin.socialLinks.description')}</p>
+        <div className="mt-4 space-y-3">
+          {socialKeys.map((key) => {
+            const item = socialLinks[key]
+            const network = t(`admin.socialLinks.${key}`)
+            const stateLabel = t(item.enabled ? 'admin.socialLinks.enabled' : 'admin.socialLinks.disabled')
+            return (
+              <div key={key} className="grid gap-3 rounded-button border border-line/70 p-3 sm:grid-cols-[minmax(7rem,10rem)_minmax(0,1fr)_auto] sm:items-center">
+                <label className="text-sm font-medium" htmlFor={`social-${key}-url`}>
+                  {network}
+                </label>
+                <input
+                  id={`social-${key}-url`}
+                  type="url"
+                  inputMode="url"
+                  dir="ltr"
+                  placeholder="https://..."
+                  value={item.url}
+                  disabled={socialBusy}
+                  onChange={(event) => updateSocialLink(key, { url: event.target.value })}
+                  className="min-h-10 w-full rounded-button border border-line bg-background px-3 text-sm"
+                />
+                <div className="flex min-h-10 items-center gap-2 text-sm">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={item.enabled}
+                    aria-label={`${network}: ${stateLabel}`}
+                    disabled={socialBusy}
+                    onClick={() => updateSocialLink(key, { enabled: !item.enabled })}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60 ${item.enabled ? 'border-glow/60 bg-glow/80' : 'border-line bg-background'}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block size-4 rounded-full bg-foreground shadow transition-transform ${item.enabled ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-1 rtl:-translate-x-1'}`}
+                    />
+                  </button>
+                  <span className="text-muted-foreground">{stateLabel}</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button type="button" disabled={socialBusy} onClick={saveSocialLinks}>
+            {saveSocialMutation.isPending ? t('admin.saving') : t('admin.socialLinks.save')}
+          </Button>
+        </div>
+      </fieldset>
+
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(14rem,0.7fr)_minmax(0,1.3fr)]">
         <div>
           <ContentState
