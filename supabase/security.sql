@@ -204,13 +204,15 @@ declare
     'project_requests', 'project_request_notes', 'idea_submissions', 'projects',
     'project_milestones', 'project_files', 'messages', 'testimonials',
     'blog_posts', 'site_settings', 'notifications',
-    'project_request_rate_limits', 'audit_log'
+    'project_request_rate_limits', 'audit_log',
+    'project_preview_versions', 'preview_generation_limits'
   ];
   audited_tables text[] := array[
     'profiles', 'user_roles', 'services', 'portfolio_items', 'packages',
     'project_requests', 'project_request_notes', 'idea_submissions', 'projects',
     'project_milestones', 'project_files', 'messages', 'testimonials',
-    'blog_posts', 'site_settings', 'notifications'
+    'blog_posts', 'site_settings', 'notifications',
+    'project_preview_versions'
   ];
 begin
   foreach table_name in array secure_tables loop
@@ -242,6 +244,7 @@ grant select, update on public.profiles to authenticated;
 grant select on public.user_roles to authenticated;
 grant select on public.project_requests, public.idea_submissions, public.projects,
   public.project_milestones, public.project_files, public.messages,
+  public.project_preview_versions,
   public.notifications, public.project_request_notes, public.audit_log
 to authenticated;
 grant insert on public.messages, public.project_files to authenticated;
@@ -254,7 +257,8 @@ grant insert, update, delete on public.profiles, public.user_roles, public.servi
   public.site_settings, public.notifications, public.project_request_notes
 to authenticated;
 
-revoke all on public.project_request_rate_limits, public.audit_log
+revoke all on public.project_request_rate_limits, public.audit_log,
+  public.preview_generation_limits
   from anon, authenticated;
 
 do $$
@@ -281,6 +285,8 @@ begin
 end; $$;
 
 grant execute on function public.consume_project_request_rate_limit(text)
+  to service_role;
+grant execute on function public.consume_preview_generation_limit(uuid, integer, integer)
   to service_role;
 grant execute on function public.has_role(uuid, public.app_role)
   to authenticated;

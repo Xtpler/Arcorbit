@@ -1,0 +1,220 @@
+export const PREVIEW_RUNTIME_CSP = [
+  "default-src 'none'",
+  "script-src 'unsafe-inline'",
+  "style-src 'unsafe-inline'",
+  'img-src data: blob:',
+  'font-src data:',
+  'media-src data: blob:',
+  "connect-src 'none'",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ')
+
+export const PREVIEW_RUNTIME_HTML = `<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Arcorbit preview runtime</title>
+  <script>
+    (function () {
+      'use strict';
+      var requestId = null;
+      var failed = false;
+      var loaded = false;
+      var styleEl = null;
+      var appScript = null;
+
+      function post(type, extra) {
+        if (window.parent === window) return;
+        var message = { type: type, requestId: requestId };
+        if (extra) {
+          for (var key in extra) {
+            if (Object.prototype.hasOwnProperty.call(extra, key)) message[key] = extra[key];
+          }
+        }
+        try { window.parent.postMessage(message, '*'); } catch (error) {}
+      }
+
+      function safeMessage(value) {
+        return String(value == null ? '' : value).replace(/\\s+/g, ' ').slice(0, 300);
+      }
+
+      function createMemoryStorage() {
+        var data = {};
+        return {
+          getItem: function (key) {
+            key = String(key);
+            return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null;
+          },
+          setItem: function (key, value) { data[String(key)] = String(value); },
+          removeItem: function (key) { delete data[String(key)]; },
+          clear: function () { data = {}; },
+          key: function (index) {
+            var keys = Object.keys(data);
+            return index >= 0 && index < keys.length ? keys[index] : null;
+          },
+          get length() { return Object.keys(data).length; }
+        };
+      }
+
+      function installStorageShim() {
+        try {
+          Object.defineProperty(window, 'localStorage', { configurable: true, value: createMemoryStorage() });
+        } catch (error) {}
+        try {
+          Object.defineProperty(window, 'sessionStorage', { configurable: true, value: createMemoryStorage() });
+        } catch (error) {}
+      }
+
+      function isForbiddenUrl(value) {
+        var cleaned = String(value || '').replace(/[\\u0000-\\u0020]+/g, '').toLowerCase();
+        return cleaned.indexOf('javascript:') === 0 ||
+          cleaned.indexOf('vbscript:') === 0 ||
+          cleaned.indexOf('data:text/html') === 0;
+      }
+
+      function isRemoteUrl(value) {
+        var cleaned = String(value || '').trim().toLowerCase();
+        return cleaned.indexOf('http:') === 0 || cleaned.indexOf('https:') === 0 || cleaned.indexOf('//') === 0;
+      }
+
+      function sanitizeTree(root) {
+        var forbidden = {
+          script: true, iframe: true, object: true, embed: true, link: true,
+          meta: true, base: true, frame: true, frameset: true
+        };
+        var urlAttributes = {
+          href: true, src: true, 'xlink:href': true, action: true,
+          formaction: true, poster: true, srcset: true
+        };
+        var nodes = root.querySelectorAll('*');
+        for (var index = 0; index < nodes.length; index += 1) {
+          var node = nodes[index];
+          if (!node.parentNode) continue;
+          var tagName = node.tagName ? node.tagName.toLowerCase() : '';
+          if (forbidden[tagName]) {
+            node.parentNode.removeChild(node);
+            continue;
+          }
+          var attributes = node.attributes;
+          for (var attrIndex = attributes.length - 1; attrIndex >= 0; attrIndex -= 1) {
+            var attrName = attributes[attrIndex].name;
+            var lowerName = attrName.toLowerCase();
+            var value = attributes[attrIndex].value;
+            if (lowerName.indexOf('on') === 0 || lowerName === 'srcdoc') {
+              node.removeAttribute(attrName);
+              continue;
+            }
+            if (urlAttributes[lowerName] && (isForbiddenUrl(value) || isRemoteUrl(value))) {
+              node.removeAttribute(attrName);
+              continue;
+            }
+            if (lowerName === 'style' && /url\\(\\s*['"]?\\s*(?:https?:)?\\/\\//i.test(value)) {
+              node.removeAttribute(attrName);
+            }
+          }
+        }
+      }
+
+      function render(html, css, js, language) {
+        var currentId = requestId;
+        installStorageShim();
+        document.documentElement.lang = language;
+        document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+
+        if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
+        if (appScript && appScript.parentNode) appScript.parentNode.removeChild(appScript);
+        styleEl = document.createElement('style');
+        styleEl.id = 'arcorbit-preview-styles';
+        styleEl.textContent = css;
+        (document.head || document.documentElement).appendChild(styleEl);
+
+        var parsed = new DOMParser().parseFromString(html, 'text/html');
+        sanitizeTree(parsed.body);
+        var body = document.body;
+        body.innerHTML = '';
+        body.removeAttribute('class');
+        body.removeAttribute('style');
+        var bodyAttributes = parsed.body.attributes;
+        for (var attrIndex = 0; attrIndex < bodyAttributes.length; attrIndex += 1) {
+          var attrName = bodyAttributes[attrIndex].name;
+          var lowerName = attrName.toLowerCase();
+          if (lowerName === 'class' || lowerName === 'style' || lowerName === 'dir' || lowerName === 'lang' || lowerName.indexOf('data-') === 0) {
+            try { body.setAttribute(attrName, bodyAttributes[attrIndex].value); } catch (error) {}
+          }
+        }
+        if (!body.getAttribute('dir')) body.setAttribute('dir', language === 'ar' ? 'rtl' : 'ltr');
+        if (!body.getAttribute('lang')) body.setAttribute('lang', language);
+
+        var fragment = document.createDocumentFragment();
+        while (parsed.body.firstChild) {
+          fragment.appendChild(document.adoptNode(parsed.body.firstChild));
+        }
+        body.appendChild(fragment);
+
+        appScript = document.createElement('script');
+        appScript.id = 'arcorbit-preview-script';
+        appScript.textContent = js;
+        try {
+          (document.body || document.documentElement).appendChild(appScript);
+        } catch (error) {
+          failed = true;
+          post('arcorbit-preview-error', {
+            message: safeMessage(error && error.message ? error.message : 'Preview script failed to start')
+          });
+          return;
+        }
+        if (failed || requestId !== currentId) return;
+        loaded = true;
+        post('arcorbit-preview-loaded', {});
+      }
+
+      window.addEventListener('error', function (event) {
+        if (!requestId) return;
+        var message = event && event.message ? event.message : 'Preview script error';
+        failed = true;
+        loaded = false;
+        post('arcorbit-preview-error', { message: safeMessage(message) });
+      });
+
+      window.addEventListener('unhandledrejection', function (event) {
+        if (!requestId) return;
+        var reason = event ? event.reason : null;
+        var message = reason && reason.message ? reason.message : (reason ? String(reason) : 'Preview promise rejection');
+        failed = true;
+        loaded = false;
+        post('arcorbit-preview-error', { message: safeMessage(message) });
+      });
+
+      window.addEventListener('message', function (event) {
+        if (window.parent === window || event.source !== window.parent) return;
+        var data = event.data;
+        if (!data || typeof data !== 'object' || data.type !== 'arcorbit-preview-load') return;
+        var id = typeof data.requestId === 'string' ? data.requestId.slice(0, 80) : '';
+        if (!id) return;
+        var files = data.files && typeof data.files === 'object' ? data.files : {};
+        var html = typeof files.html === 'string' ? files.html : '';
+        var css = typeof files.css === 'string' ? files.css : '';
+        var js = typeof files.js === 'string' ? files.js : '';
+        var language = data.language === 'ar' ? 'ar' : 'en';
+        requestId = id;
+        failed = false;
+        loaded = false;
+        if (!document.body) {
+          document.addEventListener('DOMContentLoaded', function () {
+            if (requestId === id) render(html, css, js, language);
+          }, { once: true });
+          return;
+        }
+        render(html, css, js, language);
+      });
+    })();
+  </script>
+</head>
+<body></body>
+</html>
+`

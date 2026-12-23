@@ -9,3 +9,9 @@ verify_jwt = false
 
 [functions.submit-privacy-request]
 verify_jwt = false
+
+[functions.project-builder]
+verify_jwt = false
+
+[functions.preview-runtime]
+verify_jwt = false

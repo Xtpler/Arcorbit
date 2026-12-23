@@ -48,6 +48,11 @@ const PortalDashboardPage = lazy(() =>
     default: module.PortalDashboardPage,
   })),
 )
+const PortalBuilderPage = lazy(() =>
+  import('@/pages/portal-builder').then((module) => ({
+    default: module.PortalBuilderPage,
+  })),
+)
 const PortalLoginPage = lazy(() =>
   import('@/pages/portal-login').then((module) => ({
     default: module.PortalLoginPage,
@@ -143,6 +148,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <PortalProjectPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="portal/builder"
+              element={
+                <RequireAuth>
+                  <PortalBuilderPage />
                 </RequireAuth>
               }
             />

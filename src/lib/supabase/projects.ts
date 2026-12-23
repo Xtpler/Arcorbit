@@ -164,6 +164,20 @@ export function useProjectRealtime(projectId: string | undefined) {
           })
         },
       )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'project_preview_versions',
+          filter: `project_id=eq.${projectId}`,
+        },
+        () => {
+          void queryClient.invalidateQueries({
+            queryKey: ['preview-versions', projectId],
+          })
+        },
+      )
       .subscribe()
 
     return () => {

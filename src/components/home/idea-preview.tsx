@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import { LiveProjectBuilder } from '@/components/builder/live-project-builder'
 import { IdeaClarify } from '@/components/home/idea-clarify'
-import { TemplateWireframe } from '@/components/home/template-wireframes'
 import { Button } from '@/components/ui/button'
 import {
   sanitizeIdeaDisplay,
@@ -59,11 +59,8 @@ export function IdeaPreview({ idea, category, onReset }: IdeaPreviewProps) {
         </p>
       </div>
 
-      <div className="mt-4">
-        <TemplateWireframe
-          category={resolvedCategory}
-          label={t('home.ideaGate.preview.wireframeLabel', { label })}
-        />
+      <div className="mt-5">
+        <LiveProjectBuilder mode="home" idea={resolvedIdea} />
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-[1.15fr_0.85fr]">

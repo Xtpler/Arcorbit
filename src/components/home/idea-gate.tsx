@@ -219,7 +219,10 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
     <div
       id="idea-gate"
       data-cursor-native
-      className="mx-auto mt-10 w-full max-w-2xl scroll-mt-24 sm:mt-14"
+      className={cn(
+        'mx-auto mt-10 w-full scroll-mt-24 sm:mt-14',
+        isOpen ? 'max-w-5xl' : 'max-w-2xl',
+      )}
     >
       <p aria-live="polite" className="sr-only">
         {isOpen ? t('home.ideaGate.preview.eyebrow') : ''}
@@ -228,7 +231,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
       <div
         className={cn(
           'rounded-card border bg-card/95 shadow-[0_22px_60px_-32px_rgba(76,29,149,0.3)] transition-colors duration-200 focus-within:border-accent-text/60 focus-within:ring-2 focus-within:ring-ring/30 dark:shadow-[0_24px_90px_-36px_rgba(124,58,237,0.6)]',
-          isOpen ? 'border-gate-violet/40' : 'border-line',
+          isOpen ? 'mx-auto max-w-2xl border-gate-violet/40' : 'border-line',
         )}
       >
         <form onSubmit={handleSubmit} noValidate>
@@ -295,7 +298,12 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
         </form>
       </div>
 
-      <div className="mt-3 flex flex-col items-center gap-1.5 px-1 text-center text-xs">
+      <div
+        className={cn(
+          'mt-3 flex flex-col items-center gap-1.5 px-1 text-center text-xs',
+          isOpen && 'mx-auto max-w-2xl',
+        )}
+      >
         <div className="flex min-h-4 flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <p id="idea-hint" className="text-muted-foreground">
             {t('home.ideaGate.submitHint')}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useParams } from 'react-router-dom'
 
+import { ProjectPreviewPanel } from '@/components/builder/project-preview-panel'
 import { ContentState } from '@/components/content/content-state'
 import { PortalFrame } from '@/components/portal/portal-frame'
 import { Button } from '@/components/ui/button'
@@ -227,6 +228,8 @@ export function PortalProjectPage() {
               />
             </div>
           </header>
+
+          <ProjectPreviewPanel projectId={projectQuery.data.id} project={projectQuery.data} />
 
           <section className="mt-7" aria-labelledby="portal-milestones-heading">
             <h2 id="portal-milestones-heading" className="text-xl font-semibold">

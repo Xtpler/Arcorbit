@@ -13,6 +13,29 @@ type Timestamps = {
 export type ProjectRequestStatus = 'new' | 'contacted' | 'in_progress' | 'closed'
 export type ProjectStatus = 'planning' | 'in_progress' | 'review' | 'completed' | 'on_hold'
 export type IdeaSubmissionStatus = 'new' | 'reviewed' | 'archived'
+export type PreviewVersionStatus = 'pending' | 'approved' | 'rejected'
+
+export type PreviewFile = {
+  path: 'index.html' | 'styles.css' | 'app.js'
+  language: 'html' | 'css' | 'js'
+  content: string
+}
+
+export type PreviewDesign = {
+  primary: string
+  secondary: string
+  accent: string
+  mood: string
+}
+
+export type PreviewAnalysis = {
+  language: 'ar' | 'en'
+  title: string
+  tagline: string
+  summary: string
+  pages: string[]
+  design: PreviewDesign
+}
 
 type ContentFields = Timestamps & {
   id: string
@@ -102,12 +125,39 @@ type IdeaSubmissionRow = Timestamps & {
   status: IdeaSubmissionStatus
 }
 
-type ProjectRow = Timestamps & {
+export type ProjectRow = Timestamps & {
   id: string
   client_id: string
   title: string
   description: string
   status: ProjectStatus
+  approved_at: string | null
+  approved_version_id: string | null
+}
+
+export type ProjectPreviewVersionRow = Timestamps & {
+  id: string
+  project_id: string
+  user_id: string
+  version_number: number
+  title: string
+  summary: string
+  analysis: PreviewAnalysis
+  files: PreviewFile[]
+  change_summary: string
+  instruction: string | null
+  rejection_feedback: string | null
+  source_version_id: string | null
+  status: PreviewVersionStatus
+}
+
+type PreviewGenerationLimitRow = Timestamps & {
+  user_id: string
+  hour_started_at: string
+  hour_count: number
+  day_started_at: string
+  day_count: number
+  last_generation_at: string | null
 }
 
 type ProjectMilestoneRow = Timestamps & {
@@ -120,7 +170,7 @@ type ProjectMilestoneRow = Timestamps & {
   sort_order: number
 }
 
-type ProjectFileRow = Timestamps & {
+export type ProjectFileRow = Timestamps & {
   id: string
   project_id: string
   user_id: string
@@ -222,6 +272,8 @@ export type Database = {
       projects: TableDefinition<ProjectRow>
       project_milestones: TableDefinition<ProjectMilestoneRow>
       project_files: TableDefinition<ProjectFileRow>
+      project_preview_versions: TableDefinition<ProjectPreviewVersionRow>
+      preview_generation_limits: TableDefinition<PreviewGenerationLimitRow>
       messages: TableDefinition<MessageRow>
       testimonials: TableDefinition<TestimonialRow>
       blog_posts: TableDefinition<BlogPostRow>
@@ -238,6 +290,14 @@ export type Database = {
       }
       consume_project_request_rate_limit: {
         Args: { _ip_hash: string }
+        Returns: boolean
+      }
+      consume_preview_generation_limit: {
+        Args: {
+          _user_id: string
+          _hour_limit?: number
+          _day_limit?: number
+        }
         Returns: boolean
       }
       admin_create_client_notification: {

@@ -7,6 +7,10 @@ export type FunctionErrorCode =
   | 'unavailable'
   | 'unauthorized'
   | 'origin_not_allowed'
+  | 'not_found'
+  | 'generation_failed'
+  | 'generation_timeout'
+  | 'version_locked'
   | 'network'
   | 'unknown'
 
@@ -17,6 +21,10 @@ const codeToMessageKey: Record<FunctionErrorCode, string> = {
   unavailable: 'security.requestUnavailable',
   unauthorized: 'security.turnstileFailed',
   origin_not_allowed: 'security.originNotAllowed',
+  not_found: 'security.notFound',
+  generation_failed: 'security.generationFailed',
+  generation_timeout: 'security.generationTimeout',
+  version_locked: 'security.versionLocked',
   network: 'security.networkError',
   unknown: 'security.requestFailed',
 }
@@ -24,7 +32,10 @@ const codeToMessageKey: Record<FunctionErrorCode, string> = {
 function codeFromStatus(status: number): FunctionErrorCode {
   if (status === 429) return 'rate_limited'
   if (status === 401 || status === 403) return 'unauthorized'
+  if (status === 404) return 'not_found'
+  if (status === 409) return 'version_locked'
   if (status === 400 || status === 422) return 'invalid_input'
+  if (status === 504) return 'generation_timeout'
   if (status >= 500) return 'unavailable'
   return 'unknown'
 }

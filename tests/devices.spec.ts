@@ -152,7 +152,7 @@ test('sitemap page keeps five groups and a three-group footer', async ({ page })
     await expect(page.locator('footer h2')).toHaveCount(3)
     await expect(page.locator('script[data-breadcrumb-schema]')).toHaveCount(1)
     const bottomBar = (await page.locator('footer > div > div').last().innerText()).trim()
-    expect(bottomBar).toMatch(/^©\s*\d{4}/)
+    expect(bottomBar).toMatch(/^©\s*[0-9٠-٩]{4}/)
     expect(bottomBar.split('\n')).toHaveLength(1)
   }
 })
