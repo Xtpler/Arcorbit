@@ -15,6 +15,7 @@ import { supabase } from '@/lib/supabase/client'
 import {
   CONTACT_EMAIL_FALLBACK,
   getEnabledSocialUrl,
+  resolveSocialHref,
   useSiteContactSettings,
 } from '@/lib/supabase/site-settings'
 import { getFunctionErrorCode, messageKeyForFunctionError } from '@/lib/functions-error'
@@ -116,8 +117,12 @@ export function ContactPage() {
 
   const email = settings.data?.email?.trim() || CONTACT_EMAIL_FALLBACK
   const socialLinks = settings.data?.socialLinks
-  const whatsapp = getEnabledSocialUrl(socialLinks?.whatsapp)
-  const telegram = getEnabledSocialUrl(socialLinks?.telegram)
+  const whatsappRaw = socialLinks?.whatsapp
+  const whatsappHref = whatsappRaw ? resolveSocialHref('whatsapp', whatsappRaw.url) : ''
+  const whatsapp = whatsappRaw ? getEnabledSocialUrl({ ...whatsappRaw, url: whatsappHref }) ? whatsappHref : '' : ''
+  const telegramRaw = socialLinks?.telegram
+  const telegramHref = telegramRaw ? resolveSocialHref('telegram', telegramRaw.url) : ''
+  const telegram = telegramRaw ? getEnabledSocialUrl({ ...telegramRaw, url: telegramHref }) ? telegramHref : '' : ''
   const instagram = getEnabledSocialUrl(socialLinks?.instagram)
   const linkedin = getEnabledSocialUrl(socialLinks?.linkedin)
 

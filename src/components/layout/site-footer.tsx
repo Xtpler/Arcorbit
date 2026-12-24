@@ -1,10 +1,9 @@
 import { MessageCircle, Send } from 'lucide-react'
-import type { ComponentType } from 'react'
+import type { ComponentType, SVGProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { Logo } from '@/components/brand/logo'
-import { InstagramIcon, LinkedInIcon } from '@/components/brand/social-icons'
 import { Container } from '@/components/ui/container'
 import {
   footerExploreItems,
@@ -15,7 +14,7 @@ import {
 import {
   CONTACT_EMAIL_FALLBACK,
   getEnabledSocialUrl,
-  SOCIAL_KEYS,
+  resolveSocialHref,
   useSiteContactSettings,
   type SocialKey,
 } from '@/lib/supabase/site-settings'
@@ -72,22 +71,6 @@ function SocialIconLink({
   )
 }
 
-type SocialIcon = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>
-
-const SOCIAL_LABELS: Record<SocialKey, string> = {
-  instagram: 'Instagram',
-  linkedin: 'LinkedIn',
-  whatsapp: 'WhatsApp',
-  telegram: 'Telegram',
-}
-
-const SOCIAL_ICONS: Record<SocialKey, SocialIcon> = {
-  instagram: InstagramIcon,
-  linkedin: LinkedInIcon,
-  whatsapp: MessageCircle,
-  telegram: Send,
-}
-
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function SiteFooter() {
@@ -100,10 +83,26 @@ export function SiteFooter() {
 
   const email = settings?.email?.trim() || CONTACT_EMAIL_FALLBACK
 
-  const socials = SOCIAL_KEYS.flatMap((key) => {
-    const href = getEnabledSocialUrl(settings?.socialLinks?.[key])
-    if (!href) return []
-    return [{ key, href, label: SOCIAL_LABELS[key], Icon: SOCIAL_ICONS[key] }]
+  const InstagramIcon = (props: SVGProps<SVGSVGElement>) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+  )
+  const LinkedInIcon = (props: SVGProps<SVGSVGElement>) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+  )
+
+  const socialDefs: Array<{ key: SocialKey; label: string; icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }> }> = [
+    { key: 'instagram', label: 'Instagram', icon: InstagramIcon },
+    { key: 'linkedin', label: 'LinkedIn', icon: LinkedInIcon },
+    { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+    { key: 'telegram', label: 'Telegram', icon: Send },
+  ]
+
+  const socials = socialDefs.flatMap(({ key, label, icon }) => {
+    const raw = settings?.socialLinks?.[key]
+    if (!raw?.enabled) return []
+    const href = resolveSocialHref(key, raw.url)
+    if (!getEnabledSocialUrl({ ...raw, url: href })) return []
+    return [{ href, label, icon }]
   })
 
   return (
@@ -135,8 +134,8 @@ export function SiteFooter() {
 
             {socials.length > 0 ? (
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                {socials.map(({ key, href, label, Icon }) => (
-                  <SocialIconLink key={key} href={href} label={label}>
+                {socials.map(({ href, label, icon: Icon }) => (
+                  <SocialIconLink key={label} href={href} label={label}>
                     <Icon aria-hidden="true" className="size-4" />
                   </SocialIconLink>
                 ))}
