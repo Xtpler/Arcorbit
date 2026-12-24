@@ -1072,7 +1072,6 @@
       "blog": "Practical notes and guidance on designing, building and growing digital products.",
       "privacy": "Read how Arcorbit handles information submitted through this website.",
       "terms": "Review the terms for using this website and working with Arcorbit.",
-      "sitemap": "Browse every public page of the Arcorbit website.",
       "notFound": "The requested page could not be found."
     }
   },
@@ -1436,23 +1435,8 @@
   },
   "breadcrumb": {
     "home": "Home",
-    "sitemap": "Sitemap",
     "label": "Breadcrumb",
     "details": "Details"
-  },
-  "sitemap": {
-    "title": "Sitemap",
-    "description": "Every public page, grouped so you can find what you need.",
-    "groups": {
-      "studio": "Studio",
-      "services": "Services",
-      "work": "Work",
-      "resources": "Resources",
-      "legal": "Legal"
-    },
-    "allServices": "All services",
-    "allWork": "All work",
-    "allArticles": "All articles"
   },
   "footer": {
     "description": "Digital products, built with purpose.",
@@ -1462,7 +1446,6 @@
     "legal": "Legal",
     "privacy": "Privacy",
     "terms": "Terms",
-    "sitemap": "Sitemap",
     "copyright": "{{year}} {{brand}}. All rights reserved."
   },
   "contact": {

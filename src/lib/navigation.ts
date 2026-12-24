@@ -22,7 +22,6 @@ export const footerStudioItems: NavItem[] = [
   { to: '/about', labelKey: 'nav.about' },
   { to: '/process', labelKey: 'nav.process' },
   { to: '/blog', labelKey: 'nav.blog' },
-  { to: '/sitemap', labelKey: 'footer.sitemap' },
 ]
 
 export const footerLegalItems: NavItem[] = [

@@ -10,7 +10,6 @@ const PUBLIC_ROUTES = [
   '/start',
   '/privacy',
   '/terms',
-  '/sitemap',
 ]
 
 const LANGS = ['en', 'ar'] as const
@@ -145,10 +144,9 @@ test('public routes have no overflow/console errors/failed requests/tiny text/fi
   }
 })
 
-test('sitemap page keeps five groups and a three-group footer', async ({ page }) => {
+test('about page keeps a three-group footer and one-line copyright bar', async ({ page }) => {
   for (const lang of LANGS) {
-    await open(page, '/sitemap', lang)
-    await expect(page.locator('main h2')).toHaveCount(5)
+    await open(page, '/about', lang)
     await expect(page.locator('footer h2')).toHaveCount(3)
     await expect(page.locator('script[data-breadcrumb-schema]')).toHaveCount(1)
     const bottomBar = (await page.locator('footer > div > div').last().innerText()).trim()
@@ -227,9 +225,9 @@ test.describe('resilience simulations', () => {
   test.skip(() => !isDesktopProject(), 'Resilience simulations run once on desktop.')
 
   test('shows a friendly screen when a lazy route chunk fails', async ({ page }) => {
-    await page.route('**/assets/sitemap-*.js', (route) => route.abort('failed'))
+    await page.route('**/assets/about-*.js', (route) => route.abort('failed'))
     await open(page, '/', 'en')
-    await page.locator('footer a[href="/sitemap"]').click()
+    await page.locator('footer a[href="/about"]').click()
     await expect(page.getByText('Something went wrong.')).toBeVisible({ timeout: 20_000 })
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
     const body = await page.locator('body').innerText()

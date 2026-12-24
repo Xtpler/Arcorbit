@@ -20,7 +20,6 @@ const SEGMENT_KEYS: Record<string, string> = {
   blog: 'nav.blog',
   privacy: 'footer.privacy',
   terms: 'footer.terms',
-  sitemap: 'sitemap.title',
 }
 
 function buildCrumbs(pathname: string, t: (key: string) => string): Crumb[] {

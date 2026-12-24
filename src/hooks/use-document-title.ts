@@ -19,7 +19,6 @@ function getDescriptionKey(pathname: string): string {
   if (pathname.startsWith('/blog')) return 'seo.descriptions.blog'
   if (pathname.startsWith('/privacy')) return 'seo.descriptions.privacy'
   if (pathname.startsWith('/terms')) return 'seo.descriptions.terms'
-  if (pathname.startsWith('/sitemap')) return 'seo.descriptions.sitemap'
   if (pathname === '/') return 'seo.descriptions.home'
   return 'seo.descriptions.notFound'
 }
@@ -52,7 +51,6 @@ export function useDocumentTitle(
       '/blog',
       '/privacy',
       '/terms',
-      '/sitemap',
     ]
     const isPublicRoute =
       publicPaths.includes(pathname) ||

@@ -85,9 +85,6 @@ const ProcessPage = lazy(() =>
 const ServicesPage = lazy(() =>
   import('@/pages/services').then((module) => ({ default: module.ServicesPage })),
 )
-const SitemapPage = lazy(() =>
-  import('@/pages/sitemap').then((module) => ({ default: module.SitemapPage })),
-)
 
 export default function App() {
   const { pathname } = useLocation()
@@ -115,7 +112,6 @@ export default function App() {
               <Route path="start-project" element={<LegacyStartRedirect />} />
               <Route path="privacy" element={<LegalPage document="privacy" />} />
               <Route path="terms" element={<LegalPage document="terms" />} />
-              <Route path="sitemap" element={<SitemapPage />} />
               <Route path="403" element={<StatusPage status="403" />} />
               <Route path="500" element={<StatusPage status="500" />} />
               <Route path="maintenance" element={<StatusPage status="maintenance" />} />
