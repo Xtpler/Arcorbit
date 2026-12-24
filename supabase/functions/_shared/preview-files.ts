@@ -149,6 +149,209 @@ function validateJs(js: string): string | null {
   return null
 }
 
+type RgbColor = { r: number; g: number; b: number }
+
+const NAMED_BLUE_COLORS = new Set([
+  'aliceblue', 'blue', 'cornflowerblue', 'darkblue', 'darkslateblue', 'deepskyblue',
+  'dodgerblue', 'lightblue', 'lightsteelblue', 'mediumblue', 'midnightblue', 'navy',
+  'powderblue', 'royalblue', 'skyblue', 'slateblue', 'steelblue',
+])
+
+function parseColorToken(token: string): RgbColor | null {
+  const value = token.trim().toLowerCase()
+  if (!value || value === 'transparent' || value === 'currentcolor' || value === 'inherit') {
+    return null
+  }
+  const hex = value.match(/^#([0-9a-f]{3,8})$/i)
+  if (hex) {
+    const digits = hex[1]
+    const normalized = digits.length === 3 || digits.length === 4
+      ? digits.split('').map((digit) => digit + digit).join('')
+      : digits
+    if (normalized.length !== 6 && normalized.length !== 8) return null
+    return {
+      r: Number.parseInt(normalized.slice(0, 2), 16),
+      g: Number.parseInt(normalized.slice(2, 4), 16),
+      b: Number.parseInt(normalized.slice(4, 6), 16),
+    }
+  }
+  const rgb = value.match(/^rgba?\(\s*([^)]+)\)$/)
+  if (rgb) {
+    const parts = rgb[1].split(/[\s,/]+/).filter(Boolean)
+    if (parts.length < 3) return null
+    const channel = (part: string) => {
+      const parsed = part.endsWith('%')
+        ? (Number.parseFloat(part) / 100) * 255
+        : Number.parseFloat(part)
+      return Number.isFinite(parsed) ? Math.min(255, Math.max(0, parsed)) : null
+    }
+    const r = channel(parts[0])
+    const g = channel(parts[1])
+    const b = channel(parts[2])
+    if (r === null || g === null || b === null) return null
+    return { r, g, b }
+  }
+  const hsl = value.match(/^hsla?\(\s*([^)]+)\)$/)
+  if (hsl) {
+    const parts = hsl[1].split(/[\s,/]+/).filter(Boolean)
+    if (parts.length < 3) return null
+    const hueRaw = Number.parseFloat(parts[0])
+    const sat = Number.parseFloat(parts[1]) / 100
+    const light = Number.parseFloat(parts[2]) / 100
+    if (![hueRaw, sat, light].every(Number.isFinite)) return null
+    const hue = ((hueRaw % 360) + 360) % 360
+    const chroma = (1 - Math.abs(2 * light - 1)) * sat
+    const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1))
+    const m = light - chroma / 2
+    let r = 0
+    let g = 0
+    let b = 0
+    if (hue < 60) [r, g, b] = [chroma, x, 0]
+    else if (hue < 120) [r, g, b] = [x, chroma, 0]
+    else if (hue < 180) [r, g, b] = [0, chroma, x]
+    else if (hue < 240) [r, g, b] = [0, x, chroma]
+    else if (hue < 300) [r, g, b] = [x, 0, chroma]
+    else [r, g, b] = [chroma, 0, x]
+    return {
+      r: Math.round((r + m) * 255),
+      g: Math.round((g + m) * 255),
+      b: Math.round((b + m) * 255),
+    }
+  }
+  if (NAMED_BLUE_COLORS.has(value)) {
+    if (value === 'navy') return { r: 0, g: 0, b: 128 }
+    if (value === 'darkblue' || value === 'mediumblue') return { r: 0, g: 0, b: 205 }
+    if (value === 'midnightblue') return { r: 25, g: 25, b: 112 }
+    if (value === 'royalblue') return { r: 65, g: 105, b: 225 }
+    if (value === 'dodgerblue') return { r: 30, g: 144, b: 255 }
+    if (value === 'steelblue') return { r: 70, g: 130, b: 180 }
+    if (value === 'slateblue') return { r: 106, g: 90, b: 205 }
+    if (value === 'darkslateblue') return { r: 72, g: 61, b: 139 }
+    if (value === 'skyblue' || value === 'deepskyblue') return { r: 135, g: 206, b: 235 }
+    if (value === 'lightblue' || value === 'lightsteelblue' || value === 'powderblue' || value === 'aliceblue') {
+      return { r: 173, g: 216, b: 230 }
+    }
+    if (value === 'cornflowerblue') return { r: 100, g: 149, b: 237 }
+    return { r: 0, g: 0, b: 255 }
+  }
+  return null
+}
+
+function isBlueFamily(color: RgbColor): boolean {
+  const r = color.r / 255
+  const g = color.g / 255
+  const b = color.b / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const delta = max - min
+  const light = (max + min) / 2
+  if (delta === 0) return false
+  const saturation = delta / (1 - Math.abs(2 * light - 1))
+  let hue = 0
+  if (max === r) hue = 60 * (((g - b) / delta) % 6)
+  else if (max === g) hue = 60 * ((b - r) / delta + 2)
+  else hue = 60 * ((r - g) / delta + 4)
+  if (hue < 0) hue += 360
+  return hue >= 195 && hue <= 250 && saturation >= 0.18 && light >= 0.03 && light <= 0.96
+}
+
+function collectBackgroundColors(css: string, html: string): RgbColor[] {
+  const customProperties = new Map<string, string>()
+  for (const match of css.matchAll(/(--[\w-]+)\s*:\s*([^;}{]+)/g)) {
+    if (!customProperties.has(match[1])) customProperties.set(match[1], match[2].trim())
+  }
+  const declarations: string[] = []
+  for (const match of css.matchAll(/(?:^|[;{])\s*background(?:-color)?\s*:\s*([^;}{]+)/gi)) {
+    declarations.push(match[1])
+  }
+  for (const match of html.matchAll(/style\s*=\s*["']([^"']*)["']/gi)) {
+    for (const declaration of match[1].matchAll(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/gi)) {
+      declarations.push(declaration[1])
+    }
+  }
+  const colors: RgbColor[] = []
+  const tokenPattern = /#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|\b[a-z]+\b/gi
+  for (const declaration of declarations) {
+    let resolved = declaration.replace(/!important/gi, ' ').trim()
+    if (!resolved || /^(?:none|transparent|inherit|initial|unset)\b/i.test(resolved)) continue
+    for (let pass = 0; pass < 3; pass += 1) {
+      resolved = resolved.replace(
+        /var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)/gi,
+        (_full, name: string, fallback: string | undefined) =>
+          customProperties.get(name) ?? fallback ?? '',
+      )
+    }
+    if (/var\(/i.test(resolved)) continue
+    for (const token of resolved.match(tokenPattern) ?? []) {
+      const lower = token.toLowerCase()
+      if (lower === 'background' || lower === 'linear' || lower === 'radial' || lower === 'gradient' || lower === 'to' || lower === 'top' || lower === 'bottom' || lower === 'left' || lower === 'right' || lower === 'center' || lower === 'at' || lower === 'deg' || lower === 'solid') {
+        continue
+      }
+      const color = parseColorToken(token)
+      if (color) colors.push(color)
+    }
+  }
+  return colors
+}
+
+function countViews(pages: string[], html: string, js: string): number {
+  const markers = new Set<string>()
+  for (const source of [html, js]) {
+    for (const match of source.matchAll(/\bdata-(?:view|page|screen|route)\s*=\s*["']([^"']{1,80})["']/gi)) {
+      markers.add(`data:${match[1].trim().toLowerCase()}`)
+    }
+    for (const match of source.matchAll(/\bid\s*=\s*["']([a-z][\w-]*(?:view|page|screen)[\w-]*)["']/gi)) {
+      markers.add(`id:${match[1].toLowerCase()}`)
+    }
+  }
+  return Math.max(pages.length, markers.size)
+}
+
+function countContentItems(html: string, js: string): number {
+  const withoutChrome = html
+    .replace(/<nav\b[\s\S]*?<\/nav>/gi, ' ')
+    .replace(/<header\b[\s\S]*?<\/header>/gi, ' ')
+    .replace(/<footer\b[\s\S]*?<\/footer>/gi, ' ')
+  const articleCount = (withoutChrome.match(/<article\b/gi) ?? []).length
+  const listCount = (withoutChrome.match(/<li\b/gi) ?? []).length
+  const classPattern = /\bclass\s*=\s*["'][^"']*\b(?:card|item|tile|product|dish|service|project|post|plan|listing|result|record|course|offer|testimonial|review)\b[^"']*["']/gi
+  const classCount = (withoutChrome.match(classPattern) ?? []).length
+  let jsItems = 0
+  for (const arrayMatch of js.matchAll(/\[[\s\S]{20,20000}?\]/g)) {
+    const objects = arrayMatch[0].match(/\{[^{}]{10,1200}\}/g) ?? []
+    let eligible = 0
+    for (const object of objects) {
+      const hasLabel = /\b(?:name|title|label|dish|product|service|project|author|customer)\s*:/i.test(object)
+      const hasDetail = /\b(?:price|description|desc|summary|category|role|duration|rating|date|status|details|subtitle|tag|tags|time|location|calories|level|plan|features|image|svg|icon)\s*:/i.test(object)
+      if (hasLabel && hasDetail) eligible += 1
+    }
+    if (eligible > jsItems) jsItems = eligible
+  }
+  return Math.max(articleCount, listCount, classCount, jsItems)
+}
+
+function qualityGateError(
+  pages: string[],
+  html: string,
+  css: string,
+  js: string,
+): string | null {
+  if (countViews(pages, html, js) < 3) {
+    return 'Quality check failed: the prototype needs at least 3 distinct working views listed in "pages" and implemented in the files.'
+  }
+  if (countContentItems(html, js) < 4) {
+    return 'Quality check failed: the prototype needs at least 4 distinct, realistic content items (cards, listings, dishes, services, projects or plans).'
+  }
+  if (!/<svg\b/i.test(`${html}\n${js}`)) {
+    return 'Quality check failed: the prototype needs at least one inline <svg> element with domain-specific artwork.'
+  }
+  const backgrounds = collectBackgroundColors(css, html)
+  if (backgrounds.length > 0 && backgrounds.every(isBlueFamily)) {
+    return 'Quality check failed: all detected background colors are default blue or navy tones. Use a neutral non-blue base with a distinct accent palette.'
+  }
+  return null
+}
+
 export function parseGeneratedProject(rawText: string): GeneratedProjectResult {
   let parsed: unknown
   try {
@@ -205,6 +408,9 @@ export function parseGeneratedProject(rawText: string): GeneratedProjectResult {
   if (cssError) return { ok: false, error: cssError }
   const jsError = validateJs(js)
   if (jsError) return { ok: false, error: jsError }
+
+  const qualityError = qualityGateError(pages, html, css, js)
+  if (qualityError) return { ok: false, error: qualityError }
 
   const language = data.language ?? (ARABIC_PATTERN.test(`${title} ${tagline} ${summary}`) ? 'ar' : 'en')
 

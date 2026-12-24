@@ -263,6 +263,14 @@ revoke all on public.project_request_rate_limits, public.audit_log,
 grant select on public.project_request_rate_limits to service_role;
 
 do $$
+begin
+  if to_regclass('public.error_logs') is not null then
+    execute 'grant insert on public.error_logs to anon, authenticated';
+    execute 'grant select, update on public.error_logs to authenticated';
+  end if;
+end; $$;
+
+do $$
 declare
   function_record record;
 begin

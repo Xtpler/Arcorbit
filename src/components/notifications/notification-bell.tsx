@@ -1,43 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck, Volume2, VolumeX } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Bell, CheckCheck, Settings2, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { useAuth } from '@/hooks/use-auth'
+import {
+  fetchNotificationPreferences,
+  saveNotificationPreferences,
+} from '@/lib/supabase/admin'
 import { supabase } from '@/lib/supabase/client'
+import type { NotificationPreferenceRow, NotificationRow } from '@/lib/supabase/database.types'
 
-interface NotificationItem {
-  id: string
-  user_id: string
-  recipient_id: string
-  type: string
-  title: string
-  title_ar: string
-  title_en: string
-  body: string
-  link: string | null
-  read_at: string | null
-  created_at: string
-}
-
-interface NotificationChannels {
-  in_app: boolean
-  sound: boolean
-}
-
-function isNotificationChannels(value: unknown): value is NotificationChannels {
-  return typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    'in_app' in value &&
-    'sound' in value &&
-    typeof value.in_app === 'boolean' &&
-    typeof value.sound === 'boolean'
-}
-
-function playNotificationTone(): void {
+export function playNotificationTone(): void {
   const AudioContextClass = window.AudioContext
   if (!AudioContextClass) return
   const context = new AudioContextClass()
@@ -52,26 +28,52 @@ function playNotificationTone(): void {
   oscillator.onended = () => void context.close()
 }
 
-export function NotificationBell({ admin = false }: { admin?: boolean }) {
+export function notificationTitle(item: Pick<NotificationRow, 'title' | 'title_ar' | 'title_en'>, locale: string): string {
+  return locale === 'ar'
+    ? item.title_ar || item.title
+    : item.title_en || item.title
+}
+
+function usePortalSoundPreference(userId: string | undefined) {
+  const [enabled, setEnabled] = useState(false)
+  useEffect(() => {
+    if (!userId) return
+    try {
+      setEnabled(localStorage.getItem(`arcorbit-notification-sound:${userId}`) === 'true')
+    } catch {
+      setEnabled(false)
+    }
+  }, [userId])
+  return [enabled, setEnabled] as const
+}
+
+export function NotificationBell({
+  admin = false,
+  onOpenAll,
+}: {
+  admin?: boolean
+  onOpenAll?: () => void
+}) {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
-  const [soundPreference, setSoundPreference] = useState<{
-    userId: string
-    enabled: boolean
-  } | null>(() => {
-    if (!user) return null
-    try {
-      const stored = localStorage.getItem(`arcorbit-notification-sound:${user.id}`)
-      return stored === null
-        ? null
-        : { userId: user.id, enabled: stored === 'true' }
-    } catch {
-      return null
-    }
-  })
+  const menuRef = useRef<HTMLDivElement>(null)
+  const locale = i18n.resolvedLanguage === 'ar' ? 'ar' : 'en'
   const queryKey = useMemo(() => ['notifications', user?.id] as const, [user?.id])
+
+  const [portalSound, setPortalSound] = usePortalSoundPreference(user?.id)
+
+  const prefsQuery = useQuery({
+    queryKey: ['notification-preferences', user?.id],
+    queryFn: () => fetchNotificationPreferences(user!.id),
+    enabled: Boolean(user) && admin,
+  })
+  const prefs: NotificationPreferenceRow | null | undefined = prefsQuery.data
+  const soundEnabled = admin ? (prefs?.sound_enabled ?? false) : portalSound
+  const browserEnabled = admin ? (prefs?.browser_enabled ?? false) : false
+  const inAppEnabled = admin ? (prefs?.in_app ?? true) : true
+
   const notificationsQuery = useQuery({
     queryKey,
     queryFn: async () => {
@@ -81,37 +83,25 @@ export function NotificationBell({ admin = false }: { admin?: boolean }) {
         .select('*')
         .eq('recipient_id', user.id)
         .order('created_at', { ascending: false })
-        .limit(30)
+        .limit(admin ? 10 : 30)
       if (error) throw error
-      return data as NotificationItem[]
+      return (data ?? []) as NotificationRow[]
     },
-    enabled: Boolean(user),
+    enabled: Boolean(user) && inAppEnabled,
     refetchOnReconnect: true,
   })
-  const channelsQuery = useQuery({
-    queryKey: ['notification-channels'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('site_settings')
-        .select('value')
-        .eq('key', 'notification_channels')
-        .maybeSingle()
-      if (error) throw error
-      return data?.value
+
+  const savePrefsMutation = useMutation({
+    mutationFn: (patch: Partial<Pick<NotificationPreferenceRow, 'sound_enabled' | 'browser_enabled'>>) =>
+      saveNotificationPreferences(user!.id, patch),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['notification-preferences', user?.id] })
     },
-    enabled: Boolean(user),
-    staleTime: 60_000,
+    onError: () => toast.error(t('adminApp.notifications.saveFailed')),
   })
-  const channels = channelsQuery.data
-  const inAppEnabled = isNotificationChannels(channels) ? channels.in_app : true
-  const defaultSound = isNotificationChannels(channels) && channels.sound
-  const soundEnabled = user && soundPreference?.userId === user.id
-    ? soundPreference.enabled
-    : defaultSound
 
   useEffect(() => {
     if (!user || !inAppEnabled) return
-
     const client = supabase
       .channel(`notifications:${user.id}`)
       .on(
@@ -124,34 +114,69 @@ export function NotificationBell({ admin = false }: { admin?: boolean }) {
         },
         (payload) => {
           void queryClient.invalidateQueries({ queryKey })
+          void queryClient.invalidateQueries({ queryKey: ['admin-notifications', user.id] })
+          void queryClient.invalidateQueries({ queryKey: ['admin-nav-counts'] })
           if (payload.eventType !== 'INSERT') return
-          const item = payload.new as Partial<NotificationItem>
-          const title = i18n.resolvedLanguage === 'ar'
-            ? item.title_ar || item.title
-            : item.title_en || item.title
+          const item = payload.new as Partial<NotificationRow>
+          const title = notificationTitle(
+            {
+              title: item.title ?? '',
+              title_ar: item.title_ar ?? '',
+              title_en: item.title_en ?? '',
+            },
+            locale,
+          )
           if (title) toast.info(title)
           if (soundEnabled) playNotificationTone()
-          if ('Notification' in window && Notification.permission === 'granted' && title) {
-            new Notification(title)
+          if (
+            browserEnabled &&
+            'Notification' in window &&
+            Notification.permission === 'granted' &&
+            title
+          ) {
+            try {
+              new Notification(title, { body: item.body || undefined })
+            } catch {
+              // Some browsers block notifications in this context.
+            }
           }
         },
       )
-
     if (admin) {
-      for (const table of ['project_requests', 'messages', 'idea_submissions'] as const) {
+      for (const table of ['project_requests', 'messages', 'idea_submissions', 'contact_messages'] as const) {
         client.on(
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table },
-          () => void queryClient.invalidateQueries({ queryKey }),
+          () => void queryClient.invalidateQueries({ queryKey: ['admin-nav-counts'] }),
         )
       }
     }
-
     client.subscribe()
     return () => {
       void supabase.removeChannel(client)
     }
-  }, [admin, i18n.resolvedLanguage, inAppEnabled, queryClient, queryKey, soundEnabled, user])
+  }, [admin, browserEnabled, inAppEnabled, locale, queryClient, queryKey, soundEnabled, user])
+
+  useEffect(() => {
+    if (!open) return
+    function handlePointer(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setOpen(false)
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', handlePointer)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handlePointer)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [open])
+
+  const unreadNotifications = useMemo(
+    () => (notificationsQuery.data ?? []).filter((item) => !item.read_at),
+    [notificationsQuery.data],
+  )
 
   const markReadMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -164,14 +189,15 @@ export function NotificationBell({ admin = false }: { admin?: boolean }) {
       if (error) throw error
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: ['admin-notifications', user?.id] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-nav-counts'] }),
+      ])
     },
-    onError: () => toast.error(t('notifications.actionError')),
+    onError: () => toast.error(t('adminApp.notifications.markReadFailed')),
   })
-  const unreadNotifications = useMemo(
-    () => (notificationsQuery.data ?? []).filter((item) => !item.read_at),
-    [notificationsQuery.data],
-  )
+
   const markAllReadMutation = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error('Authentication is required.')
@@ -183,52 +209,63 @@ export function NotificationBell({ admin = false }: { admin?: boolean }) {
       if (error) throw error
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey })
-      toast.success(t('notifications.allRead'))
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({ queryKey: ['admin-notifications', user?.id] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-nav-counts'] }),
+      ])
+      toast.success(t('adminApp.notifications.allRead'))
     },
-    onError: () => toast.error(t('notifications.actionError')),
+    onError: () => toast.error(t('adminApp.notifications.markAllFailed')),
   })
 
   if (!user || !inAppEnabled) return null
 
   function toggleSound() {
     if (!user) return
+    if (admin) {
+      savePrefsMutation.mutate({ sound_enabled: !soundEnabled })
+      return
+    }
     const next = !soundEnabled
-    setSoundPreference({ userId: user.id, enabled: next })
+    setPortalSound(next)
     try {
       localStorage.setItem(`arcorbit-notification-sound:${user.id}`, String(next))
     } catch {
-      toast.error(t('notifications.actionError'))
+      toast.error(t('adminApp.notifications.saveFailed'))
     }
   }
 
   function enableBrowserNotifications() {
     if (!('Notification' in window)) {
-      toast.error(t('notifications.browserUnavailable'))
+      toast.error(t('adminApp.notifications.browserUnsupported'))
       return
     }
     void Notification.requestPermission().then((permission) => {
-      toast.info(t(permission === 'granted' ? 'notifications.browserEnabled' : 'notifications.browserBlocked'))
+      if (permission === 'granted') {
+        savePrefsMutation.mutate({ browser_enabled: true })
+        toast.success(t('adminApp.notifications.browserGranted'))
+      } else {
+        toast.info(t('adminApp.notifications.browserDenied'))
+      }
     })
   }
 
-  const locale = i18n.resolvedLanguage === 'ar' ? 'ar' : 'en'
-
   return (
-    <div className="relative">
+    <div ref={menuRef} className="relative">
       <button
         type="button"
-        aria-label={t('notifications.open', { count: unreadNotifications.length })}
+        aria-label={t('adminApp.notifications.open', { count: unreadNotifications.length })}
         aria-expanded={open}
         aria-controls="notification-menu"
         onClick={() => setOpen((value) => !value)}
-        className="relative inline-flex size-10 items-center justify-center rounded-button border border-line bg-card text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative inline-flex size-11 items-center justify-center rounded-button border border-line bg-card text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Bell aria-hidden="true" className="size-4" />
         {unreadNotifications.length > 0 ? (
           <span
             aria-live="polite"
-            className="absolute -end-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-gate-violet px-1 text-[10px] font-bold text-white"
+            className="absolute -end-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-gate-violet px-1 text-[10px] font-bold leading-5 text-white"
           >
             {unreadNotifications.length > 99 ? '99+' : unreadNotifications.length}
           </span>
@@ -237,49 +274,52 @@ export function NotificationBell({ admin = false }: { admin?: boolean }) {
       {open ? (
         <section
           id="notification-menu"
-          aria-label={t('notifications.title')}
-          className="absolute end-0 top-full z-[90] mt-2 w-[min(90vw,23rem)] rounded-card border border-line bg-card p-3 text-start shadow-xl"
+          aria-label={t('adminApp.notifications.title')}
+          className="fixed inset-x-3 top-16 z-[90] rounded-card border border-line bg-card p-3 text-start shadow-xl sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:mt-2 sm:w-[min(90vw,23rem)]"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-semibold">{t('notifications.title')}</h2>
+            <h2 className="font-semibold">{t('adminApp.notifications.title')}</h2>
             <button
               type="button"
               onClick={() => markAllReadMutation.mutate()}
               disabled={unreadNotifications.length === 0 || markAllReadMutation.isPending}
-              className="inline-flex items-center gap-1 rounded-button px-2 py-1 text-xs text-accent-text hover:bg-card-strong disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-1 rounded-button px-2 py-1 text-xs text-accent-text hover:bg-card-strong disabled:opacity-50"
             >
               <CheckCheck aria-hidden="true" className="size-3.5" />
-              {t('notifications.markAllRead')}
+              {t('adminApp.notifications.markAllRead')}
             </button>
           </div>
-          <div className="mt-2 flex items-center justify-between border-t border-line pt-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
             <button
               type="button"
               onClick={toggleSound}
               aria-pressed={soundEnabled}
-              className="inline-flex items-center gap-1 rounded-button px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
+              className="inline-flex min-h-9 items-center gap-1 rounded-button px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
             >
               {soundEnabled ? <Volume2 aria-hidden="true" className="size-3.5" /> : <VolumeX aria-hidden="true" className="size-3.5" />}
-              {t(soundEnabled ? 'notifications.soundOn' : 'notifications.soundOff')}
+              {t(soundEnabled ? 'adminApp.notifications.soundOn' : 'adminApp.notifications.soundOff')}
             </button>
             <button
               type="button"
               onClick={enableBrowserNotifications}
-              className="rounded-button px-2 py-1 text-xs text-accent-text hover:bg-card-strong"
+              className="min-h-9 rounded-button px-2 py-1 text-xs text-accent-text hover:bg-card-strong"
             >
-              {t('notifications.browserAlerts')}
+              {t('adminApp.notifications.browserEnable')}
             </button>
           </div>
           {notificationsQuery.isError ? (
-            <p role="alert" className="mt-3 text-sm text-glow">{t('notifications.loadError')}</p>
+            <p role="alert" className="mt-3 text-sm text-glow">{t('adminApp.notifications.loadError')}</p>
           ) : notificationsQuery.isPending ? (
-            <p role="status" className="mt-3 text-sm text-muted-foreground">{t('content.loading')}</p>
+            <p role="status" className="mt-3 text-sm text-muted-foreground">{t('adminApp.loading')}</p>
           ) : notificationsQuery.data?.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">{t('notifications.empty')}</p>
+            <div className="mt-3">
+              <p className="text-sm font-medium">{t('adminApp.notifications.emptyTitle')}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t('adminApp.notifications.emptyHint')}</p>
+            </div>
           ) : (
             <ul className="mt-2 max-h-80 space-y-1 overflow-y-auto">
               {(notificationsQuery.data ?? []).map((item) => {
-                const title = locale === 'ar' ? item.title_ar || item.title : item.title_en || item.title
+                const title = notificationTitle(item, locale)
                 const link = item.link?.startsWith('/') && !item.link.startsWith('//')
                   ? item.link
                   : admin ? '/admin' : '/portal'
@@ -291,11 +331,11 @@ export function NotificationBell({ admin = false }: { admin?: boolean }) {
                         setOpen(false)
                         if (!item.read_at) markReadMutation.mutate(item.id)
                       }}
-                      className={`block rounded-button p-3 text-sm hover:bg-card-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${item.read_at ? 'text-muted-foreground' : 'text-foreground'}`}
+                      className={`block min-h-11 rounded-button p-3 text-sm hover:bg-card-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${item.read_at ? 'text-muted-foreground' : 'text-foreground'}`}
                     >
                       <span className="flex items-start justify-between gap-2">
                         <span className="font-medium">{title}</span>
-                        {!item.read_at ? <span className="mt-1 size-2 shrink-0 rounded-full bg-cyan" /> : null}
+                        {!item.read_at ? <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full bg-cyan" /> : null}
                       </span>
                       {item.body ? <span className="mt-1 block text-xs text-muted-foreground">{item.body}</span> : null}
                       <time className="mt-1 block text-[11px] text-muted-foreground">
@@ -307,6 +347,31 @@ export function NotificationBell({ admin = false }: { admin?: boolean }) {
               })}
             </ul>
           )}
+          {admin ? (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onOpenAll?.()
+                }}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-button px-2 text-xs font-semibold text-accent-text hover:bg-card-strong"
+              >
+                <Settings2 aria-hidden="true" className="size-3.5" />
+                {t('adminApp.notifications.viewAll')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onOpenAll?.()
+                }}
+                className="min-h-10 rounded-button px-2 text-xs text-muted-foreground hover:text-foreground"
+              >
+                {t('adminApp.notifications.preferences')}
+              </button>
+            </div>
+          ) : null}
         </section>
       ) : null}
     </div>

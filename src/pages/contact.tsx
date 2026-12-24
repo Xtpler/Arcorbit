@@ -47,7 +47,14 @@ export function ContactPage() {
   useEffect(() => {
     if (!turnstileConfigured) return undefined
     let active = true
-    void getProjectRequestFormTicket().then((ticket) => { if (active) setFormTicket(ticket) }).catch(() => { if (active) setSubmitError(t('security.turnstileFailed')) })
+    void getProjectRequestFormTicket()
+      .then((ticket) => { if (active) setFormTicket(ticket) })
+      .catch((error: unknown) => {
+        void (async () => {
+          const code = await getFunctionErrorCode(error)
+          if (active) setSubmitError(t(messageKeyForFunctionError(code)))
+        })()
+      })
     return () => { active = false }
   }, [captchaKey, t, turnstileConfigured])
 

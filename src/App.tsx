@@ -128,7 +128,7 @@ export default function App() {
               element={<PortalResetPasswordPage />}
             />
             <Route
-              path="admin"
+              path="admin/*"
               element={
                 <RequireAdmin>
                   <AdminPage />

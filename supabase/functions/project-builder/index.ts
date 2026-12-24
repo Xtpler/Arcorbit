@@ -11,6 +11,7 @@ import {
   type PreviewFile,
 } from '../_shared/preview-files.ts'
 import { createZip } from '../_shared/preview-zip.ts'
+import { logEdgeError } from '../_shared/edge-error-log.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -243,18 +244,24 @@ function failWithQuota(
   )
 }
 
+interface QuotaReadResult {
+  ok: boolean
+  quota: RateLimitQuota | null
+  errorCode: string | null
+}
+
 async function readQuota(
   serviceClient: ReturnType<typeof createClient>,
   ipHash: string,
   hourLimit: number,
   dayLimit: number,
   globalCap: number,
-): Promise<RateLimitQuota | null> {
+): Promise<QuotaReadResult> {
   const { data, error } = await serviceClient
     .from('project_request_rate_limits')
     .select('ip_hash, window_started_at, request_count, day_started_at, day_count')
     .in('ip_hash', [ipHash, globalRateKey()])
-  if (error) return null
+  if (error) return { ok: false, quota: null, errorCode: error.code ?? 'unknown' }
   const rows = (data ?? []) as Array<Record<string, unknown>>
   const ipRow = rows.find((row) => row.ip_hash === ipHash) ?? null
   const globalRow = rows.find((row) => row.ip_hash === globalRateKey()) ?? null
@@ -262,7 +269,11 @@ async function readQuota(
   const hourlyUsed = activeWindowCount(ipRow, 'window_started_at', 'request_count', 3_600_000, nowMs)
   const dailyUsed = activeWindowCount(ipRow, 'day_started_at', 'day_count', 86_400_000, nowMs)
   const globalUsed = activeWindowCount(globalRow, 'day_started_at', 'day_count', 86_400_000, nowMs)
-  return buildQuota(hourlyUsed, dailyUsed, globalUsed, hourLimit, dayLimit, globalCap)
+  return {
+    ok: true,
+    quota: buildQuota(hourlyUsed, dailyUsed, globalUsed, hourLimit, dayLimit, globalCap),
+    errorCode: null,
+  }
 }
 
 async function loadOwnedProject(
@@ -368,9 +379,11 @@ Deno.serve(async (request) => {
     .filter(Boolean) ?? []
   if (!configuredOrigins.length) {
     console.error('[project-builder] ALLOWED_ORIGINS is missing.')
+    await logEdgeError('project-builder', 'unavailable:allowed_origins_missing', request.headers.get('user-agent') ?? '')
     return fail('Request service is unavailable.', 'unavailable', 503, null)
   }
   if (origin && !configuredOrigins.includes(origin)) {
+    await logEdgeError('project-builder', 'origin_not_allowed', request.headers.get('user-agent') ?? '')
     return fail('Origin is not allowed.', 'origin_not_allowed', 403, null)
   }
   const allowedOrigin = origin && configuredOrigins.includes(origin) ? origin : null
@@ -416,6 +429,7 @@ Deno.serve(async (request) => {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     console.error('[project-builder] Required Edge Function secrets are missing.')
+    await logEdgeError('project-builder', 'unavailable:secrets_missing', request.headers.get('user-agent') ?? '')
     return fail('Preview generation is unavailable.', 'unavailable', 503, allowedOrigin)
   }
   const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
@@ -437,12 +451,14 @@ Deno.serve(async (request) => {
       return fail('Preview generation is temporarily unavailable.', 'unavailable', 503, allowedOrigin)
     }
     const ipHash = await hashIp(ip)
-    const quota = await readQuota(serviceClient, ipHash, hourLimit, dayLimit, globalCap)
-    if (!quota) {
-      console.error('[project-builder] Preview quota read failed.')
-      await logErrorCode(serviceClient, 'project-builder', 'quota_read_failed', userAgent)
+    const quotaResult = await readQuota(serviceClient, ipHash, hourLimit, dayLimit, globalCap)
+    if (!quotaResult.ok || !quotaResult.quota) {
+      const pgCode = quotaResult.errorCode ?? 'unknown'
+      console.error('[project-builder] Preview quota read failed.', pgCode)
+      await logErrorCode(serviceClient, 'project-builder', `quota_read_failed:${pgCode}`, userAgent)
       return fail('Preview generation is temporarily unavailable.', 'unavailable', 503, allowedOrigin)
     }
+    const quota = quotaResult.quota
     return response(
       {
         remaining: quota.remaining,
@@ -468,6 +484,11 @@ Deno.serve(async (request) => {
     if (typeof ideaValue !== 'string') {
       return fail('Describe your idea before creating a preview.', 'invalid_input', 400, allowedOrigin)
     }
+    const localeValue = record.locale
+    if (localeValue !== undefined && localeValue !== null && localeValue !== 'ar' && localeValue !== 'en') {
+      return fail('Invalid request fields.', 'invalid_input', 400, allowedOrigin)
+    }
+    const locale = localeValue === 'ar' || localeValue === 'en' ? localeValue : undefined
     const idea = sanitizeText(ideaValue, 2000)
     if (!idea || Array.from(idea).length > 600) {
       return fail('Describe your idea before creating a preview.', 'invalid_input', 400, allowedOrigin)
@@ -522,13 +543,15 @@ Deno.serve(async (request) => {
       model: Deno.env.get('GEMINI_MODEL'),
       fallbackModels: Deno.env.get('GEMINI_MODEL_FALLBACKS'),
       idea,
+      locale,
     })
     if (!outcome.ok) {
-      console.error('[project-builder] Preview generation failed:', outcome.kind, outcome.detail)
+      const failedModels = outcome.modelsTried?.join(',') ?? ''
+      console.error('[project-builder] Preview generation failed:', outcome.kind, outcome.detail, failedModels)
       await logErrorCode(
         serviceClient,
         'project-builder',
-        outcome.detail || outcome.kind,
+        `${outcome.detail || outcome.kind}${failedModels ? ` | models:${failedModels}` : ''}`,
         userAgent,
       )
       if (outcome.kind === 'rate_limited') {
@@ -649,6 +672,11 @@ Deno.serve(async (request) => {
       if (idea === null || instruction === null) {
         return fail('Invalid request fields.', 'invalid_input', 400, allowedOrigin)
       }
+      const localeValue = record.locale
+      if (localeValue !== undefined && localeValue !== null && localeValue !== 'ar' && localeValue !== 'en') {
+        return fail('Invalid request fields.', 'invalid_input', 400, allowedOrigin)
+      }
+      const locale = localeValue === 'ar' || localeValue === 'en' ? localeValue : undefined
 
       let project: ProjectRecord | null = null
       let base: VersionRecord | null = null
@@ -701,12 +729,19 @@ Deno.serve(async (request) => {
         model: Deno.env.get('GEMINI_MODEL'),
         fallbackModels: Deno.env.get('GEMINI_MODEL_FALLBACKS'),
         idea: projectContext,
+        locale,
         instruction: instruction.trim() || undefined,
         base: generationBase,
       })
       if (!outcome.ok) {
-        console.error('[project-builder] Generation failed:', outcome.kind, outcome.detail)
-        await logErrorCode(serviceClient, 'project-builder', outcome.detail || outcome.kind, userAgent)
+        const failedModels = outcome.modelsTried?.join(',') ?? ''
+        console.error('[project-builder] Generation failed:', outcome.kind, outcome.detail, failedModels)
+        await logErrorCode(
+          serviceClient,
+          'project-builder',
+          `${outcome.detail || outcome.kind}${failedModels ? ` | models:${failedModels}` : ''}`,
+          userAgent,
+        )
         if (outcome.kind === 'rate_limited') {
           return fail('The preview service is busy. Please try again shortly.', 'rate_limited', 429, allowedOrigin)
         }

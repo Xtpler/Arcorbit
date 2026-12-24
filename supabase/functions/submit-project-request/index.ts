@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { isAnonToken } from '../_shared/auth.ts'
+import { logEdgeError } from '../_shared/edge-error-log.ts'
 import { scheduleOwnerNotification } from '../_shared/notify-owner.ts'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -386,6 +387,7 @@ Deno.serve(async (request) => {
   const configuredOrigins = Deno.env.get('ALLOWED_ORIGINS')
   if (!configuredOrigins?.trim()) {
     console.error('The ALLOWED_ORIGINS Edge Function secret is missing.')
+    await logEdgeError('submit-project-request', 'unavailable:allowed_origins_missing', request.headers.get('user-agent') ?? '')
     return jsonResponse(
       { error: 'Request service is unavailable.', code: 'unavailable' },
       503,
@@ -399,6 +401,7 @@ Deno.serve(async (request) => {
       .filter(Boolean),
   )
   if (origin && !allowedOrigins.has(origin)) {
+    await logEdgeError('submit-project-request', 'origin_not_allowed', request.headers.get('user-agent') ?? '')
     return jsonResponse({ error: 'Origin is not allowed.', code: 'origin_not_allowed' }, 403, null)
   }
   const responseOrigin = origin && allowedOrigins.has(origin) ? origin : null
@@ -409,6 +412,7 @@ Deno.serve(async (request) => {
   if (request.method === 'GET') {
     const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
     if (!turnstileSecret) {
+      await logEdgeError('submit-project-request', 'unavailable:turnstile_not_configured', request.headers.get('user-agent') ?? '')
       return jsonResponse({ error: 'Request verification is unavailable.' }, 503, responseOrigin)
     }
     return jsonResponse(
@@ -431,6 +435,7 @@ Deno.serve(async (request) => {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     console.error('Required Supabase Edge Function environment is missing.')
+    await logEdgeError('submit-project-request', 'unavailable:secrets_missing', request.headers.get('user-agent') ?? '')
     return jsonResponse(
       { error: 'Request service is unavailable.', code: 'unavailable' },
       503,
@@ -460,6 +465,7 @@ Deno.serve(async (request) => {
     request.headers.get('x-forwarded-for')?.split(',').pop()?.trim()
   if (!sourceIp) {
     console.error('Request rate limiting requires a trusted client IP header.')
+    await logEdgeError('submit-project-request', 'unavailable:missing_client_ip', request.headers.get('user-agent') ?? '')
     return jsonResponse(
       { error: 'Request service is unavailable.', code: 'unavailable' },
       503,
@@ -479,6 +485,7 @@ Deno.serve(async (request) => {
   )
   if (rateLimitError) {
     console.error('Project request rate-limit check failed:', rateLimitError.code)
+    await logEdgeError('submit-project-request', `unavailable:rate_limit_check:${rateLimitError.code ?? 'unknown'}`, request.headers.get('user-agent') ?? '')
     return jsonResponse(
       { error: 'Request service is unavailable.', code: 'unavailable' },
       503,
@@ -560,8 +567,9 @@ Deno.serve(async (request) => {
       )
     }
   } catch {
+    await logEdgeError('submit-project-request', 'unavailable:turnstile_verification', request.headers.get('user-agent') ?? '')
     return jsonResponse(
-      { error: 'Request verification is temporarily unavailable.' },
+      { error: 'Request verification is temporarily unavailable.', code: 'unavailable' },
       503,
       responseOrigin,
     )

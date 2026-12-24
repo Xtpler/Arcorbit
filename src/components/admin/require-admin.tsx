@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 
 import { PortalFrame } from '@/components/portal/portal-frame'
 import { ContentState } from '@/components/content/content-state'
@@ -12,6 +12,7 @@ import { supabase } from '@/lib/supabase/client'
 export function RequireAdmin({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
   const { t } = useTranslation()
+  const location = useLocation()
   useSessionInactivity(Boolean(user), '/admin/login')
   const roleQuery = useQuery({
     queryKey: ['user-role', user?.id, 'admin'],
@@ -42,7 +43,8 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
     )
   }
   if (!user) {
-    return <Navigate to="/admin/login" replace state={{ from: '/admin' }} />
+    const from = `${location.pathname}${location.search}`
+    return <Navigate to="/admin/login" replace state={{ from: from.startsWith('/admin') ? from : '/admin' }} />
   }
   if (roleQuery.isError) {
     return (

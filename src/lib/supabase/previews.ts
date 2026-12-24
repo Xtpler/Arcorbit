@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { logServiceError } from '@/lib/errors'
+import { getFunctionErrorInfo } from '@/lib/functions-error'
 import { supabase } from '@/lib/supabase/client'
 import type {
   PreviewAnalysis,
@@ -30,31 +32,44 @@ export interface PublicPreviewResponse extends PreviewQuota {
   preview: PublicPreview
 }
 
+export type PreviewLocale = 'ar' | 'en'
+
 export interface PublicPreviewRequest {
   idea: string
   turnstileToken: string
+  locale: PreviewLocale
   signal?: AbortSignal
 }
 
+async function invokeProjectBuilder<T>(
+  body: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('project-builder', { body, signal })
+  if (error) {
+    if (!signal?.aborted) {
+      const info = await getFunctionErrorInfo(error)
+      await logServiceError('project-builder', info.serverCode ?? info.code, info.status)
+    }
+    throw error
+  }
+  return data as T
+}
+
 export async function fetchPreviewQuota(): Promise<PreviewQuota> {
-  const { data, error } = await supabase.functions.invoke('project-builder', {
-    body: { action: 'quota' },
-  })
-  if (error) throw error
-  return data as PreviewQuota
+  return invokeProjectBuilder<PreviewQuota>({ action: 'quota' })
 }
 
 export async function createPublicPreview({
   idea,
   turnstileToken,
+  locale,
   signal,
 }: PublicPreviewRequest): Promise<PublicPreviewResponse> {
-  const { data, error } = await supabase.functions.invoke('project-builder', {
-    body: { action: 'preview', idea, turnstileToken },
+  return invokeProjectBuilder<PublicPreviewResponse>(
+    { action: 'preview', idea, turnstileToken, locale },
     signal,
-  })
-  if (error) throw error
-  return data as PublicPreviewResponse
+  )
 }
 
 export interface BuilderRequest {
@@ -65,6 +80,7 @@ export interface BuilderRequest {
   idea?: string
   instruction?: string
   feedback?: string
+  locale?: PreviewLocale
 }
 
 export interface BuilderResponse {
@@ -88,11 +104,7 @@ export async function fetchPreviewVersions(projectId: string): Promise<ProjectPr
 }
 
 export async function runBuilderAction(body: BuilderRequest): Promise<BuilderResponse> {
-  const { data, error } = await supabase.functions.invoke('project-builder', { body })
-  if (error) {
-    throw error
-  }
-  return data as BuilderResponse
+  return invokeProjectBuilder<BuilderResponse>(body as unknown as Record<string, unknown>)
 }
 
 export function usePreviewVersions(projectId: string | undefined) {

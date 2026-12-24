@@ -32,7 +32,7 @@ export function PreviewSurface({
   language,
   title,
   className,
-  frameClassName = 'h-[420px] sm:h-[560px]',
+  frameClassName = 'h-[clamp(520px,66vh,78vh)]',
 }: PreviewSurfaceProps) {
   const { t } = useTranslation()
   const [attempt, setAttempt] = useState(0)

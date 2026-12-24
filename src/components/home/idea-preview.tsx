@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { PreviewSurface, type PreviewSurfaceFiles } from '@/components/builder/preview-surface'
 import { IdeaClarify } from '@/components/home/idea-clarify'
 import { Button } from '@/components/ui/button'
+import { useLanguage } from '@/hooks/use-language'
 import { getFunctionErrorCode } from '@/lib/functions-error'
 import {
   sanitizeIdeaDisplay,
@@ -29,7 +30,13 @@ interface IdeaPreviewProps {
 }
 
 type PreviewStatus = 'idle' | 'generating' | 'success' | 'error'
-type ErrorKind = 'generic' | 'rate_limit' | 'provider_unavailable'
+type ErrorKind =
+  | 'generic'
+  | 'rate_limit'
+  | 'provider_unavailable'
+  | 'timeout'
+  | 'origin'
+  | 'unauthorized'
 type DeviceMode = 'desktop' | 'mobile'
 
 const featureIndexes = [0, 1, 2] as const
@@ -86,6 +93,7 @@ function GeneratedPreview({
   onRefreshTurnstile,
 }: GeneratedPreviewProps) {
   const { t } = useTranslation()
+  const { language } = useLanguage()
   const [status, setStatus] = useState<PreviewStatus>('idle')
   const [errorKind, setErrorKind] = useState<ErrorKind>('generic')
   const [preview, setPreview] = useState<PublicPreview | null>(null)
@@ -179,6 +187,7 @@ function GeneratedPreview({
       const response = await createPublicPreview({
         idea,
         turnstileToken,
+        locale: language,
         signal: controller.signal,
       })
       if (controller.signal.aborted) return
@@ -204,6 +213,12 @@ function GeneratedPreview({
         setRemaining(0)
       } else if (code === 'provider_unavailable' || code === 'unavailable') {
         setErrorKind('provider_unavailable')
+      } else if (code === 'generation_timeout') {
+        setErrorKind('timeout')
+      } else if (code === 'origin_not_allowed') {
+        setErrorKind('origin')
+      } else if (code === 'unauthorized') {
+        setErrorKind('unauthorized')
       } else {
         setErrorKind('generic')
       }
@@ -228,25 +243,34 @@ function GeneratedPreview({
     void generate()
   }
 
-  const errorTitleKey = errorKind === 'rate_limit'
-    ? 'home.ideaGate.preview.rateLimitTitle'
-    : errorKind === 'provider_unavailable'
-      ? 'home.ideaGate.preview.providerUnavailableTitle'
-      : 'home.ideaGate.preview.errorTitle'
-  const errorBodyKey = errorKind === 'rate_limit'
-    ? 'home.ideaGate.preview.rateLimitBody'
-    : errorKind === 'provider_unavailable'
-      ? 'home.ideaGate.preview.providerUnavailableBody'
-      : 'home.ideaGate.preview.errorBody'
+  const errorTitleKey = {
+    rate_limit: 'home.ideaGate.preview.rateLimitTitle',
+    provider_unavailable: 'home.ideaGate.preview.providerUnavailableTitle',
+    timeout: 'home.ideaGate.preview.timeoutTitle',
+    origin: 'home.ideaGate.preview.originTitle',
+    unauthorized: 'home.ideaGate.preview.unauthorizedTitle',
+    generic: 'home.ideaGate.preview.errorTitle',
+  }[errorKind]
+  const errorBodyKey = {
+    rate_limit: 'home.ideaGate.preview.rateLimitBody',
+    provider_unavailable: 'home.ideaGate.preview.providerUnavailableBody',
+    timeout: 'home.ideaGate.preview.timeoutBody',
+    origin: 'home.ideaGate.preview.originBody',
+    unauthorized: 'home.ideaGate.preview.unauthorizedBody',
+    generic: 'home.ideaGate.preview.errorBody',
+  }[errorKind]
 
   const card = (
-    <div className="rounded-card border border-line bg-card p-5 sm:p-6">
+    <div className="rounded-none border-y border-line bg-card p-4 sm:rounded-card sm:border sm:p-6 -mx-4 sm:mx-0">
       <div>
         <span className="inline-flex items-center rounded-full border border-line bg-background px-3 py-1 text-sm font-medium text-accent-text">
           {t('home.ideaGate.preview.eyebrow')}
         </span>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {t('home.ideaGate.preview.disclaimer')}
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          {t('home.ideaGate.preview.privacyNote')}
         </p>
       </div>
 
@@ -305,7 +329,7 @@ function GeneratedPreview({
           <p className="text-base font-semibold text-foreground">
             {t('home.ideaGate.preview.generatingTitle')}
           </p>
-          <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-line">
+          <div className="mt-4 h-0.5 w-full overflow-hidden rounded-full bg-line">
             <div
               className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out motion-reduce:transition-none"
               style={{ width: `${((stepIndex + 1) / STEP_KEYS.length) * 100}%` }}
@@ -363,7 +387,7 @@ function GeneratedPreview({
             <div
               role="group"
               aria-label={t('home.ideaGate.preview.deviceLabel')}
-              className="flex items-center gap-1 rounded-button border border-line bg-background p-1"
+              className="grid w-full grid-cols-2 items-center gap-1 rounded-button border border-line bg-background p-1 sm:inline-flex sm:w-auto"
             >
               {([
                 { id: 'desktop' as const, labelKey: 'home.ideaGate.preview.deviceDesktop', Icon: Monitor },
@@ -400,6 +424,7 @@ function GeneratedPreview({
               language={previewLanguage}
               title={t('home.ideaGate.preview.frameTitle', { title: previewTitle })}
               className={cn('w-full', device === 'mobile' && 'mx-auto max-w-[390px]')}
+              frameClassName="h-[clamp(520px,66vh,78vh)]"
             />
           </div>
 
@@ -408,12 +433,13 @@ function GeneratedPreview({
               type="button"
               variant="secondary"
               size="lg"
+              className="w-full sm:w-auto"
               onClick={() => setFullscreen(true)}
             >
               <Monitor aria-hidden="true" className="size-4" />
               {t('home.ideaGate.preview.openFullscreen')}
             </Button>
-            <Button asChild size="lg" className="sm:flex-1">
+            <Button asChild size="lg" className="w-full sm:w-auto sm:flex-1">
               <Link to={startWithPreviewHref}>
                 {t('home.ideaGate.preview.start')}
                 <ArrowUpRight
@@ -426,6 +452,7 @@ function GeneratedPreview({
               type="button"
               variant="secondary"
               size="lg"
+              className="w-full sm:w-auto"
               onClick={onReset}
             >
               <RotateCcw aria-hidden="true" className="size-4" />

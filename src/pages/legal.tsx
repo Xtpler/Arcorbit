@@ -81,7 +81,14 @@ export function LegalPage({ document }: LegalPageProps) {
   useEffect(() => {
     if (document !== 'privacy' || !turnstileConfigured) return undefined
     let active = true
-    void getProjectRequestFormTicket().then((ticket) => { if (active) setFormTicket(ticket) }).catch(() => { if (active) setRequestError(t('security.turnstileFailed')) })
+    void getProjectRequestFormTicket()
+      .then((ticket) => { if (active) setFormTicket(ticket) })
+      .catch((error: unknown) => {
+        void (async () => {
+          const code = await getFunctionErrorCode(error)
+          if (active) setRequestError(t(messageKeyForFunctionError(code)))
+        })()
+      })
     return () => { active = false }
   }, [captchaKey, document, t, turnstileConfigured])
 

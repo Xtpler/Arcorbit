@@ -48,7 +48,7 @@ type ContentFields = Timestamps & {
   sort_order: number
 }
 
-type ProfileRow = Timestamps & {
+export type ProfileRow = Timestamps & {
   id: string
   full_name: string | null
   email: string | null
@@ -61,7 +61,7 @@ type UserRoleRow = Timestamps & {
   role: 'admin' | 'client'
 }
 
-type ServiceRow = ContentFields & {
+export type ServiceRow = ContentFields & {
   features_ar: string[]
   features_en: string[]
   technologies_ar: string[]
@@ -70,7 +70,7 @@ type ServiceRow = ContentFields & {
   timeline_en: string
 }
 
-type PortfolioRow = ContentFields & {
+export type PortfolioRow = ContentFields & {
   image_url: string | null
   project_url: string | null
   category_ar: string | null
@@ -103,6 +103,11 @@ export type ProjectRequestRow = Timestamps & {
   timeline: Json
   details: Json
   quote: string | null
+  quote_amount: number | null
+  quote_sent_at: string | null
+  terms_version: string | null
+  consent_at: string | null
+  converted_project_id: string | null
   idea: string
   package: string | null
   attachment_path: string | null
@@ -133,6 +138,7 @@ export type ProjectRow = Timestamps & {
   status: ProjectStatus
   approved_at: string | null
   approved_version_id: string | null
+  progress: number
 }
 
 export type ProjectPreviewVersionRow = Timestamps & {
@@ -174,7 +180,7 @@ export type PreviewRunRow = {
   expires_at: string
 }
 
-type ProjectMilestoneRow = Timestamps & {
+export type ProjectMilestoneRow = Timestamps & {
   id: string
   project_id: string
   title: string
@@ -192,21 +198,23 @@ export type ProjectFileRow = Timestamps & {
   file_name: string
 }
 
-type MessageRow = Timestamps & {
+export type MessageRow = Timestamps & {
   id: string
   project_id: string
   sender_id: string
   body: string
+  admin_read_at: string | null
 }
 
-type TestimonialRow = ContentFields & {
+export type TestimonialRow = ContentFields & {
   client_name_ar: string
   client_name_en: string
   role_ar: string
   role_en: string
+  is_verified_real: boolean
 }
 
-type BlogPostRow = ContentFields & {
+export type BlogPostRow = ContentFields & {
   excerpt_ar: string
   excerpt_en: string
   content_ar: string
@@ -219,20 +227,23 @@ type BlogPostRow = ContentFields & {
   author: string
 }
 
-type SiteSettingRow = Timestamps & {
+export type SiteSettingRow = Timestamps & {
   key: string
   value: Json
 }
 
-type ContactMessageRow = Timestamps & {
+export type ContactMessageRow = Timestamps & {
   id: string
   name: string
   contact: string
   subject: string
   message: string
+  spam: boolean
+  handled_at: string | null
+  handled_by: string | null
 }
 
-type NotificationRow = Timestamps & {
+export type NotificationRow = Timestamps & {
   id: string
   user_id: string
   recipient_id: string
@@ -245,7 +256,69 @@ type NotificationRow = Timestamps & {
   read_at: string | null
 }
 
-type ErrorLogRow = {
+export type RequestNoteRow = Timestamps & {
+  id: string
+  request_id: string
+  author_id: string | null
+  body: string
+}
+
+export type RequestQuoteRow = Timestamps & {
+  request_id: string
+  quote_text: string
+  amount: number | null
+  currency: string
+  sent_at: string | null
+  updated_by: string | null
+}
+
+export type RequestStatusHistoryRow = {
+  id: string
+  request_id: string
+  changed_by: string | null
+  from_status: string | null
+  to_status: string
+  created_at: string
+}
+
+export type ClientNoteRow = Timestamps & {
+  id: string
+  client_id: string
+  author_id: string | null
+  body: string
+}
+
+export type NotificationPreferenceRow = Timestamps & {
+  user_id: string
+  sound_enabled: boolean
+  browser_enabled: boolean
+  in_app: boolean
+  telegram: boolean
+  webhook: boolean
+  email: boolean
+}
+
+export type NotificationDeliveryRow = {
+  id: string
+  channel: 'in_app' | 'telegram' | 'webhook' | 'email'
+  status: 'sent' | 'failed' | 'skipped'
+  error_code: string | null
+  context: string | null
+  created_at: string
+}
+
+export type AuditLogRow = {
+  id: string
+  actor_id: string | null
+  table_name: string
+  action: 'INSERT' | 'UPDATE' | 'DELETE'
+  record_id: string | null
+  changed_at: string
+  updated_at: string
+}
+
+
+export type ErrorLogRow = {
   id: string
   created_at: string
   updated_at: string
@@ -283,6 +356,11 @@ export type Database = {
       packages: TableDefinition<PackageRow>
       project_requests: TableDefinition<ProjectRequestRow>
       project_request_notes: TableDefinition<ProjectRequestNoteRow>
+      request_notes: TableDefinition<RequestNoteRow>
+      request_quotes: TableDefinition<RequestQuoteRow>
+      request_status_history: TableDefinition<RequestStatusHistoryRow>
+      client_notes: TableDefinition<ClientNoteRow>
+      audit_log: TableDefinition<AuditLogRow>
       idea_submissions: TableDefinition<IdeaSubmissionRow>
       contact_messages: TableDefinition<ContactMessageRow>
       projects: TableDefinition<ProjectRow>
@@ -298,6 +376,8 @@ export type Database = {
       notifications: TableDefinition<NotificationRow>
       error_logs: TableDefinition<ErrorLogRow>
       project_request_rate_limits: TableDefinition<RequestRateLimitRow>
+      notification_preferences: TableDefinition<NotificationPreferenceRow>
+      notification_deliveries: TableDefinition<NotificationDeliveryRow>
     }
     Views: Record<string, never>
     Functions: {

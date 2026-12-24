@@ -20,7 +20,7 @@ const codeToMessageKey: Record<FunctionErrorCode, string> = {
   turnstile_failed: 'security.turnstileFailed',
   rate_limited: 'security.rateLimited',
   unavailable: 'security.requestUnavailable',
-  unauthorized: 'security.turnstileFailed',
+  unauthorized: 'security.unauthorized',
   origin_not_allowed: 'security.originNotAllowed',
   not_found: 'security.notFound',
   generation_failed: 'security.generationFailed',
@@ -33,7 +33,8 @@ const codeToMessageKey: Record<FunctionErrorCode, string> = {
 
 function codeFromStatus(status: number): FunctionErrorCode {
   if (status === 429) return 'rate_limited'
-  if (status === 401 || status === 403) return 'unauthorized'
+  if (status === 401) return 'unauthorized'
+  if (status === 403) return 'origin_not_allowed'
   if (status === 404) return 'not_found'
   if (status === 409) return 'version_locked'
   if (status === 400 || status === 422) return 'invalid_input'
@@ -42,28 +43,53 @@ function codeFromStatus(status: number): FunctionErrorCode {
   return 'unknown'
 }
 
-export async function getFunctionErrorCode(error: unknown): Promise<FunctionErrorCode> {
-  if (error instanceof FunctionsFetchError) return 'network'
-  if (error instanceof FunctionsRelayError) return 'unavailable'
+export interface FunctionErrorInfo {
+  code: FunctionErrorCode
+  status: number | null
+  serverCode: string | null
+}
+
+export async function getFunctionErrorInfo(error: unknown): Promise<FunctionErrorInfo> {
+  if (error instanceof FunctionsFetchError) {
+    return { code: 'network', status: null, serverCode: null }
+  }
+  if (error instanceof FunctionsRelayError) {
+    return { code: 'unavailable', status: 503, serverCode: null }
+  }
   if (error instanceof FunctionsHttpError) {
+    const status = error.context.status
+    let serverCode: string | null = null
     try {
       const body = await error.context.clone().json() as { code?: unknown; error?: unknown }
       const code = typeof body.code === 'string' ? body.code : ''
-      if (code && code in codeToMessageKey) return code as FunctionErrorCode
+      if (code) serverCode = code
+      if (code && code in codeToMessageKey) {
+        return { code: code as FunctionErrorCode, status, serverCode: code }
+      }
       // Backward-compatible mapping from old message strings
       const message = typeof body.error === 'string' ? body.error.toLowerCase() : ''
-      if (message.includes('verification')) return 'turnstile_failed'
-      if (message.includes('too many')) return 'rate_limited'
-      if (message.includes('origin')) return 'origin_not_allowed'
-      if (message.includes('invalid') || message.includes('required') || message.includes('consent')) return 'invalid_input'
-      if (message.includes('unavailable') || message.includes('could not be saved')) return 'unavailable'
+      if (message.includes('verification')) return { code: 'turnstile_failed', status, serverCode }
+      if (message.includes('too many')) return { code: 'rate_limited', status, serverCode }
+      if (message.includes('origin')) return { code: 'origin_not_allowed', status, serverCode }
+      if (message.includes('invalid') || message.includes('required') || message.includes('consent')) {
+        return { code: 'invalid_input', status, serverCode }
+      }
+      if (message.includes('unavailable') || message.includes('could not be saved')) {
+        return { code: 'unavailable', status, serverCode }
+      }
     } catch {
       // fall through to status mapping
     }
-    return codeFromStatus(error.context.status)
+    return { code: codeFromStatus(status), status, serverCode }
   }
-  if (error instanceof TypeError) return 'network'
-  return 'unknown'
+  if (error instanceof TypeError) {
+    return { code: 'network', status: null, serverCode: null }
+  }
+  return { code: 'unknown', status: null, serverCode: null }
+}
+
+export async function getFunctionErrorCode(error: unknown): Promise<FunctionErrorCode> {
+  return (await getFunctionErrorInfo(error)).code
 }
 
 export function messageKeyForFunctionError(code: FunctionErrorCode): string {

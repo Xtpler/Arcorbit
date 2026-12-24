@@ -1,39 +1,25 @@
-import { useMutation } from '@tanstack/react-query'
-import { LogOut } from 'lucide-react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 
-import { AdminFrame, type AdminNavItem } from '@/components/admin/admin-frame'
+import { AdminErrorBoundary } from '@/components/admin/admin-ui'
+import { ADMIN_NAV_ITEMS, AdminFrame } from '@/components/admin/admin-frame'
 import { ClientsManager } from '@/components/admin/clients-manager'
 import { AdminContentManager } from '@/components/admin/content-manager'
+import { ContactMessagesManager } from '@/components/admin/contact-messages-manager'
 import { ErrorsManager } from '@/components/admin/errors-manager'
+import { AdminHealthSection } from '@/components/admin/health-manager'
 import { LeadsManager } from '@/components/admin/leads-manager'
 import { MessagesManager } from '@/components/admin/messages-manager'
-import { ContactMessagesManager } from '@/components/admin/contact-messages-manager'
 import { AdminOverview } from '@/components/admin/overview'
 import { ProjectsManager } from '@/components/admin/projects-manager'
 import { SettingsManager } from '@/components/admin/settings-manager'
-import { Button } from '@/components/ui/button'
+import { NotificationCenter } from '@/components/admin/notification-center'
 import { useAuth } from '@/hooks/use-auth'
 import { useDocumentTitle } from '@/hooks/use-document-title'
+import { fetchAdminNavCounts, type AdminContentTable } from '@/lib/supabase/admin'
 import { supabase } from '@/lib/supabase/client'
-import type { AdminContentTable } from '@/lib/supabase/admin'
-
-const NAV_ITEMS: AdminNavItem[] = [
-  { id: 'overview', label: 'admin.overview' },
-  { id: 'leads', label: 'admin.leads' },
-  { id: 'clients', label: 'admin.clients' },
-  { id: 'projects', label: 'admin.projects' },
-  { id: 'messages', label: 'admin.messages' },
-  { id: 'contact_messages', label: 'admin.contactMessages' },
-  { id: 'errors', label: 'admin.errors' },
-  { id: 'services', label: 'admin.services' },
-  { id: 'portfolio_items', label: 'admin.portfolio' },
-  { id: 'blog_posts', label: 'admin.blog' },
-  { id: 'testimonials', label: 'admin.testimonials' },
-  { id: 'settings', label: 'admin.settings' },
-]
 
 const CONTENT_TABLES: AdminContentTable[] = [
   'services',
@@ -42,65 +28,100 @@ const CONTENT_TABLES: AdminContentTable[] = [
   'testimonials',
 ]
 
+const VALID_SECTIONS = new Set([
+  ...ADMIN_NAV_ITEMS.map((item) => item.id),
+  'notifications',
+])
+
 export function AdminPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedSection = searchParams.get('section') ?? 'overview'
-  const activeSection = NAV_ITEMS.some((item) => item.id === requestedSection)
-    ? requestedSection
-    : 'overview'
+  const activeSection = VALID_SECTIONS.has(requestedSection) ? requestedSection : 'overview'
+  const focus = searchParams.get('focus') ?? undefined
+  const action = searchParams.get('action') ?? undefined
+  const tab = searchParams.get('tab') ?? undefined
   useDocumentTitle(t('admin.title'))
+
+  const countsQuery = useQuery({
+    queryKey: ['admin-nav-counts', user?.id],
+    queryFn: () => fetchAdminNavCounts(user!.id),
+    enabled: Boolean(user),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  })
 
   const signOutMutation = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.auth.signOut()
-      if (error) {
-        throw error
-      }
+      if (error) throw error
     },
     onSuccess: () => toast.success(t('notifications.signedOut')),
     onError: () => toast.error(t('portal.actionError')),
   })
 
-  function selectSection(section: string) {
-    setSearchParams(section === 'overview' ? {} : { section }, { replace: true })
+  function selectSection(section: string, params?: Record<string, string>) {
+    const next = new URLSearchParams()
+    if (section !== 'overview') next.set('section', section)
+    if (params) {
+      for (const [key, value] of Object.entries(params)) {
+        if (value) next.set(key, value)
+      }
+    }
+    setSearchParams(next, { replace: true })
   }
 
   function renderSection() {
-    if (activeSection === 'overview') return <AdminOverview />
-    if (activeSection === 'leads') return <LeadsManager />
-    if (activeSection === 'clients') return <ClientsManager />
-    if (activeSection === 'projects') return <ProjectsManager />
-    if (activeSection === 'messages') return <MessagesManager />
-    if (activeSection === 'contact_messages') return <ContactMessagesManager />
-    if (activeSection === 'errors') return <ErrorsManager />
-    if (activeSection === 'settings') return <SettingsManager />
-    if (CONTENT_TABLES.includes(activeSection as AdminContentTable)) {
-      return <AdminContentManager table={activeSection as AdminContentTable} />
+    switch (activeSection) {
+      case 'overview':
+        return <AdminOverview userId={user?.id ?? ''} onSelect={selectSection} />
+      case 'leads':
+        return <LeadsManager focusId={focus} onNavigate={selectSection} />
+      case 'clients':
+        return <ClientsManager focusId={focus} onNavigate={selectSection} />
+      case 'projects':
+        return <ProjectsManager focusId={focus} action={action} />
+      case 'messages':
+        return <MessagesManager focusId={focus} />
+      case 'contact_messages':
+        return <ContactMessagesManager focusId={focus} />
+      case 'errors':
+        return <ErrorsManager />
+      case 'settings':
+        return <SettingsManager initialTab={tab} onOpenNotifications={() => selectSection('notifications')} />
+      case 'health':
+        return <AdminHealthSection />
+      case 'notifications':
+        return <NotificationCenter />
+      default:
+        if (CONTENT_TABLES.includes(activeSection as AdminContentTable)) {
+          return (
+            <AdminContentManager
+              table={activeSection as AdminContentTable}
+              focusId={focus}
+              action={action}
+            />
+          )
+        }
+        return <AdminOverview userId={user?.id ?? ''} onSelect={selectSection} />
     }
-    return <AdminOverview />
   }
 
   return (
-    <AdminFrame items={NAV_ITEMS} active={activeSection} onSelect={selectSection}>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p dir="ltr" className="selectable text-sm text-muted-foreground">{user?.email}</p>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={signOutMutation.isPending}
-          onClick={() => signOutMutation.mutate()}
-        >
-          <LogOut aria-hidden="true" className="size-4" />
-          {t('portal.signOut')}
-        </Button>
-      </div>
-      {signOutMutation.isError ? (
-        <p role="alert" className="mb-4 text-sm text-glow">{t('admin.actionError')}</p>
-      ) : null}
-      {renderSection()}
+    <AdminFrame
+      active={activeSection}
+      counts={countsQuery.data}
+      userEmail={user?.email}
+      signingOut={signOutMutation.isPending}
+      signOutError={signOutMutation.isError}
+      onSignOut={() => signOutMutation.mutate()}
+      onSelect={selectSection}
+    >
+      <AdminErrorBoundary key={`${activeSection}:${focus ?? ''}:${action ?? ''}:${tab ?? ''}`}>
+        {renderSection()}
+      </AdminErrorBoundary>
     </AdminFrame>
   )
 }

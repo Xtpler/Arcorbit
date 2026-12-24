@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://arcorbit.dev/?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/?lang=en" />
@@ -11,7 +11,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/?lang=en" />
@@ -20,7 +20,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/services?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/services?lang=en" />
@@ -29,7 +29,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/services?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/services?lang=en" />
@@ -38,7 +38,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/portfolio?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio?lang=en" />
@@ -47,7 +47,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/portfolio?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/portfolio?lang=en" />
@@ -56,7 +56,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/process?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/process?lang=en" />
@@ -65,7 +65,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/process?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/process?lang=en" />
@@ -74,7 +74,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/start?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/start?lang=en" />
@@ -83,7 +83,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/start?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/start?lang=en" />
@@ -92,7 +92,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/about?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/about?lang=en" />
@@ -101,7 +101,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/about?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/about?lang=en" />
@@ -110,7 +110,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/blog?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog?lang=en" />
@@ -119,7 +119,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/blog?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/blog?lang=en" />
@@ -128,7 +128,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/privacy?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/privacy?lang=en" />
@@ -137,7 +137,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/privacy?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/privacy?lang=en" />
@@ -146,7 +146,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/terms?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/terms?lang=en" />
@@ -155,7 +155,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/terms?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/terms?lang=en" />
@@ -164,7 +164,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/sitemap?lang=en</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/sitemap?lang=en" />
@@ -173,7 +173,7 @@
   </url>
   <url>
     <loc>https://arcorbit.dev/sitemap?lang=ar</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://arcorbit.dev/sitemap?lang=en" />

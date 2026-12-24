@@ -65,7 +65,7 @@ begin
     nullif(split_part(request_headers ->> 'x-forwarded-for', ',', 1), ''),
     'unavailable'
   );
-  hashed_ip := encode(digest(source_ip, 'sha256'), 'hex');
+  hashed_ip := encode(sha256(convert_to(source_ip, 'UTF8')), 'hex');
 
   insert into public.error_log_rate_limits (ip_hash, window_started_at, request_count)
   values (hashed_ip, now(), 1)

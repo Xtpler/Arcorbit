@@ -182,8 +182,11 @@ export function StartPage({ portalMode = false }: StartPageProps) {
       .then((ticket) => {
         if (active) setFormTicket(ticket)
       })
-      .catch(() => {
-        if (active) setSubmitError(t('security.turnstileFailed'))
+      .catch((error: unknown) => {
+        void (async () => {
+          const code = await getFunctionErrorCode(error)
+          if (active) setSubmitError(t(messageKeyForFunctionError(code)))
+        })()
       })
     return () => {
       active = false

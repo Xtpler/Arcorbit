@@ -21,6 +21,7 @@ import { VersionStatusBadge } from '@/components/builder/version-status-badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 import { getFunctionErrorCode, messageKeyForFunctionError } from '@/lib/functions-error'
+import { normalizeLanguage } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { ProjectPreviewVersionRow } from '@/lib/supabase/database.types'
 import {
@@ -278,6 +279,7 @@ export function LiveProjectBuilder({
     setInstructionError('')
     clearActionError()
     setStageIndex(0)
+    const locale = normalizeLanguage(i18n.resolvedLanguage ?? i18n.language)
     const request: BuilderRequest = base
       ? {
           action: 'generate',
@@ -285,11 +287,13 @@ export function LiveProjectBuilder({
           baseVersionId: base.id,
           instruction: trimmedInstruction.slice(0, 600),
           idea: sourceIdea,
+          locale,
         }
       : {
           action: 'generate',
           projectId: activeProjectId ?? undefined,
           idea: sourceIdea,
+          locale,
         }
     mutation.mutate(request)
   }
