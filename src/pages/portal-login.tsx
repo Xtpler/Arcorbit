@@ -32,6 +32,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
   const navigate = useNavigate()
   const [mode, setMode] = useState<AuthMode>('signin')
   const [busy, setBusy] = useState(false)
+  const [googleBusy, setGoogleBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
@@ -216,6 +217,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
       return
     }
     setBusy(true)
+    setGoogleBusy(true)
     setError('')
     try {
       const { data: verification, error: verificationRequestError } =
@@ -226,17 +228,37 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
         setError(t('security.turnstileFailed'))
         return
       }
+
+      const nextPath = getReturnPath(location.state, '/portal')
+      try {
+        window.sessionStorage.setItem('arcorbit-auth-next', nextPath)
+      } catch {
+        // Ignore storage errors; redirect still works with default /portal.
+      }
+
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: `${window.location.origin}/portal` },
       })
       if (oauthError) {
-        setError(t('portal.authError'))
+        const msg = oauthError.message.toLowerCase()
+        const unavailable =
+          msg.includes('provider is not enabled') ||
+          msg.includes('unsupported provider') ||
+          msg.includes('missing oauth') ||
+          msg.includes('provider not enabled')
+        setError(t(unavailable ? 'portal.googleUnavailable' : 'portal.googleFailed'))
+        try {
+          window.sessionStorage.removeItem('arcorbit-auth-next')
+        } catch {
+          // Ignore storage errors.
+        }
       }
     } catch {
-      setError(t('portal.authError'))
+      setError(t('portal.googleFailed'))
     } finally {
       setBusy(false)
+      setGoogleBusy(false)
       setTurnstileToken('')
       setCaptchaKey((current) => current + 1)
     }
@@ -380,14 +402,17 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
         </form>
 
         {mode === 'signin' && !adminOnly ? (
+          <button
+            type="button"
+            onClick={() => resetAuthForm('reset')}
+            className="mt-4 text-sm text-accent-text underline-offset-4 hover:underline"
+          >
+            {t('portal.forgotPassword')}
+          </button>
+        ) : null}
+
+        {mode !== 'reset' && !adminOnly ? (
           <>
-            <button
-              type="button"
-              onClick={() => resetAuthForm('reset')}
-              className="mt-4 text-sm text-accent-text underline-offset-4 hover:underline"
-            >
-              {t('portal.forgotPassword')}
-            </button>
             <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
               <span className="h-px flex-1 bg-line" />
               <span>{t('portal.or')}</span>
@@ -400,7 +425,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
               disabled={busy || !turnstileToken}
               onClick={() => void continueWithGoogle()}
             >
-              {t('portal.google')}
+              {googleBusy ? t('portal.googleRedirecting') : t('portal.google')}
             </Button>
           </>
         ) : null}

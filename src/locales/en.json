@@ -1271,7 +1271,10 @@
       "review": "In review",
       "completed": "Completed",
       "on_hold": "On hold"
-    }
+    },
+    "googleRedirecting": "Redirecting to Google...",
+    "googleUnavailable": "Google sign-in is not available right now. Please use email and password.",
+    "googleFailed": "Google sign-in could not be completed. Please try again."
   },
   "admin": {
     "title": "Admin",
