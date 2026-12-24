@@ -625,7 +625,10 @@
   },
   "about": {
     "title": "A small studio for ambitious digital products",
-    "story": "Arcorbit brings strategy, design and engineering together. We work closely with each client to turn a clear idea into a useful, polished product.",
+    "intro": "Arcorbit brings strategy, design and engineering together in one place. We work closely with every client to turn a clear idea into a practical, well-made product.",
+    "storyTitle": "Our story",
+    "story": "Arcorbit started from a simple belief: many good ideas don't stall because they are weak, but because the path from idea to product is unclear. So we work in clear steps: we understand your goal, define the scope with you, then design, build and launch, keeping you informed at every stage. We build websites, online stores, and web and mobile apps with modern tools that support speed, security and easy future development.",
+    "cta": "Have an idea? Tell us about it. We start with a short review, then send a clear written proposal.",
     "missionTitle": "Our mission",
     "mission": "Make digital products easier to understand, easier to use and more dependable for the people who rely on them.",
     "founderTitle": "Founded by",
