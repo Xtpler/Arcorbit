@@ -22,7 +22,7 @@ export function ThemeToggle({ showLabel = false, className }: ThemeToggleProps) 
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className={`${showLabel ? 'gap-1.5 px-2.5' : ''} ${className ?? ''}`}
+      className={`${showLabel ? 'gap-1.5 px-2.5' : ''} print:hidden ${className ?? ''}`}
     >
       {isDark ? (
         <Sun aria-hidden="true" className="size-4" />

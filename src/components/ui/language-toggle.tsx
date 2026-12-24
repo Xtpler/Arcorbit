@@ -22,7 +22,7 @@ export function LanguageToggle({ className, showLabel = false }: LanguageToggleP
       onClick={toggleLanguage}
       aria-label={label}
       title={label}
-      className={cn('gap-1.5 px-2.5', className)}
+      className={cn('gap-1.5 px-2.5 print:hidden', className)}
     >
       <Languages aria-hidden="true" className="size-4" />
       <span

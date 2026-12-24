@@ -656,8 +656,9 @@
     "lastUpdated": "Last updated: {{date}}",
     "readingTime": "{{minutes}} min read",
     "onThisPage": "On this page",
-    "downloadPdf": "Download as PDF",
+    "downloadPdf": "Download PDF",
     "printHint": "Use your browser print dialog to save a PDF copy.",
+    "pageOf": "Page {{page}} of {{total}}",
     "privacy": {
       "title": "Privacy",
       "intro": "This page explains what information we collect through this website and how we use it. Contact us if you have a question about a request you submitted.",

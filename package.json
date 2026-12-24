@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "check:encoding": "node scripts/check-encoding.mjs",
-    "build": "npm run check:encoding && node scripts/generate-sitemap.mjs && tsc -b && vite build",
+    "generate:legal-pdfs": "node scripts/generate-legal-pdfs.mjs",
+    "build": "npm run check:encoding && node scripts/generate-sitemap.mjs && node scripts/generate-legal-pdfs.mjs && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "test:devices": "npm run build && playwright test --config playwright.config.ts"
