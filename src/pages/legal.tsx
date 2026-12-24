@@ -1,4 +1,4 @@
-import { Printer } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -7,51 +7,14 @@ import { TurnstileField } from '@/components/security/turnstile-field'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { useDocumentTitle } from '@/hooks/use-document-title'
-import { LEGAL_LAST_UPDATED } from '@/lib/site'
+import {
+  LEGAL_SECTION_KEYS,
+  LEGAL_LAST_UPDATED,
+  type LegalDocument,
+} from '@/lib/legal-documents'
 import { supabase } from '@/lib/supabase/client'
 import { getProjectRequestFormTicket } from '@/lib/supabase/submissions'
 import { getFunctionErrorCode, messageKeyForFunctionError } from '@/lib/functions-error'
-
-type LegalDocument = 'privacy' | 'terms'
-
-const sectionKeys = {
-  privacy: [
-    'information',
-    'use',
-    'legalBasis',
-    'sharing',
-    'storage',
-    'retention',
-    'security',
-    'rights',
-    'transfers',
-    'children',
-    'changes',
-    'previews',
-    'contact',
-  ],
-  terms: [
-    'acceptance',
-    'previews',
-    'services',
-    'start',
-    'scope',
-    'payments',
-    'client',
-    'timelines',
-    'revisions',
-    'ip',
-    'confidentiality',
-    'thirdParty',
-    'delivery',
-    'warranty',
-    'liability',
-    'termination',
-    'acceptableUse',
-    'law',
-    'contact',
-  ],
-} as const
 
 interface LegalPageProps {
   document: LegalDocument
@@ -95,7 +58,8 @@ export function LegalPage({ document }: LegalPageProps) {
   const onToken = useCallback((token: string) => { setTurnstileToken(token); if (token) setRequestError('') }, [])
   const onCaptchaError = useCallback(() => { setTurnstileToken(''); setFormTicket('') }, [])
 
-  const sections = sectionKeys[document]
+  const sections = LEGAL_SECTION_KEYS[document]
+  const language = i18n.resolvedLanguage === 'ar' ? 'ar' : 'en'
   const readingMinutes = useMemo(() => {
     const text = sections
       .map(
@@ -108,8 +72,8 @@ export function LegalPage({ document }: LegalPageProps) {
   }, [document, sections, t])
 
   const lastUpdated = new Intl.DateTimeFormat(
-    i18n.resolvedLanguage === 'ar' ? 'ar' : 'en',
-    { year: 'numeric', month: 'long', day: 'numeric' },
+    language,
+    { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' },
   ).format(new Date(`${LEGAL_LAST_UPDATED}T00:00:00Z`))
 
   async function submitPrivacyRequest(event: React.FormEvent<HTMLFormElement>) {
@@ -175,14 +139,15 @@ export function LegalPage({ document }: LegalPageProps) {
               {t('legal.readingTime', { minutes: readingMinutes })}
             </p>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            className="print:hidden"
-            onClick={() => window.print()}
-          >
-            <Printer aria-hidden="true" className="size-4" />
-            {t('legal.downloadPdf')}
+          <Button asChild variant="secondary" className="print:hidden">
+            <a
+              href={`/legal/${document}-${language}.pdf`}
+              download={`${document}-${language}.pdf`}
+              type="application/pdf"
+            >
+              <Download aria-hidden="true" className="size-4" />
+              {t('legal.downloadPdf')}
+            </a>
           </Button>
         </div>
 
