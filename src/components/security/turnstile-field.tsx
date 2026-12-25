@@ -7,12 +7,14 @@ import { cn } from '@/lib/utils'
 
 type TurnstileSize = 'normal' | 'compact' | 'flexible'
 
+type TurnstileTheme = 'light' | 'dark' | 'auto'
+
 interface TurnstileOptions {
   sitekey: string
   callback: (token: string) => void
   'expired-callback': () => void
   'error-callback': () => void
-  theme: 'auto'
+  theme: TurnstileTheme
   size: TurnstileSize
 }
 
@@ -79,6 +81,7 @@ export function TurnstileField({
   onRetry,
 }: TurnstileFieldProps) {
   const { t } = useTranslation()
+  const frameRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const onTokenRef = useRef(onToken)
@@ -86,12 +89,26 @@ export function TurnstileField({
   const referenceRef = useRef(createErrorReference())
   const [error, setError] = useState<ErrorState | null>(null)
   const [retryKey, setRetryKey] = useState(0)
+  const [narrow, setNarrow] = useState(false)
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()
-  const compact = size === 'compact'
+  const callerCompact = size === 'compact'
+  const effectiveSize: TurnstileSize = callerCompact || narrow ? 'compact' : size
   const displayError = error?.message ?? (notice?.trim() ? notice : null)
 
   onTokenRef.current = onToken
   onErrorRef.current = onError
+
+  useEffect(() => {
+    if (callerCompact || typeof ResizeObserver === 'undefined') return undefined
+    const frame = frameRef.current
+    if (!frame) return undefined
+    const observer = new ResizeObserver(([entry]) => {
+      // Normal/flexible widgets need at least 300px; use official compact size below that.
+      setNarrow(entry.contentRect.width < 300)
+    })
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [callerCompact])
 
   useEffect(() => {
     if (!siteKey) {
@@ -132,8 +149,9 @@ export function TurnstileField({
             onTokenRef.current('')
             onErrorRef.current?.()
           },
-          theme: 'auto',
-          size,
+          // Official Turnstile options only; Managed Mode stays enabled by default.
+          theme: 'dark',
+          size: effectiveSize,
         })
       })
       .catch((loadError: unknown) => {
@@ -160,7 +178,7 @@ export function TurnstileField({
         containerRef.current.innerHTML = ''
       }
     }
-  }, [retryKey, siteKey, size, t])
+  }, [retryKey, siteKey, effectiveSize, t])
 
   function retry(): void {
     referenceRef.current = createErrorReference()
@@ -177,7 +195,7 @@ export function TurnstileField({
     )
   }
 
-  if (compact) {
+  if (callerCompact) {
     return (
       <div className={cn('flex min-h-9 items-center justify-center', className)}>
         <div
@@ -201,25 +219,41 @@ export function TurnstileField({
   }
 
   return (
-    <div className={className}>
-      <div
-        ref={containerRef}
-        className={cn('min-h-[65px]', displayError && 'hidden')}
-      />
-      {displayError ? (
-        <div role="alert" className="mt-2 rounded-card border border-line bg-background p-3 text-sm">
-          <p className="text-muted-foreground">{displayError}</p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="mt-2 px-0"
-            onClick={retry}
+    <div
+      ref={frameRef}
+      className={cn(
+        'w-full rounded-button border border-line bg-background px-0 py-1 transition-colors duration-200 focus-within:ring-2 focus-within:ring-ring/50 sm:p-2',
+        displayError && 'border-glow/40',
+        className,
+      )}
+    >
+      <div className={cn('flex w-full items-center justify-center overflow-x-auto', effectiveSize === 'compact' ? 'min-h-[140px]' : 'min-h-[65px]')}>
+        <div
+          ref={containerRef}
+          className={cn(
+            'shrink-0',
+            effectiveSize === 'compact' ? 'min-h-[140px] w-[150px]' : 'min-h-[65px] w-[300px]',
+            displayError && 'hidden',
+          )}
+        />
+        {displayError ? (
+          <div
+            role="alert"
+            className="flex min-h-[65px] w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 px-2 py-1 text-center text-xs"
           >
-            {t('security.retryVerification')}
-          </Button>
-        </div>
-      ) : null}
+            <span className="font-medium text-accent-text">{displayError}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-auto px-1 py-0.5 text-xs"
+              onClick={retry}
+            >
+              {t('security.retryVerification')}
+            </Button>
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }
