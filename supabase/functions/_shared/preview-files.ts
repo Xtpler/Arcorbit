@@ -1,5 +1,9 @@
 import { z } from 'npm:zod@4'
 
+import { PREVIEW_DIALOG_NEUTRALIZER } from './preview-runtime-document.ts'
+
+export { PREVIEW_DIALOG_NEUTRALIZER }
+
 export type PreviewFilePath = 'index.html' | 'styles.css' | 'app.js'
 export type PreviewFileLanguage = 'html' | 'css' | 'js'
 
@@ -119,6 +123,8 @@ function validateCss(css: string): string | null {
 
 function validateJs(js: string): string | null {
   if (js.length > MAX_JS_LENGTH) return 'JavaScript file is too large.'
+  // Blocking dialogs (alert/confirm/prompt) are not rejected: they are
+  // neutralized and replaced with a non-blocking inline toast at render time.
   const forbidden: Array<[RegExp, string]> = [
     [/\bfetch\s*\(/, 'network requests'],
     [/\bXMLHttpRequest\b/, 'network requests'],
@@ -139,7 +145,6 @@ function validateJs(js: string): string | null {
     [/\b(?:parent|top|opener)\s*\.\s*(?:postMessage|document|location|frames|closed|name)\b/, 'parent window access'],
     [/\bpostMessage\b/, 'parent window access'],
     [/\bwindow\.open\s*\(/, 'popups'],
-    [/\b(?:alert|confirm|prompt)\s*\(/, 'blocking dialogs'],
     [/\blocation\.(?:href|assign|replace|reload)\b/, 'page navigation'],
     [/\bdocument\.write\s*\(/, 'document rewriting'],
   ]
@@ -147,6 +152,56 @@ function validateJs(js: string): string | null {
     if (pattern.test(js)) return `JavaScript uses forbidden ${label}.`
   }
   return null
+}
+
+export function isSecurityViolationError(error: string): boolean {
+  return (
+    /^JavaScript uses forbidden /.test(error) ||
+    /^HTML (?:contains|references) /.test(error) ||
+    /^CSS (?:contains|references|must not) /.test(error)
+  )
+}
+
+/** Replace simple direct dialog calls with the non-blocking toast helper. */
+export function replaceBlockingDialogCalls(js: string): string {
+  const callPattern = /(?<!\.)\b(?:window\.)?(?:alert|confirm|prompt)\s*\(/g
+  let result = ''
+  let cursor = 0
+  let match: RegExpExecArray | null
+  while ((match = callPattern.exec(js)) !== null) {
+    const start = match.index
+    const argStart = callPattern.lastIndex
+    let depth = 1
+    let inQuote = ''
+    let end = -1
+    for (let i = argStart; i < Math.min(js.length, argStart + 400); i += 1) {
+      const ch = js[i]
+      if (inQuote) {
+        if (ch === '\\') { i += 1; continue }
+        if (ch === inQuote) inQuote = ''
+        continue
+      }
+      if (ch === '"' || ch === "'" || ch === '`') { inQuote = ch; continue }
+      if (ch === '(') depth += 1
+      else if (ch === ')') {
+        depth -= 1
+        if (depth === 0) { end = i; break }
+      }
+      if (ch === '\n') break
+    }
+    if (end === -1) continue
+    const args = js.slice(argStart, end)
+    if (/\b(?:alert|confirm|prompt)\s*\(/.test(args)) continue
+    result += js.slice(cursor, start) + 'window.__arcorbitToast(' + args + ')'
+    cursor = end + 1
+    callPattern.lastIndex = cursor
+  }
+  return cursor === 0 ? js : result + js.slice(cursor)
+}
+
+/** Normalize generated JS so blocking dialogs are neutralized and replaced. */
+export function neutralizeGeneratedJs(js: string): string {
+  return PREVIEW_DIALOG_NEUTRALIZER + replaceBlockingDialogCalls(js)
 }
 
 type RgbColor = { r: number; g: number; b: number }

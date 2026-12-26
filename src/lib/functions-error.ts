@@ -11,6 +11,9 @@ export type FunctionErrorCode =
   | 'generation_failed'
   | 'generation_timeout'
   | 'provider_unavailable'
+  | 'provider_busy'
+  | 'timeout'
+  | 'invalid_output'
   | 'version_locked'
   | 'network'
   | 'unknown'
@@ -26,6 +29,9 @@ const codeToMessageKey: Record<FunctionErrorCode, string> = {
   generation_failed: 'security.generationFailed',
   generation_timeout: 'security.generationTimeout',
   provider_unavailable: 'security.providerUnavailable',
+  provider_busy: 'security.providerBusy',
+  timeout: 'security.generationTimeout',
+  invalid_output: 'security.generationFailed',
   version_locked: 'security.versionLocked',
   network: 'security.networkError',
   unknown: 'security.requestFailed',

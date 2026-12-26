@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check, Monitor, RotateCcw, Smartphone, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -13,6 +13,12 @@ import {
   sanitizeIdeaDisplay,
   type IdeaCategoryId,
 } from '@/lib/idea-templates'
+import {
+  clearPreviewSession,
+  readPreviewSession,
+  savePreviewSession,
+  type PreviewErrorKind,
+} from '@/lib/preview-session'
 import {
   createPublicPreview,
   fetchPreviewQuota,
@@ -30,18 +36,15 @@ interface IdeaPreviewProps {
 }
 
 type PreviewStatus = 'idle' | 'generating' | 'success' | 'error'
-type ErrorKind =
-  | 'generic'
-  | 'rate_limit'
-  | 'provider_unavailable'
-  | 'timeout'
-  | 'origin'
-  | 'unauthorized'
 type DeviceMode = 'desktop' | 'mobile'
 
 const featureIndexes = [0, 1, 2] as const
 const STEP_KEYS = ['analyze', 'structure', 'pages'] as const
+const STEP_TIMES_MS = [0, 8_000, 18_000] as const
+const BUSY_NOTICE_MS = 25_000
+const GENERATION_DEADLINE_MS = 110_000
 const RETRY_COOLDOWN_MS = 10_000
+const TICK_MS = 250
 
 export function IdeaPreview({
   idea,
@@ -94,23 +97,136 @@ function GeneratedPreview({
 }: GeneratedPreviewProps) {
   const { t } = useTranslation()
   const { language } = useLanguage()
-  const [status, setStatus] = useState<PreviewStatus>('idle')
-  const [errorKind, setErrorKind] = useState<ErrorKind>('generic')
-  const [preview, setPreview] = useState<PublicPreview | null>(null)
+  const restored = useMemo(() => {
+    const session = readPreviewSession()
+    return session && session.idea === idea ? session : null
+  }, [idea])
+
+  const [status, setStatus] = useState<PreviewStatus>(restored?.status ?? 'idle')
+  const [errorKind, setErrorKind] = useState<PreviewErrorKind>(restored?.errorKind ?? 'generic')
+  const [preview, setPreview] = useState<PublicPreview | null>(restored?.preview ?? null)
   const [remaining, setRemaining] = useState<number | null>(null)
-  const [stepIndex, setStepIndex] = useState(0)
   const [device, setDevice] = useState<DeviceMode>('desktop')
   const [fullscreen, setFullscreen] = useState(false)
-  const [retryUntil, setRetryUntil] = useState(0)
+  const [retryUntil, setRetryUntil] = useState(restored?.retryUntil ?? 0)
   const [now, setNow] = useState(() => Date.now())
   const [tokenNotice, setTokenNotice] = useState(false)
+  const [startedAt, setStartedAt] = useState(restored?.startedAt ?? 0)
   const abortRef = useRef<AbortController | null>(null)
+  const inFlightRef = useRef(false)
+  const deadlineReachedRef = useRef(false)
+  const resumeCountRef = useRef(0)
+  const hiddenDuringGenerationRef = useRef(false)
 
   const displayIdea = sanitizeIdeaDisplay(idea)
   const startHref = `/start?idea=${encodeURIComponent(idea)}`
   const startWithPreviewHref = preview
     ? `${startHref}&preview=${encodeURIComponent(preview.id)}`
     : startHref
+
+  const elapsedMs = status === 'generating' && startedAt > 0
+    ? Math.max(0, now - startedAt)
+    : 0
+  const stepIndex = STEP_TIMES_MS.reduce<number>(
+    (current, threshold, index) => (elapsedMs >= threshold ? index : current),
+    0,
+  )
+  const progressPercent = status === 'generating'
+    ? Math.min(
+        94,
+        12 + (Math.min(elapsedMs, BUSY_NOTICE_MS) / BUSY_NOTICE_MS) * 76 +
+          (Math.max(0, elapsedMs - BUSY_NOTICE_MS) / (GENERATION_DEADLINE_MS - BUSY_NOTICE_MS)) * 6,
+      )
+    : 0
+  const showBusyRetryNotice = status === 'generating' && elapsedMs >= BUSY_NOTICE_MS
+  const cooldownSeconds = status === 'error'
+    ? Math.max(0, Math.ceil((retryUntil - now) / 1000))
+    : 0
+  const showTokenNotice = tokenNotice && !turnstileToken
+
+  const generate = useCallback(async (force = false) => {
+    if (inFlightRef.current && !force) return
+    if (!turnstileToken) {
+      setTokenNotice(true)
+      return
+    }
+    setTokenNotice(false)
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    inFlightRef.current = true
+    deadlineReachedRef.current = false
+    const generationStartedAt = Date.now()
+    setStartedAt(generationStartedAt)
+    setStatus('generating')
+    setErrorKind('generic')
+    setNow(generationStartedAt)
+    savePreviewSession({
+      idea,
+      category,
+      status: 'generating',
+      preview: null,
+      errorKind: 'generic',
+      retryUntil: 0,
+      startedAt: generationStartedAt,
+    })
+    const deadlineTimer = window.setTimeout(() => {
+      deadlineReachedRef.current = true
+      controller.abort()
+    }, GENERATION_DEADLINE_MS)
+    try {
+      const response = await createPublicPreview({
+        idea,
+        turnstileToken,
+        locale: language,
+        signal: controller.signal,
+      })
+      if (abortRef.current !== controller) return
+      setPreview(response.preview)
+      const count = typeof response.remainingToday === 'number'
+        ? response.remainingToday
+        : response.remaining
+      if (typeof count === 'number') setRemaining(Math.max(0, Math.floor(count)))
+      setDevice('desktop')
+      setStatus('success')
+    } catch (error) {
+      if (abortRef.current !== controller) return
+      if (deadlineReachedRef.current) {
+        setErrorKind('timeout')
+      } else {
+        const code = await getFunctionErrorCode(error)
+        if (abortRef.current !== controller) return
+        if (code === 'rate_limited') {
+          setErrorKind('rate_limit')
+          setRemaining(0)
+        } else if (
+          code === 'provider_busy' ||
+          code === 'provider_unavailable' ||
+          code === 'unavailable'
+        ) {
+          setErrorKind('provider_busy')
+        } else if (code === 'timeout' || code === 'generation_timeout') {
+          setErrorKind('timeout')
+        } else if (code === 'origin_not_allowed') {
+          setErrorKind('origin')
+        } else if (code === 'unauthorized') {
+          setErrorKind('unauthorized')
+        } else {
+          setErrorKind('generic')
+        }
+      }
+      setRetryUntil(Date.now() + RETRY_COOLDOWN_MS)
+      setNow(Date.now())
+      setStatus('error')
+    } finally {
+      window.clearTimeout(deadlineTimer)
+      if (abortRef.current === controller) {
+        abortRef.current = null
+        inFlightRef.current = false
+      }
+      onRefreshTurnstile()
+    }
+  }, [category, idea, language, onRefreshTurnstile, turnstileToken])
 
   useEffect(() => {
     let active = true
@@ -133,14 +249,78 @@ function GeneratedPreview({
   useEffect(() => {
     return () => {
       abortRef.current?.abort()
+      inFlightRef.current = false
     }
   }, [])
+
+  useEffect(() => {
+    if (status !== 'generating') return undefined
+    const timer = window.setInterval(() => setNow(Date.now()), TICK_MS)
+    return () => window.clearInterval(timer)
+  }, [status])
 
   useEffect(() => {
     if (status !== 'error' || retryUntil <= Date.now()) return undefined
     const timer = window.setInterval(() => setNow(Date.now()), 500)
     return () => window.clearInterval(timer)
   }, [status, retryUntil])
+
+  useEffect(() => {
+    if (status === 'idle') {
+      clearPreviewSession()
+      return
+    }
+    savePreviewSession({
+      idea,
+      category,
+      status,
+      preview,
+      errorKind,
+      retryUntil,
+      startedAt,
+    })
+  }, [category, errorKind, idea, preview, retryUntil, startedAt, status])
+
+  // Resumes a restored or phone-interrupted generation once verification is ready.
+  useEffect(() => {
+    if (status !== 'generating' || !turnstileToken || inFlightRef.current) return
+    if (document.visibilityState !== 'visible') return
+    const timer = window.setTimeout(() => {
+      void generate(true)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [generate, status, turnstileToken])
+
+  // On phones, returning to a backgrounded tab resumes or retries a stalled request.
+  useEffect(() => {
+    function handleVisibility() {
+      if (document.visibilityState === 'hidden') {
+        hiddenDuringGenerationRef.current = true
+        return
+      }
+      setNow(Date.now())
+      if (!turnstileToken) return
+      if (status === 'generating' && hiddenDuringGenerationRef.current) {
+        hiddenDuringGenerationRef.current = false
+        if (!inFlightRef.current && resumeCountRef.current < 2) {
+          resumeCountRef.current += 1
+          void generate(true)
+        }
+      } else if (
+        status === 'error' &&
+        hiddenDuringGenerationRef.current &&
+        retryUntil <= Date.now() &&
+        (errorKind === 'provider_busy' || errorKind === 'rate_limit' || errorKind === 'timeout') &&
+        resumeCountRef.current < 2
+      ) {
+        hiddenDuringGenerationRef.current = false
+        resumeCountRef.current += 1
+        void generate(true)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
+  }, [errorKind, generate, retryUntil, status, turnstileToken])
 
   useEffect(() => {
     if (!fullscreen) return undefined
@@ -162,80 +342,14 @@ function GeneratedPreview({
   }, [preview])
   const previewLanguage = preview?.analysis.language === 'ar' ? 'ar' : 'en'
   const previewTitle = preview?.analysis.title || t('home.ideaGate.preview.title')
-  const cooldownSeconds = status === 'error'
-    ? Math.max(0, Math.ceil((retryUntil - now) / 1000))
-    : 0
-  const showTokenNotice = tokenNotice && !turnstileToken
-
-  async function generate() {
-    if (status === 'generating') return
-    if (!turnstileToken) {
-      setTokenNotice(true)
-      return
-    }
-    setTokenNotice(false)
-    const controller = new AbortController()
-    abortRef.current = controller
-    setStatus('generating')
-    setErrorKind('generic')
-    setStepIndex(0)
-    setNow(Date.now())
-    const stepTimer = window.setInterval(() => {
-      setStepIndex((current) => Math.min(current + 1, STEP_KEYS.length - 1))
-    }, 2500)
-    try {
-      const response = await createPublicPreview({
-        idea,
-        turnstileToken,
-        locale: language,
-        signal: controller.signal,
-      })
-      if (controller.signal.aborted) return
-      setPreview(response.preview)
-      const count = typeof response.remainingToday === 'number'
-        ? response.remainingToday
-        : response.remaining
-      if (typeof count === 'number') setRemaining(Math.max(0, Math.floor(count)))
-      setDevice('desktop')
-      setStatus('success')
-    } catch (error) {
-      if (controller.signal.aborted) {
-        setStatus('idle')
-        return
-      }
-      const code = await getFunctionErrorCode(error)
-      if (controller.signal.aborted) {
-        setStatus('idle')
-        return
-      }
-      if (code === 'rate_limited') {
-        setErrorKind('rate_limit')
-        setRemaining(0)
-      } else if (code === 'provider_unavailable' || code === 'unavailable') {
-        setErrorKind('provider_unavailable')
-      } else if (code === 'generation_timeout') {
-        setErrorKind('timeout')
-      } else if (code === 'origin_not_allowed') {
-        setErrorKind('origin')
-      } else if (code === 'unauthorized') {
-        setErrorKind('unauthorized')
-      } else {
-        setErrorKind('generic')
-      }
-      setRetryUntil(Date.now() + RETRY_COOLDOWN_MS)
-      setNow(Date.now())
-      setStatus('error')
-    } finally {
-      window.clearInterval(stepTimer)
-      if (abortRef.current === controller) abortRef.current = null
-      onRefreshTurnstile()
-    }
-  }
 
   function cancelGeneration() {
     abortRef.current?.abort()
+    abortRef.current = null
+    inFlightRef.current = false
+    setStartedAt(0)
     setStatus('idle')
-    setStepIndex(0)
+    setNow(Date.now())
   }
 
   function retry() {
@@ -244,16 +358,16 @@ function GeneratedPreview({
   }
 
   const errorTitleKey = {
+    provider_busy: 'home.ideaGate.preview.providerUnavailableTitle',
     rate_limit: 'home.ideaGate.preview.rateLimitTitle',
-    provider_unavailable: 'home.ideaGate.preview.providerUnavailableTitle',
     timeout: 'home.ideaGate.preview.timeoutTitle',
     origin: 'home.ideaGate.preview.originTitle',
     unauthorized: 'home.ideaGate.preview.unauthorizedTitle',
     generic: 'home.ideaGate.preview.errorTitle',
   }[errorKind]
   const errorBodyKey = {
+    provider_busy: 'home.ideaGate.preview.providerBusyBody',
     rate_limit: 'home.ideaGate.preview.rateLimitBody',
-    provider_unavailable: 'home.ideaGate.preview.providerUnavailableBody',
     timeout: 'home.ideaGate.preview.timeoutBody',
     origin: 'home.ideaGate.preview.originBody',
     unauthorized: 'home.ideaGate.preview.unauthorizedBody',
@@ -261,7 +375,7 @@ function GeneratedPreview({
   }[errorKind]
 
   const card = (
-    <div className="rounded-none border-y border-line bg-card p-4 sm:rounded-card sm:border sm:p-6 -mx-4 sm:mx-0">
+    <div className="rounded-card border border-line bg-card p-4 sm:p-6">
       <div>
         <span className="inline-flex items-center rounded-full border border-line bg-background px-3 py-1 text-sm font-medium text-accent-text">
           {t('home.ideaGate.preview.eyebrow')}
@@ -303,7 +417,7 @@ function GeneratedPreview({
             <Button
               type="button"
               size="lg"
-              className="min-h-12 w-full sm:w-auto"
+              className="min-h-11 w-full sm:w-auto"
               onClick={() => void generate()}
               disabled={remaining === 0}
             >
@@ -326,13 +440,25 @@ function GeneratedPreview({
 
       {status === 'generating' ? (
         <div className="mt-5" aria-live="polite">
-          <p className="text-base font-semibold text-foreground">
-            {t('home.ideaGate.preview.generatingTitle')}
-          </p>
-          <div className="mt-4 h-0.5 w-full overflow-hidden rounded-full bg-line">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-base font-semibold text-foreground">
+              {t('home.ideaGate.preview.generatingTitle')}
+            </p>
+            <p className="text-sm tabular-nums text-muted-foreground">
+              {t('home.ideaGate.preview.elapsed', { seconds: Math.floor(elapsedMs / 1000) })}
+            </p>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progressPercent)}
+            aria-label={t('home.ideaGate.preview.generatingTitle')}
+            className="mt-4 h-0.5 w-full overflow-hidden rounded-full bg-line"
+          >
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out motion-reduce:transition-none"
-              style={{ width: `${((stepIndex + 1) / STEP_KEYS.length) * 100}%` }}
+              className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
+              style={{ width: `${progressPercent}%` }}
             />
           </div>
           <ol className="mt-4 space-y-3">
@@ -365,11 +491,20 @@ function GeneratedPreview({
               )
             })}
           </ol>
+          {showBusyRetryNotice ? (
+            <p
+              role="status"
+              className="mt-4 rounded-button border border-line bg-background p-3.5 text-sm font-medium leading-relaxed text-foreground"
+            >
+              {t('home.ideaGate.preview.busyRetryNotice')}
+            </p>
+          ) : null}
           <div className="mt-5">
             <Button
               type="button"
               variant="secondary"
               size="lg"
+              className="w-full sm:w-auto"
               onClick={cancelGeneration}
             >
               {t('home.ideaGate.preview.cancel')}
@@ -381,7 +516,7 @@ function GeneratedPreview({
       {status === 'success' && preview ? (
         <div className="mt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold tracking-tight text-foreground">
+            <h2 className="min-w-0 text-base font-semibold tracking-tight text-foreground [overflow-wrap:anywhere]">
               {previewTitle}
             </h2>
             <div
@@ -403,7 +538,7 @@ function GeneratedPreview({
                     aria-label={label}
                     onClick={() => setDevice(id)}
                     className={cn(
-                      'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-button px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-button px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       active
                         ? 'bg-primary text-primary-foreground'
                         : 'text-muted-foreground hover:bg-card hover:text-foreground',
@@ -417,13 +552,16 @@ function GeneratedPreview({
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-3 min-w-0">
             <PreviewSurface
               key={`card-${preview.id}`}
               files={files}
               language={previewLanguage}
               title={t('home.ideaGate.preview.frameTitle', { title: previewTitle })}
-              className={cn('w-full', device === 'mobile' && 'mx-auto max-w-[390px]')}
+              className={cn(
+                'w-full border-[#1F2335]',
+                device === 'mobile' && 'mx-auto max-w-[390px]',
+              )}
               frameClassName="h-[clamp(520px,66vh,78vh)]"
             />
           </div>
@@ -509,6 +647,7 @@ function GeneratedPreview({
             <Button
               type="button"
               size="lg"
+              className="w-full sm:w-auto"
               onClick={retry}
               disabled={cooldownSeconds > 0}
               aria-label={t('home.ideaGate.preview.retry')}
@@ -518,7 +657,7 @@ function GeneratedPreview({
                 ? t('home.ideaGate.preview.retryCooldown', { seconds: cooldownSeconds })
                 : t('home.ideaGate.preview.retry')}
             </Button>
-            <Button asChild variant="secondary" size="lg">
+            <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
               <Link to={startHref}>
                 {t('home.ideaGate.preview.startDirect')}
                 <ArrowUpRight
@@ -547,7 +686,7 @@ function GeneratedPreview({
               role="dialog"
               aria-modal="true"
               aria-label={t('home.ideaGate.preview.fullscreenTitle')}
-              className="fixed inset-0 z-[90] flex flex-col gap-3 bg-background p-3 sm:p-5"
+              className="fixed inset-x-0 top-0 z-[90] flex h-[100dvh] flex-col gap-3 bg-background px-[max(1rem,env(safe-area-inset-left))] pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] pe-[max(1rem,env(safe-area-inset-right))] sm:gap-5 sm:p-5"
             >
               <div className="flex items-center justify-between gap-3">
                 <h2 className="min-w-0 truncate text-base font-semibold text-foreground">
@@ -569,7 +708,7 @@ function GeneratedPreview({
                   files={files}
                   language={previewLanguage}
                   title={t('home.ideaGate.preview.frameTitle', { title: previewTitle })}
-                  className="h-full"
+                  className="h-full border-[#1F2335]"
                   frameClassName="h-full"
                 />
               </div>

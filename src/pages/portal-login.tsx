@@ -48,7 +48,7 @@ function OrbitSphere({ className, delay = 0, size = 180 }: { className?: string;
 type AuthMode = 'signin' | 'signup' | 'reset'
 type ResetStep = 'email' | 'otp' | 'newPassword' | 'done'
 const AUTH_THROTTLE_KEY = 'arcorbit-auth-last-submit'
-const OTP_LENGTH = 6
+const OTP_LENGTH = 8
 const RESEND_COOLDOWN_SECONDS = 60
 
 function getReturnPath(state: unknown, fallback = '/portal'): string {
@@ -220,7 +220,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
           }
         } else if (resetStep === 'otp') {
           const token = otpValue.trim()
-          if (!/^\d{6}$/.test(token)) {
+          if (!/^\d{8}$/.test(token)) {
             setError(t('auth.otpInvalid'))
             setBusy(false)
             return

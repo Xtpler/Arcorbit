@@ -6,6 +6,10 @@ import {
   type PreviewGenerationBase,
 } from '../_shared/gemini-preview.ts'
 import {
+  findCachedPreview,
+  saveCachedPreview,
+} from '../_shared/preview-cache.ts'
+import {
   sanitizeText,
   type PreviewAnalysis,
   type PreviewFile,
@@ -478,7 +482,7 @@ Deno.serve(async (request) => {
     if (!geminiApiKey || !turnstileSecret) {
       console.error('[project-builder] Preview service secrets are missing.')
       await logErrorCode(serviceClient, 'project-builder', 'service_not_configured', userAgent)
-      return fail('The preview service is temporarily unavailable. Please try again.', 'provider_unavailable', 503, allowedOrigin)
+      return fail('The preview service is temporarily unavailable. Please try again.', 'provider_busy', 503, allowedOrigin)
     }
     const ideaValue = record.idea
     if (typeof ideaValue !== 'string') {
@@ -507,6 +511,28 @@ Deno.serve(async (request) => {
       return fail('Please complete verification and try again.', 'turnstile_failed', 400, allowedOrigin)
     }
     const ipHash = await hashIp(ip)
+
+    const cached = await findCachedPreview(serviceClient, idea, locale)
+    if (cached) {
+      const quotaResult = await readQuota(serviceClient, ipHash, hourLimit, dayLimit, globalCap)
+      if (!quotaResult.ok || !quotaResult.quota) {
+        await logErrorCode(serviceClient, 'project-builder', 'unavailable', userAgent)
+        return fail('The preview service is temporarily unavailable. Please try again.', 'unavailable', 503, allowedOrigin)
+      }
+      const quota = quotaResult.quota
+      return response(
+        {
+          preview: cached,
+          cached: true,
+          remaining: quota.remaining,
+          remainingToday: remainingToday(quota),
+          hourlyRemaining: quota.hourlyRemaining,
+        },
+        200,
+        allowedOrigin,
+      )
+    }
+
     const { data: rateData, error: rateError } = await serviceClient.rpc(
       'consume_preview_rate_limit',
       {
@@ -546,57 +572,40 @@ Deno.serve(async (request) => {
       locale,
     })
     if (!outcome.ok) {
-      const failedModels = outcome.modelsTried?.join(',') ?? ''
-      console.error('[project-builder] Preview generation failed:', outcome.kind, outcome.detail, failedModels)
-      await logErrorCode(
-        serviceClient,
-        'project-builder',
-        `${outcome.detail || outcome.kind}${failedModels ? ` | models:${failedModels}` : ''}`,
-        userAgent,
-      )
+      console.warn('[project-builder] generation', {
+        code: outcome.kind,
+        model: outcome.model,
+        attempt: outcome.attempt,
+      })
+      await logErrorCode(serviceClient, 'project-builder', outcome.kind, userAgent)
       if (outcome.kind === 'rate_limited') {
         return failWithQuota('The preview service is busy. Please try again shortly.', 'rate_limited', 429, allowedOrigin, quota)
       }
       if (outcome.kind === 'timeout') {
-        return failWithQuota('Preview generation timed out. Please try again.', 'generation_timeout', 504, allowedOrigin, quota)
+        return failWithQuota('Preview generation timed out. Please try again.', 'timeout', 504, allowedOrigin, quota)
       }
       if (outcome.kind === 'invalid_output') {
-        return failWithQuota('The generated preview could not be validated. Please try again.', 'generation_failed', 502, allowedOrigin, quota)
+        return failWithQuota('The generated preview could not be validated. Please try again.', 'invalid_output', 502, allowedOrigin, quota)
       }
-      return failWithQuota('The preview service is temporarily unavailable. Please try again.', 'provider_unavailable', 503, allowedOrigin, quota)
+      return failWithQuota('The preview service is busy. Please try again shortly.', 'provider_busy', 503, allowedOrigin, quota)
     }
 
     const generated = outcome.value
-    const previewId = crypto.randomUUID()
-    const createdAt = new Date().toISOString()
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
-    let savedCreatedAt = createdAt
-    let savedExpiresAt = expiresAt
-    const { data: savedRun, error: saveError } = await serviceClient
-      .from('preview_runs')
-      .insert({
-        id: previewId,
-        idea,
-        language: generated.analysis.language,
-        title: generated.analysis.title,
-        summary: generated.analysis.summary,
-        analysis: generated.analysis,
-        files: generated.files,
-        change_summary: generated.changeSummary,
-        ip_hash: ipHash,
-        created_at: createdAt,
-        expires_at: expiresAt,
-      })
-      .select('id, created_at, expires_at')
-      .single()
-    if (saveError || !savedRun) {
-      console.error('[project-builder] Preview save failed:', saveError?.code ?? 'unknown')
-      await logErrorCode(serviceClient, 'project-builder', 'preview_save_failed', userAgent)
-    } else {
-      const run = savedRun as { id?: string; created_at?: string; expires_at?: string }
-      savedCreatedAt = run.created_at ?? createdAt
-      savedExpiresAt = run.expires_at ?? expiresAt
+    let saved = await saveCachedPreview(serviceClient, {
+      idea,
+      locale,
+      generated,
+      ipHash,
+    }).catch(() => null)
+    if (!saved) {
+      console.warn('[project-builder] preview cache', { code: 'save_failed' })
+      saved = await findCachedPreview(serviceClient, idea, locale).catch(() => null)
     }
+    if (!saved) {
+      await logErrorCode(serviceClient, 'project-builder', 'unavailable', userAgent)
+      return failWithQuota('The preview service is temporarily unavailable. Please try again.', 'unavailable', 503, allowedOrigin, quota)
+    }
+    const previewId = saved.id
 
     try {
       scheduleOwnerNotification(supabaseUrl, serviceRoleKey, {
@@ -615,8 +624,8 @@ Deno.serve(async (request) => {
           analysis: generated.analysis,
           files: generated.files,
           changeSummary: generated.changeSummary,
-          createdAt: savedCreatedAt,
-          expiresAt: savedExpiresAt,
+          createdAt: saved.createdAt,
+          expiresAt: saved.expiresAt,
         },
         remaining: quota.remaining,
         remainingToday: remainingToday(quota),
@@ -665,7 +674,7 @@ Deno.serve(async (request) => {
     if (action === 'generate') {
       if (!geminiApiKey) {
         await logErrorCode(serviceClient, 'project-builder', 'service_not_configured', userAgent)
-        return fail('The preview service is temporarily unavailable. Please try again.', 'provider_unavailable', 503, allowedOrigin)
+        return fail('The preview service is temporarily unavailable. Please try again.', 'provider_busy', 503, allowedOrigin)
       }
       const idea = fieldText(record, 'idea', 600)
       const instruction = fieldText(record, 'instruction', 600)
@@ -734,24 +743,22 @@ Deno.serve(async (request) => {
         base: generationBase,
       })
       if (!outcome.ok) {
-        const failedModels = outcome.modelsTried?.join(',') ?? ''
-        console.error('[project-builder] Generation failed:', outcome.kind, outcome.detail, failedModels)
-        await logErrorCode(
-          serviceClient,
-          'project-builder',
-          `${outcome.detail || outcome.kind}${failedModels ? ` | models:${failedModels}` : ''}`,
-          userAgent,
-        )
+        console.warn('[project-builder] generation', {
+          code: outcome.kind,
+          model: outcome.model,
+          attempt: outcome.attempt,
+        })
+        await logErrorCode(serviceClient, 'project-builder', outcome.kind, userAgent)
         if (outcome.kind === 'rate_limited') {
           return fail('The preview service is busy. Please try again shortly.', 'rate_limited', 429, allowedOrigin)
         }
         if (outcome.kind === 'timeout') {
-          return fail('Preview generation timed out. Please try again.', 'generation_timeout', 504, allowedOrigin)
+          return fail('Preview generation timed out. Please try again.', 'timeout', 504, allowedOrigin)
         }
         if (outcome.kind === 'invalid_output') {
-          return fail('The generated preview could not be validated. Please try again.', 'generation_failed', 502, allowedOrigin)
+          return fail('The generated preview could not be validated. Please try again.', 'invalid_output', 502, allowedOrigin)
         }
-        return fail('The preview service is temporarily unavailable. Please try again.', 'provider_unavailable', 503, allowedOrigin)
+        return fail('The preview service is busy. Please try again shortly.', 'provider_busy', 503, allowedOrigin)
       }
 
       const generated = outcome.value

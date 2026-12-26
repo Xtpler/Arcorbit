@@ -9,6 +9,7 @@
     "generate:legal-pdfs": "node scripts/generate-legal-pdfs.mjs",
     "build": "npm run check:encoding && node scripts/generate-sitemap.mjs && node scripts/generate-legal-pdfs.mjs && tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test supabase/functions/project-builder/preview.test.mjs",
     "preview": "vite preview",
     "test:devices": "npm run build && playwright test --config playwright.config.ts"
   },

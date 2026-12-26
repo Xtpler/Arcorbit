@@ -141,7 +141,8 @@
     "generationFailed": "The prototype could not be generated. Please try again.",
     "generationTimeout": "Generating the prototype took too long. Please try again.",
     "versionLocked": "This version cannot be changed. Restore another version or generate a new one.",
-    "providerUnavailable": "The preview service is temporarily unavailable. Please try again shortly."
+    "providerUnavailable": "The preview service is temporarily unavailable. Please try again shortly.",
+    "providerBusy": "The service is busy right now. Try again in a minute."
   },
   "artwork": {
     "alt": "Abstract gate and orbit illustration for {{title}}"
@@ -180,6 +181,8 @@
         "privacyNote": "Do not write confidential information.",
         "generateCta": "Create preview",
         "generatingTitle": "Creating your preview",
+        "busyRetryNotice": "The service is busy, retrying automatically…",
+        "elapsed": "Elapsed: {{seconds}}s",
         "remainingToday": "Remaining today: {{count}}",
         "steps": {
           "analyze": "Analyzing the idea",
@@ -192,7 +195,8 @@
         "rateLimitTitle": "Daily preview limit reached",
         "rateLimitBody": "You have reached the preview limit for now. Try again later or start your project directly.",
         "providerUnavailableTitle": "Preview service is temporarily unavailable",
-        "providerUnavailableBody": "The preview service is not available right now. Please try again shortly or start your project directly.",
+        "providerUnavailableBody": "The service is busy right now. Try again in a minute or start your project directly.",
+        "providerBusyBody": "The service is busy right now. Try again in a minute.",
         "timeoutTitle": "The preview took too long",
         "timeoutBody": "Generating the preview timed out. Try again in a moment or start your project directly.",
         "originTitle": "Could not verify this request",
@@ -2236,7 +2240,7 @@
     "resetDescription": "Enter your email address and we’ll send you a verification code to reset your password.",
     "passwordRule": "Use at least 10 characters.",
     "otpTitle": "Enter verification code",
-    "otpDescription": "Enter the 6-digit verification code sent to your email address.",
+    "otpDescription": "Enter the 8-digit verification code sent to your email address.",
     "otpLabel": "Verification code",
     "otpDigit": "Digit",
     "otpSent": "If an account matches this email, a verification code has been sent.",

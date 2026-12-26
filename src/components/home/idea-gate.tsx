@@ -8,9 +8,11 @@ import { IdeaPreview } from '@/components/home/idea-preview'
 import { TurnstileField } from '@/components/security/turnstile-field'
 import { MagneticButton } from '@/components/ui/magnetic-button'
 import {
+  matchIdeaCategory,
   resolveIdeaCategory,
   type IdeaCategoryMatch,
 } from '@/lib/idea-templates'
+import { clearPreviewSession, readPreviewSession } from '@/lib/preview-session'
 import { cn } from '@/lib/utils'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -24,9 +26,12 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
   const { t } = useTranslation()
   const shouldReduceMotion = useReducedMotion()
 
-  const [idea, setIdea] = useState('')
-  const [submitted, setSubmitted] = useState<string | null>(null)
-  const [match, setMatch] = useState<IdeaCategoryMatch | null>(null)
+  const [initialSession] = useState(() => readPreviewSession())
+  const [idea, setIdea] = useState(initialSession?.idea ?? '')
+  const [submitted, setSubmitted] = useState<string | null>(initialSession?.idea ?? null)
+  const [match, setMatch] = useState<IdeaCategoryMatch | null>(
+    initialSession ? matchIdeaCategory(initialSession.idea) : null,
+  )
   const [error, setError] = useState(false)
   const [gateNotice, setGateNotice] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
@@ -46,6 +51,12 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
     setTurnstileToken('')
     setCaptchaKey((current) => current + 1)
   }, [])
+
+  useEffect(() => {
+    if (!initialSession) return undefined
+    const frame = window.requestAnimationFrame(() => onIdeaChange?.(initialSession.idea))
+    return () => window.cancelAnimationFrame(frame)
+  }, [initialSession, onIdeaChange])
 
   useEffect(() => {
     if (window.location.hash !== '#idea-gate') {
@@ -110,6 +121,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
   }
 
   function resetGate(): void {
+    clearPreviewSession()
     setSubmitted(null)
     setMatch(null)
     setIdea('')

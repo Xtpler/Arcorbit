@@ -1,6 +1,21 @@
 export const PREVIEW_RUNTIME_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:"
 
+/** Neutralizes blocking dialogs before any generated script executes. */
+export const PREVIEW_DIALOG_NEUTRALIZER =
+  'window.alert=window.confirm=window.prompt=function(){return false};' +
+  'window.__arcorbitToast=function(m){var d=document.createElement("div");' +
+  'd.textContent=String(m==null?"":m).slice(0,240);' +
+  'd.setAttribute("role","status");' +
+  'd.style.cssText="position:fixed;inset-block-end:1rem;inset-inline:1rem;z-index:2147483647;' +
+  'max-width:28rem;margin-inline:auto;padding:0.75rem 1rem;border-radius:0.625rem;' +
+  'background:#10131d;color:#e8eaf2;border:1px solid #2b3045;font:500 0.875rem/1.4 system-ui,sans-serif;' +
+  'box-shadow:0 12px 32px rgba(0,0,0,0.45);pointer-events:none";' +
+  'document.body.appendChild(d);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},3200);' +
+  'return false};'
+
+const NEUTRALIZER_LITERAL = JSON.stringify(PREVIEW_DIALOG_NEUTRALIZER)
+
 export const PREVIEW_RUNTIME_HTML = `<!doctype html>
 <html lang="en" dir="ltr">
 <head>
@@ -17,6 +32,7 @@ export const PREVIEW_RUNTIME_HTML = `<!doctype html>
       var loaded = false;
       var styleEl = null;
       var appScript = null;
+      var dialogNeutralizer = ${NEUTRALIZER_LITERAL};
 
       document.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -181,7 +197,7 @@ export const PREVIEW_RUNTIME_HTML = `<!doctype html>
 
         appScript = document.createElement('script');
         appScript.id = 'arcorbit-preview-script';
-        appScript.textContent = js;
+        appScript.textContent = dialogNeutralizer + js;
         try {
           (document.body || document.documentElement).appendChild(appScript);
         } catch (error) {
