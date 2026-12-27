@@ -12,6 +12,7 @@ import {
   adminInputClass,
   adminTextareaClass,
 } from '@/components/admin/admin-ui'
+import { formatDate as formatWesternDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 import {
@@ -28,7 +29,7 @@ import type { ClientNoteRow, ProfileRow, ProjectRequestRow, ProjectRow } from '@
 function formatDate(value: string, locale: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatWesternDate(date, locale)
 }
 
 export function ClientsManager({

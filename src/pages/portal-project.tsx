@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useParams } from 'react-router-dom'
 
+import { formatShortDate } from '@/lib/format'
 import { ProjectPreviewPanel } from '@/components/builder/project-preview-panel'
 import { ContentState } from '@/components/content/content-state'
 import { PortalFrame } from '@/components/portal/portal-frame'
@@ -140,9 +141,7 @@ export function PortalProjectPage() {
   const progress = milestones.length === 0
     ? 0
     : Math.round((completedCount / milestones.length) * 100)
-  const dateFormatter = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-    dateStyle: 'medium',
-  })
+  const dateFormatter = { format: (value: string | number | Date) => formatShortDate(value, i18n.resolvedLanguage) }
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -223,7 +222,7 @@ export function PortalProjectPage() {
               aria-label={t('portal.progress')}
             >
               <div
-                className="h-full rounded-full bg-cyan transition-[width]"
+                className="h-full rounded-full bg-accent transition-[width]"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -251,7 +250,7 @@ export function PortalProjectPage() {
                   <li key={milestone.id} className="flex gap-3 rounded-card border border-line bg-card p-4">
                     <span
                       aria-hidden="true"
-                      className={`mt-1 size-3 shrink-0 rounded-full ${milestone.completed_at ? 'bg-cyan' : 'border border-line-strong'}`}
+                      className={`mt-1 size-3 shrink-0 rounded-full ${milestone.completed_at ? 'bg-accent' : 'border border-line-strong'}`}
                     />
                     <div className="min-w-0">
                       <p className="font-medium">{milestone.title}</p>
@@ -288,7 +287,7 @@ export function PortalProjectPage() {
               </label>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">{t('portal.uploadHint')}</p>
-            {fileError ? <p role="alert" className="mt-2 text-sm text-glow">{fileError}</p> : null}
+            {fileError ? <p role="alert" className="mt-2 text-sm text-danger">{fileError}</p> : null}
             <ContentState
               loading={filesQuery.isPending}
               error={filesQuery.isError}
@@ -336,7 +335,7 @@ export function PortalProjectPage() {
             {messagesQuery.data && messagesQuery.data.length > 0 ? (
               <ul className="mt-4 space-y-3">
                 {messagesQuery.data.map((item) => (
-                  <li key={item.id} className={`max-w-3xl rounded-card border border-line p-4 ${item.sender_id === user?.id ? 'ms-auto bg-cyan/5' : 'bg-card'}`}>
+                  <li key={item.id} className={`max-w-3xl rounded-card border border-line p-4 ${item.sender_id === user?.id ? 'ms-auto bg-accent/5' : 'bg-card'}`}>
                     <p dir="auto" className="whitespace-pre-wrap text-sm">{item.body}</p>
                     <time className="mt-2 block text-xs text-muted-foreground">
                       {dateFormatter.format(new Date(item.created_at))}
@@ -346,7 +345,7 @@ export function PortalProjectPage() {
               </ul>
             ) : null}
             {actionError ? (
-              <p role="alert" className="mt-3 text-sm text-glow">{actionError}</p>
+              <p role="alert" className="mt-3 text-sm text-danger">{actionError}</p>
             ) : null}
             <form className="mt-4 rounded-card border border-line bg-card p-4" onSubmit={sendMessage}>
               <label htmlFor="portal-message" className="sr-only">

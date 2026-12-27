@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils'
 
 const STATUS_STYLES: Record<PreviewVersionStatus, string> = {
   pending: 'border-line bg-card-strong text-muted-foreground',
-  approved: 'border-cyan/40 bg-cyan/10 text-foreground',
-  rejected: 'border-glow/40 bg-glow/10 text-foreground',
+  approved: 'border-accent/40 bg-accent/10 text-foreground',
+  rejected: 'border-ring/40 bg-ring/10 text-foreground',
 }
 
 export function VersionStatusBadge({
@@ -32,7 +32,7 @@ export function VersionStatusBadge({
         aria-hidden="true"
         className={cn(
           'size-3.5 shrink-0',
-          status === 'approved' ? 'text-cyan' : status === 'rejected' ? 'text-glow' : 'text-muted-foreground',
+          status === 'approved' ? 'text-accent' : status === 'rejected' ? 'text-ring' : 'text-muted-foreground',
         )}
       />
       {t(`builder.status.${status}`)}

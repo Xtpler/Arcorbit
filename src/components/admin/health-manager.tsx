@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Activity, CheckCircle2, RefreshCw, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { formatDate as formatWesternDate } from '@/lib/format'
 import { AdminBadge, AdminPageSkeleton } from '@/components/admin/admin-ui'
 import { Button } from '@/components/ui/button'
 import { invokeAdminHealth } from '@/lib/supabase/admin'
@@ -11,7 +12,7 @@ function formatDate(value: string | null, locale: string, neverLabel: string): s
   if (!value) return neverLabel
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return neverLabel
-  return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatWesternDate(date, locale)
 }
 
 interface HealthRow {

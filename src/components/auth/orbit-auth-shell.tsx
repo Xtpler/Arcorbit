@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
 import { Logo } from '@/components/brand/logo'
-import { LanguageToggle } from '@/components/ui/language-toggle'
+import { LanguageSwitch } from '@/components/ui/language-switch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 import './orbit-auth.css'
@@ -16,7 +17,7 @@ export function OrbitAuthShell({ children }: OrbitAuthShellProps) {
   const { t } = useTranslation()
 
   return (
-    <div className="orbit-auth orbit-auth-dark-scope">
+    <div className="orbit-auth">
       <header className="orbit-auth-topbar">
         <Link to="/" className="orbit-auth-brand" aria-label={t('brand.name')}>
           <Logo className="size-8" />
@@ -24,9 +25,10 @@ export function OrbitAuthShell({ children }: OrbitAuthShellProps) {
         </Link>
         <div className="orbit-auth-controls">
           <Link to="/" className="orbit-auth-home-link">
-            {t('actions.backHome')}
+            <ArrowLeft aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+            <span>{t('actions.backHome')}</span>
           </Link>
-          <LanguageToggle />
+          <LanguageSwitch />
           <ThemeToggle />
         </div>
       </header>

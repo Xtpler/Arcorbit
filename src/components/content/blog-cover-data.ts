@@ -1,3 +1,5 @@
+import { BRAND_PALETTE } from '@/lib/brand-tokens'
+
 function hashSeed(value: string): number {
   let hash = 2166136261
   for (const character of value) {
@@ -13,9 +15,9 @@ export function blogCoverDataUri(seed: string, title: string): string {
   const centerY = 170 + ((hash >>> 6) % 120)
   const rx = 110 + ((hash >>> 12) % 95)
   const ry = 34 + ((hash >>> 18) % 32)
-  const primary = hash % 2 === 0 ? '#7c3aed' : '#22d3ee'
-  const secondary = hash % 2 === 0 ? '#22d3ee' : '#a78bfa'
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#080a12"/><path d="M${centerX - 115} 360V${centerY + 25}C${centerX - 115} ${centerY - 94} ${centerX - 49} ${centerY - 150} ${centerX} ${centerY - 150}S${centerX + 115} ${centerY - 94} ${centerX + 115} ${centerY + 25}V360" fill="none" stroke="${primary}" stroke-opacity=".8" stroke-width="2"/><ellipse cx="${centerX}" cy="${centerY}" rx="${rx}" ry="${ry}" transform="rotate(${rotation} ${centerX} ${centerY})" fill="none" stroke="${primary}"/><ellipse cx="${centerX}" cy="${centerY}" rx="${rx}" ry="${ry}" transform="rotate(${rotation + 72} ${centerX} ${centerY})" fill="none" stroke="${secondary}"/><circle cx="${centerX}" cy="${centerY}" r="7" fill="${secondary}"/></svg>`
+  const primary = hash % 2 === 0 ? BRAND_PALETTE.gateViolet : BRAND_PALETTE.cyan
+  const secondary = hash % 2 === 0 ? BRAND_PALETTE.cyan : BRAND_PALETTE.glow
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="${BRAND_PALETTE.void}"/><path d="M${centerX - 115} 360V${centerY + 25}C${centerX - 115} ${centerY - 94} ${centerX - 49} ${centerY - 150} ${centerX} ${centerY - 150}S${centerX + 115} ${centerY - 94} ${centerX + 115} ${centerY + 25}V360" fill="none" stroke="${primary}" stroke-opacity=".8" stroke-width="2"/><ellipse cx="${centerX}" cy="${centerY}" rx="${rx}" ry="${ry}" transform="rotate(${rotation} ${centerX} ${centerY})" fill="none" stroke="${primary}"/><ellipse cx="${centerX}" cy="${centerY}" rx="${rx}" ry="${ry}" transform="rotate(${rotation + 72} ${centerX} ${centerY})" fill="none" stroke="${secondary}"/><circle cx="${centerX}" cy="${centerY}" r="7" fill="${secondary}"/></svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
@@ -28,7 +30,7 @@ export function blogCoverParameters(value: string) {
     centerY: 170 + ((hash >>> 6) % 120),
     rx: 110 + ((hash >>> 12) % 95),
     ry: 34 + ((hash >>> 18) % 32),
-    primary: hash % 2 === 0 ? '#7c3aed' : '#22d3ee',
-    secondary: hash % 2 === 0 ? '#22d3ee' : '#a78bfa',
+    primary: hash % 2 === 0 ? 'var(--color-gate-violet)' : 'var(--color-cyan)',
+    secondary: hash % 2 === 0 ? 'var(--color-cyan)' : 'var(--color-glow)',
   }
 }

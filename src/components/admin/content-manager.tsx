@@ -379,7 +379,7 @@ export function AdminContentManager({
                 return (
                   <li
                     key={entry.id}
-                    className={`rounded-card border p-3 sm:p-4 ${editingId === entry.id ? 'border-glow/60 bg-card-strong' : 'border-line bg-card'}`}
+                    className={`rounded-card border p-3 sm:p-4 ${editingId === entry.id ? 'border-ring/60 bg-card-strong' : 'border-line bg-card'}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <button
@@ -473,7 +473,7 @@ export function AdminContentManager({
                 onClick={() => setLangTab(lang)}
                 className={`min-h-11 rounded-button border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   langTab === lang
-                    ? 'border-gate-violet bg-gate-violet text-white'
+                    ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-line bg-background text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -723,7 +723,7 @@ export function AdminContentManager({
                       is_published: checked ? current.is_published : false,
                     }))
                   }}
-                  className="mt-0.5 size-4 accent-[#7C3AED]"
+                  className="mt-0.5 size-4 accent-primary"
                 />
                 <span>
                   <span className="block text-sm font-medium">{t('adminApp.content.testimonialConfirm')}</span>
@@ -731,7 +731,7 @@ export function AdminContentManager({
                 </span>
               </label>
               {values.is_published && !values.is_verified_real ? (
-                <p role="alert" className="text-sm text-glow">{t('adminApp.content.testimonialAuthorRequired')}</p>
+                <p role="alert" className="text-sm text-danger">{t('adminApp.content.testimonialAuthorRequired')}</p>
               ) : null}
               {!values.is_verified_real ? (
                 <p><AdminBadge tone="warning">{t('adminApp.content.demoBadge')}</AdminBadge></p>
@@ -754,7 +754,7 @@ export function AdminContentManager({
             />
           </div>
           {table === 'testimonials' && values.is_published && !isTestimonialReady ? (
-            <p role="alert" className="text-sm text-glow">{t('adminApp.content.testimonialGateHint')}</p>
+            <p role="alert" className="text-sm text-danger">{t('adminApp.content.testimonialGateHint')}</p>
           ) : null}
           {formError ? <p role="alert" className="rounded-button border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{formError}</p> : null}
           <div className="flex flex-wrap gap-2">

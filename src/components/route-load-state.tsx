@@ -80,13 +80,13 @@ export function FriendlyErrorScreen({
   return (
     <main
       role="alert"
-      className="flex min-h-dvh items-center justify-center bg-void px-5 py-16 text-center text-photon"
+      className="flex min-h-dvh items-center justify-center bg-surface px-5 py-16 text-center text-foreground"
     >
       <section className="w-full max-w-xl">
         <svg
           aria-hidden="true"
           viewBox="0 0 160 120"
-          className="mx-auto mb-7 h-28 w-36 text-glow"
+          className="mx-auto mb-7 h-28 w-36 text-ring"
           fill="none"
         >
           <path
@@ -100,20 +100,20 @@ export function FriendlyErrorScreen({
             cy="66"
             rx="72"
             ry="22"
-            stroke="#22D3EE"
+            stroke="var(--accent)"
             strokeOpacity=".7"
             strokeWidth="1.5"
             transform="rotate(-18 80 66)"
           />
-          <circle cx="80" cy="66" r="5" fill="#E8EAF2" />
+          <circle cx="80" cy="66" r="5" fill="var(--foreground)" />
         </svg>
-        <p className="text-sm font-semibold text-glow">{t(`errors.${status}.eyebrow`)}</p>
+        <p className="text-sm font-semibold text-ring">{t(`errors.${status}.eyebrow`)}</p>
         <h1 className="mt-3 text-3xl font-semibold">{t(`errors.${status}.title`)}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-photon/75">
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {t(`errors.${status}.description`)}
         </p>
         {error || status === '500' ? (
-          <p className="mt-5 text-xs text-photon/60">
+          <p className="mt-5 text-xs text-muted-foreground">
             {t('errors.reference', { refCode: displayedRefCode })}
           </p>
         ) : null}

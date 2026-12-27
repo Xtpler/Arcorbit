@@ -331,7 +331,7 @@ export function SettingsManager({ initialTab, onOpenNotifications }: { initialTa
               onClick={() => setActiveTab(tab)}
               className={`inline-flex min-h-11 items-center gap-2 rounded-button border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 active
-                  ? 'border-gate-violet bg-gate-violet text-white'
+                  ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-line bg-background text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -427,7 +427,7 @@ export function SettingsManager({ initialTab, onOpenNotifications }: { initialTa
                             onClick={() => chooseSetting(setting.key)}
                             className={`min-h-10 w-full truncate rounded-button border px-3 py-2 text-start font-mono text-xs ${
                               selectedKey === setting.key
-                                ? 'border-glow/60 bg-card-strong'
+                                ? 'border-ring/60 bg-card-strong'
                                 : 'border-line bg-background hover:border-line-strong'
                             }`}
                           >
@@ -463,7 +463,7 @@ export function SettingsManager({ initialTab, onOpenNotifications }: { initialTa
                         className={`${adminTextareaClass} font-mono`}
                       />
                     </AdminField>
-                    {jsonError ? <p role="alert" className="text-sm text-glow">{jsonError}</p> : null}
+                    {jsonError ? <p role="alert" className="text-sm text-danger">{jsonError}</p> : null}
                     <div className="flex flex-wrap gap-2">
                       <Button type="submit" className="min-h-11" disabled={saveMutation.isPending}>
                         {saveMutation.isPending ? t('adminApp.saving') : t('adminApp.settings.saveJson')}

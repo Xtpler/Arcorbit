@@ -24,6 +24,7 @@ import {
   adminInputClass,
   adminTextareaClass,
 } from '@/components/admin/admin-ui'
+import { formatDate as formatWesternDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 import {
@@ -64,7 +65,7 @@ function csvCell(value: unknown): string {
 function formatDate(value: string, locale: string, withTime = true): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString(locale, withTime
+  return formatWesternDate(date, locale, withTime
     ? { dateStyle: 'medium', timeStyle: 'short' }
     : { dateStyle: 'medium' })
 }
@@ -606,7 +607,7 @@ export function LeadsManager({ focusId, onNavigate }: LeadsManagerProps) {
           >
             <Filter aria-hidden="true" className="size-4" />
             {t('adminApp.leads.filters')}
-            {hasActiveFilters ? <span className="size-1.5 rounded-full bg-cyan" aria-hidden="true" /> : null}
+            {hasActiveFilters ? <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" /> : null}
           </Button>
           <div className="hidden items-center gap-1 rounded-button border border-line bg-background p-1 lg:inline-flex" role="group" aria-label={t('adminApp.leads.title')}>
             <button
@@ -1084,7 +1085,7 @@ export function LeadsManager({ focusId, onNavigate }: LeadsManagerProps) {
                   {t('adminApp.leads.openDetails')}
                 </button>
               ) : null}
-              {downloadError ? <p role="alert" className="mt-1 text-xs text-glow">{downloadError}</p> : null}
+              {downloadError ? <p role="alert" className="mt-1 text-xs text-danger">{downloadError}</p> : null}
             </BriefSection>
 
             <section className="rounded-card border border-line bg-background p-3 sm:p-4">

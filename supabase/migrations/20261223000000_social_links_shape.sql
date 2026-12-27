@@ -11,7 +11,7 @@ begin;
 
 -- Replace the legacy placeholder contact email if it is still stored.
 update public.site_settings
-set value = jsonb_set(value, '{email}', to_jsonb('contact@arcorbit.dev'::text), true)
+set value = jsonb_set(value, '{email}', to_jsonb('hello@arcorbit.dev'::text), true)
 where key = 'contact'
   and value ->> 'email' = 'hello' || '@arcorbit.dev';
 

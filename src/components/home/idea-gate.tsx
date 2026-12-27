@@ -159,7 +159,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
       <div
         className={cn(
           'rounded-card border bg-card transition-colors duration-200 focus-within:border-accent-text/60 focus-within:ring-2 focus-within:ring-ring/30',
-          isOpen ? 'mx-auto max-w-2xl border-gate-violet/40' : 'border-line',
+          isOpen ? 'mx-auto max-w-2xl border-primary/40' : 'border-line',
         )}
       >
         <form onSubmit={handleSubmit} noValidate>

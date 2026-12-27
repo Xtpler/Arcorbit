@@ -153,7 +153,7 @@ export function PreviewFrame({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-card border border-line bg-card shadow-[0_18px_50px_-36px_rgba(76,29,149,0.45)]',
+        'overflow-hidden rounded-card border border-line bg-card shadow-lg',
         className,
       )}
     >
@@ -162,7 +162,7 @@ export function PreviewFrame({
           <span aria-hidden="true" className="hidden items-center gap-1.5 sm:flex">
             <span className="size-2 rounded-full bg-line-strong" />
             <span className="size-2 rounded-full bg-line-strong" />
-            <span className="size-2 rounded-full bg-cyan/70" />
+            <span className="size-2 rounded-full bg-accent/70" />
           </span>
           <span className="truncate text-xs font-semibold">
             {t('builder.livePreview')}
@@ -215,7 +215,7 @@ export function PreviewFrame({
       >
         <div
           className={cn(
-            'relative h-full w-full overflow-hidden rounded-button border border-line bg-white shadow-[0_12px_36px_-24px_rgba(5,6,10,0.65)]',
+            'relative h-full w-full overflow-hidden rounded-button border border-line bg-surface shadow-sm',
             DEVICES.find((item) => item.id === device)?.widthClass,
           )}
         >
@@ -230,7 +230,7 @@ export function PreviewFrame({
               sandbox="allow-scripts"
               referrerPolicy="no-referrer"
               onLoad={handleFrameLoad}
-              className="block h-full w-full border-0 bg-white"
+              className="block h-full w-full border-0 bg-surface"
             />
           ) : null}
 
@@ -258,7 +258,7 @@ export function PreviewFrame({
               role="alert"
               className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background/95 px-5 text-center"
             >
-              <AlertTriangle aria-hidden="true" className="size-7 text-glow" />
+              <AlertTriangle aria-hidden="true" className="size-7 text-ring" />
               <div className="max-w-sm">
                 <p className="text-sm font-semibold">{t('builder.previewErrorTitle')}</p>
                 <p
@@ -290,11 +290,11 @@ export function PreviewFrame({
             <div
               role="status"
               aria-live="polite"
-              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-white px-5 text-center"
+              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-surface px-5 text-center"
             >
               <LoaderCircle
                 aria-hidden="true"
-                className="size-6 text-gate-violet motion-safe:animate-spin"
+                className="size-6 text-ring motion-safe:animate-spin"
               />
               <p className="text-xs font-medium text-slate-600">
                 {t('builder.previewLoading')}

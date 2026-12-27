@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { formatUtcDate } from '@/lib/format'
 import { TurnstileField } from '@/components/security/turnstile-field'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
@@ -71,10 +72,7 @@ export function LegalPage({ document }: LegalPageProps) {
     return Math.max(2, Math.round(words / 180))
   }, [document, sections, t])
 
-  const lastUpdated = new Intl.DateTimeFormat(
-    language,
-    { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' },
-  ).format(new Date(`${LEGAL_LAST_UPDATED}T00:00:00Z`))
+  const lastUpdated = formatUtcDate(`${LEGAL_LAST_UPDATED}T00:00:00Z`, language)
 
   async function submitPrivacyRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -262,7 +260,7 @@ export function LegalPage({ document }: LegalPageProps) {
                   </div>
                   <div className="sm:col-span-2">
                     <TurnstileField key={captchaKey} onToken={onToken} onError={onCaptchaError} />
-                    {requestError ? <p role="alert" className="mt-2 text-sm text-glow">{requestError}</p> : null}
+                    {requestError ? <p role="alert" className="mt-2 text-sm text-danger">{requestError}</p> : null}
                   </div>
                   <div className="sm:col-span-2">
                     <Button type="submit" disabled={requesting || !turnstileToken}>

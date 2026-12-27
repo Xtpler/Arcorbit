@@ -42,7 +42,7 @@ function QuestionField({
       >
         <span
           aria-hidden="true"
-          className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gate-violet/15 font-mono text-sm font-semibold text-accent-text"
+          className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15 font-mono text-sm font-semibold text-accent-text"
         >
           {index + 1}
         </span>
@@ -104,7 +104,7 @@ export function IdeaClarify({ idea, onResolved, onReset }: IdeaClarifyProps) {
       </p>
 
       <div className="mt-2 flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-button border border-line bg-background text-cyan">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-button border border-line bg-background text-accent">
           <MessageCircleQuestion aria-hidden="true" className="size-5" />
         </span>
         <div className="min-w-0">

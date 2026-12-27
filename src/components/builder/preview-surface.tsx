@@ -114,7 +114,7 @@ export function PreviewSurface({
         className,
       )}
     >
-      <div className={cn('relative w-full bg-white', frameClassName)}>
+      <div className={cn('relative w-full bg-surface', frameClassName)}>
         <iframe
           key={attempt}
           ref={iframeRef}
@@ -123,15 +123,15 @@ export function PreviewSurface({
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           onLoad={handleFrameLoad}
-          className="block h-full w-full border-0 bg-white"
+          className="block h-full w-full border-0 bg-surface"
         />
         {status === 'loading' ? (
           <div
             role="status"
             aria-live="polite"
-            className="absolute inset-0 flex items-center justify-center bg-white px-5"
+            className="absolute inset-0 flex items-center justify-center bg-surface px-5"
           >
-            <p className="text-sm font-medium text-[#05060a]">
+            <p className="text-sm font-medium text-foreground">
               {t('home.ideaGate.preview.loadingFrame')}
             </p>
           </div>

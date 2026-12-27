@@ -193,7 +193,7 @@ export function ServicesPage() {
                     className="group flex h-full flex-col rounded-card border border-line bg-card p-5 transition-colors duration-200 hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <span className="flex size-10 items-center justify-center rounded-button border border-line bg-background text-accent-text transition-colors duration-200 group-hover:text-cyan">
+                      <span className="flex size-10 items-center justify-center rounded-button border border-line bg-background text-accent-text transition-colors duration-200 group-hover:text-accent">
                         <Icon className="size-5" />
                       </span>
                       <ArrowUpRight

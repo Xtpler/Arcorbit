@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase/client'
 
-export const CONTACT_EMAIL_FALLBACK = 'contact@arcorbit.dev'
+export const CONTACT_EMAIL_FALLBACK = 'hello@arcorbit.dev'
 
 export const SOCIAL_KEYS = ['instagram', 'linkedin', 'whatsapp', 'telegram'] as const
 
@@ -55,10 +55,21 @@ export function normalizeSocialLinks(value: unknown): SocialLinks {
   return links
 }
 
+function isPlaceholderSocialUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    const host = url.hostname.toLowerCase().replace(/^www\./, '')
+    return (host === 'linkedin.com' || host === 'instagram.com') &&
+      url.pathname.replace(/\/+$/, '') === ''
+  } catch {
+    return true
+  }
+}
+
 export function getEnabledSocialUrl(link: SocialLinkValue | undefined): string {
   if (link?.enabled !== true) return ''
   const url = link.url.trim()
-  return url && isValidHttpsUrl(url) ? url : ''
+  return url && isValidHttpsUrl(url) && !isPlaceholderSocialUrl(url) ? url : ''
 }
 
 function emptySocialLinks(): SocialLinks {

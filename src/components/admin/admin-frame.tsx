@@ -31,7 +31,7 @@ import { Link } from 'react-router-dom'
 import { AdminModal, AdminSkeleton } from '@/components/admin/admin-ui'
 import { Logo } from '@/components/brand/logo'
 import { NotificationBell } from '@/components/notifications/notification-bell'
-import { LanguageToggle } from '@/components/ui/language-toggle'
+import { LanguageSwitch } from '@/components/ui/language-switch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { cn } from '@/lib/utils'
 import { fetchAdminSearch, type AdminNavCounts } from '@/lib/supabase/admin'
@@ -88,7 +88,7 @@ function CountBadge({ value, className }: { value: number; className?: string })
   return (
     <span
       className={cn(
-        'inline-flex min-w-5 items-center justify-center rounded-full bg-gate-violet px-1.5 py-0.5 text-[10px] font-bold leading-none text-white',
+        'inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground',
         className,
       )}
     >
@@ -217,7 +217,7 @@ export function AdminFrame({
           ) : null}
           <Icon aria-hidden="true" className="size-5" />
           {badge > 0 ? (
-            <span aria-hidden="true" className="absolute end-1 top-1 size-2 rounded-full bg-gate-violet" />
+            <span aria-hidden="true" className="absolute end-1 top-1 size-2 rounded-full bg-primary" />
           ) : null}
         </button>
       )
@@ -319,7 +319,7 @@ export function AdminFrame({
       </aside>
 
       <div className={cn('min-w-0 transition-[padding] duration-200', collapsed ? 'lg:ps-20' : 'lg:ps-72')}>
-        <header className="sticky top-0 z-30 border-b border-line bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+        <header className="sticky top-0 z-30 border-b border-line bg-surface">
           <div className="mx-auto flex min-h-16 max-w-[1400px] items-center gap-2 px-4 sm:px-6">
             <Link
               to="/admin"
@@ -349,8 +349,8 @@ export function AdminFrame({
 
             <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
               <NotificationBell admin onOpenAll={() => navigate('notifications')} />
-              <LanguageToggle className="hidden sm:inline-flex" />
-              <ThemeToggle className="hidden sm:inline-flex" />
+              <LanguageSwitch />
+              <ThemeToggle />
               <div ref={accountRef} className="relative">
                 <button
                   type="button"
@@ -381,10 +381,6 @@ export function AdminFrame({
                         <ExternalLink aria-hidden="true" className="size-4" />
                         {t('adminApp.openPortal')}
                       </Link>
-                      <div className="flex items-center justify-between gap-2 px-1 sm:hidden">
-                        <LanguageToggle showLabel />
-                        <ThemeToggle />
-                      </div>
                       <button
                         type="button"
                         disabled={signingOut}
@@ -406,7 +402,7 @@ export function AdminFrame({
         </header>
 
         {signOutError ? (
-          <div role="alert" className="border-b border-line bg-card px-4 py-2 text-sm text-glow sm:px-6">
+          <div role="alert" className="border-b border-line bg-card px-4 py-2 text-sm text-danger sm:px-6">
             {t('admin.actionError')}
           </div>
         ) : null}
@@ -436,7 +432,7 @@ export function AdminFrame({
 
       <nav
         aria-label={t('adminApp.mobileNav')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <div className="mx-auto grid max-w-xl grid-cols-5">
           {mobileTabs.map((tab) => {
@@ -459,7 +455,7 @@ export function AdminFrame({
                 <span className="relative">
                   <Icon aria-hidden="true" className="size-5" />
                   {tab.badge && tab.badge > 0 ? (
-                    <span aria-hidden="true" className="absolute -end-2 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-gate-violet px-1 text-[9px] font-bold leading-4 text-white">
+                    <span aria-hidden="true" className="absolute -end-2 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold leading-4 text-primary-foreground">
                       {tab.badge > 99 ? '99+' : tab.badge}
                     </span>
                   ) : null}
@@ -647,7 +643,7 @@ function CommandPalette({
               <AdminSkeleton className="h-12" />
             </div>
           ) : searchQuery.isError ? (
-            <p role="alert" className="px-1 py-4 text-sm text-glow">{t('adminApp.errorTitle')}</p>
+            <p role="alert" className="px-1 py-4 text-sm text-danger">{t('adminApp.errorTitle')}</p>
           ) : flatResults.length === 0 ? (
             <p className="px-1 py-4 text-sm text-muted-foreground">{t('adminApp.noResults')}</p>
           ) : (

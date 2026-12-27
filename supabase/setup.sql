@@ -815,7 +815,7 @@ on conflict (slug) do update set
 
 insert into public.site_settings (key, value) values
 ('brand', '{"name_ar":"أركوربت","name_en":"Arcorbit"}'::jsonb),
-('contact', '{"email":"contact@arcorbit.dev","phone":""}'::jsonb),
+('contact', '{"email":"hello@arcorbit.dev","phone":""}'::jsonb),
 ('social_links', '{"instagram":{"url":"","enabled":false},"linkedin":{"url":"","enabled":false},"whatsapp":{"url":"","enabled":false},"telegram":{"url":"","enabled":false}}'::jsonb)
 on conflict (key) do update set value = excluded.value;
 

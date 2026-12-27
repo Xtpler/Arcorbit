@@ -164,7 +164,7 @@ export function PublicLayout() {
       {floatingAllowed && !footerVisible ? (
         <Link
           to="/start"
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] end-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-accent/40 bg-card/95 px-4 text-sm font-medium text-foreground shadow-lg backdrop-blur sm:hidden print:hidden"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] end-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-card px-4 text-sm font-medium text-foreground shadow-lg sm:hidden print:hidden"
         >
           {t('nav.startProject')}
           <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />

@@ -1,4 +1,3 @@
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Eye, EyeOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,9 +5,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { toast } from 'sonner'
 
-import { Logo } from '@/components/brand/logo'
 import { OrbitAuthShell } from '@/components/auth/orbit-auth-shell'
-import { TurnstileField } from '@/components/security/turnstile-field'
+import { TurnstileField, type TurnstileErrorReason } from '@/components/security/turnstile-field'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -22,31 +20,6 @@ function GoogleMark() {
   )
 }
 
-function OrbitSphere({ className, delay = 0, size = 180 }: { className?: string; delay?: number; size?: number }) {
-  return (
-    <motion.div className={className} aria-hidden="true" style={{ width: size, height: size }}
-      animate={{ y: [0, -10, 0], x: [0, 6, 0] }}
-      transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut', delay }}>
-      <svg viewBox="0 0 200 200" className="size-full">
-        <defs>
-          <radialGradient id={`oa-sphere-${size}-${delay}`} cx="35%" cy="30%" r="75%">
-            <stop offset="0%" stopColor="#A78BFA" stopOpacity="0.9" />
-            <stop offset="45%" stopColor="#6D28D9" stopOpacity="0.75" />
-            <stop offset="100%" stopColor="#08070D" stopOpacity="0.95" />
-          </radialGradient>
-        </defs>
-        <circle cx="100" cy="100" r="92" fill={`url(#oa-sphere-${size}-${delay})`} />
-        <ellipse cx="100" cy="100" rx="118" ry="34" fill="none" stroke="#22D3EE" strokeOpacity="0.45" strokeWidth="1" transform="rotate(-18 100 100)" />
-        <ellipse cx="100" cy="100" rx="118" ry="34" fill="none" stroke="#8B5CF6" strokeOpacity="0.2" strokeWidth="0.8" transform="rotate(18 100 100)" />
-        <circle cx="192" cy="58" r="3" fill="#22D3EE" />
-        <circle cx="72" cy="58" r="10" fill="#FFFFFF" fillOpacity="0.06" />
-      </svg>
-    </motion.div>
-  )
-}
-
-type AuthMode = 'signin' | 'signup' | 'reset'
-type ResetStep = 'email' | 'otp' | 'newPassword' | 'done'
 const AUTH_THROTTLE_KEY = 'arcorbit-auth-last-submit'
 const OTP_LENGTH = 8
 const RESEND_COOLDOWN_SECONDS = 60
@@ -61,12 +34,19 @@ function getReturnPath(state: unknown, fallback = '/portal'): string {
     : fallback
 }
 
+function isLocalDev(): boolean {
+  return (
+    import.meta.env.DEV &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  )
+}
+
 export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) {
   const { t } = useTranslation()
   const { user, loading, error: sessionError } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
-  const [mode, setMode] = useState<AuthMode>('signin')
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin')
   const [busy, setBusy] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -75,7 +55,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [captchaKey, setCaptchaKey] = useState(0)
-  const [resetStep, setResetStep] = useState<ResetStep>('email')
+  const [resetStep, setResetStep] = useState<'email' | 'otp' | 'newPassword' | 'done'>('email')
   const [resetEmail, setResetEmail] = useState('')
   const [otpValue, setOtpValue] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -85,12 +65,9 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
   const startedAt = useRef(0)
   const formRef = useRef<HTMLFormElement>(null)
   const otpRefs = useRef<Array<HTMLInputElement | null>>([])
-  const onToken = useCallback((token: string) => {
-    setTurnstileToken(token)
-  }, [])
-  const onCaptchaError = useCallback(() => {
-    setTurnstileToken('')
-  }, [])
+
+  useDocumentTitle(t(adminOnly ? 'admin.loginTitle' : 'portal.dashboard'))
+
   useEffect(() => {
     startedAt.current = Date.now()
   }, [])
@@ -101,7 +78,39 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
     return () => window.clearInterval(id)
   }, [resendIn])
 
-  function resetAuthForm(nextMode: AuthMode) {
+  const setFriendlyError = useCallback((text: string) => {
+    setMessage('')
+    setError(text)
+  }, [])
+
+  const captchaErrorText = useCallback(
+    (_reason?: TurnstileErrorReason) =>
+      isLocalDev() ? t('security.turnstileMissingDev') : t('security.turnstileFriendly'),
+    [t],
+  )
+
+  const onToken = useCallback((token: string) => {
+    setTurnstileToken(token)
+    if (token) setError('')
+  }, [])
+
+  const onCaptchaError = useCallback(
+    (reason: TurnstileErrorReason) => {
+      setTurnstileToken('')
+      setFriendlyError(captchaErrorText(reason))
+    },
+    [captchaErrorText, setFriendlyError],
+  )
+
+  // One retry action for every error; it also resets the Turnstile widget.
+  function retryAuth() {
+    setError('')
+    setMessage('')
+    setTurnstileToken('')
+    setCaptchaKey((current) => current + 1)
+  }
+
+  function resetAuthForm(nextMode: 'signin' | 'signup' | 'reset') {
     const wasRecovery = passwordRecoveryMode
     formRef.current?.reset()
     setMode(nextMode)
@@ -123,17 +132,6 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
       void supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
     }
   }
-  useDocumentTitle(t(adminOnly ? 'admin.loginTitle' : 'portal.dashboard'))
-
-  const reduceMotion = useReducedMotion()
-  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
-  const isSignUp = mode === 'signup'
-  const panelTransition = reduceMotion
-    ? ({ duration: 0 } as const)
-    : ({ duration: 0.55, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] })
-  const fadeTransition = reduceMotion
-    ? ({ duration: 0 } as const)
-    : ({ duration: 0.28, ease: 'easeOut' as const })
 
   if (!loading && user && !passwordRecoveryMode) {
     return (
@@ -153,7 +151,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
     setError('')
     const values = new FormData(event.currentTarget)
     const email = String(values.get('email') ?? '').trim()
-    const password = String(values.get('password') ?? '')
+    const passwordValue = String(values.get('password') ?? '')
     const name = String(values.get('name') ?? '').trim()
     const honeypot = String(values.get('companyWebsite') ?? '').trim()
     const parsedEmail = z.string().trim().email().max(254).safeParse(email)
@@ -163,34 +161,39 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
       : z.string().min(1).max(128)
 
     if (mode !== 'reset' || resetStep === 'email') {
-      if (!parsedEmail.success || (mode === 'signup' && !parsedName.success) || (mode !== 'reset' && !passwordSchema.safeParse(password).success)) {
+      if (!parsedEmail.success || (mode === 'signup' && !parsedName.success) || (mode !== 'reset' && !passwordSchema.safeParse(passwordValue).success)) {
         setError(t('portal.invalidCredentials'))
         setBusy(false)
         return
       }
     }
 
-    if (!(mode === 'reset' && resetStep === 'newPassword')) {
-      if (!turnstileToken) {
-        setError(t('security.turnstileFailed'))
-        setBusy(false)
-        return
-      }
+    const showTurnstile = !(mode === 'reset' && (resetStep === 'newPassword' || resetStep === 'done'))
+    if (showTurnstile && !turnstileToken) {
+      setError(captchaErrorText())
+      setBusy(false)
+      return
     }
     if (honeypot) { setBusy(false); return }
     if (Date.now() - startedAt.current < 3000) {
-      setError(t('security.waitBeforeSubmit'))
+      setError(t('security.waitShort'))
       setBusy(false)
       return
     }
     let lastSubmit = 0
     try { lastSubmit = Number(window.sessionStorage.getItem(AUTH_THROTTLE_KEY) ?? 0) } catch { lastSubmit = 0 }
     if (Date.now() - lastSubmit < 30_000) {
-      setError(t('security.throttle'))
+      setError(t('security.rateShort'))
       setBusy(false)
       return
     }
-    try { window.sessionStorage.setItem(AUTH_THROTTLE_KEY, String(Date.now())) } catch { setError(t('portal.authError')); setBusy(false); return }
+    try {
+      window.sessionStorage.setItem(AUTH_THROTTLE_KEY, String(Date.now()))
+    } catch {
+      setError(t('security.authFriendlyError'))
+      setBusy(false)
+      return
+    }
 
     let completed = false
     try {
@@ -198,18 +201,11 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
         if (resetStep === 'email') {
           const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { captchaToken: turnstileToken })
           // Do not reveal whether the email exists.
-          if (resetError) {
-            const msg = (resetError.message || '').toLowerCase()
-            if (msg.includes('captcha')) setError(t('security.turnstileFailed'))
-            else if (msg.includes('rate') || msg.includes('too many')) setError(t('security.throttle'))
-            else {
-              completed = true
-              setResetEmail(email)
-              setResetStep('otp')
-              setOtpValue('')
-              setResendIn(RESEND_COOLDOWN_SECONDS)
-              setMessage(t('auth.otpSent'))
-            }
+          const msg = (resetError?.message || '').toLowerCase()
+          if (msg.includes('captcha')) {
+            setError(captchaErrorText())
+          } else if (msg.includes('rate') || msg.includes('too many')) {
+            setError(t('security.rateShort'))
           } else {
             completed = true
             setResetEmail(email)
@@ -231,9 +227,9 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
             type: 'recovery',
           })
           if (verifyError) {
-            const msg = (verifyError.message || '').toLowerCase()
-            if (msg.includes('expired')) setError(t('auth.otpExpired'))
-            else setError(t('auth.otpInvalid'))
+            setError((verifyError.message || '').toLowerCase().includes('expired')
+              ? t('auth.otpExpired')
+              : t('auth.otpInvalid'))
           } else {
             completed = true
             setPasswordRecoveryMode(true)
@@ -245,8 +241,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
         } else if (resetStep === 'newPassword') {
           const next = newPassword
           const confirm = confirmPassword
-          const passSchema = z.string().min(10).max(128)
-          if (!passSchema.safeParse(next).success) {
+          if (!z.string().min(10).max(128).safeParse(next).success) {
             setError(t('auth.passwordRule'))
             setBusy(false)
             return
@@ -258,7 +253,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
           }
           const { error: updateError } = await supabase.auth.updateUser({ password: next })
           if (updateError) {
-            setError(t('portal.authError'))
+            setError(t('security.authFriendlyError'))
           } else {
             completed = true
             setResetStep('done')
@@ -266,13 +261,12 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
             setNewPassword('')
             setConfirmPassword('')
             try { await supabase.auth.signOut({ scope: 'local' }) } catch { /* ignore */ }
-            // keep passwordRecoveryMode true until user returns to sign-in
           }
         }
       } else if (mode === 'signup') {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
-          password,
+          password: passwordValue,
           options: {
             data: { full_name: name },
             emailRedirectTo: `${window.location.origin}/portal`,
@@ -280,7 +274,9 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
           },
         })
         if (signUpError) {
-          setError(t('portal.authError'))
+          setError((signUpError.message || '').toLowerCase().includes('captcha')
+            ? captchaErrorText()
+            : t('security.authFriendlyError'))
         } else if (data.session) {
           completed = true
           toast.success(t('notifications.signedIn'))
@@ -292,11 +288,14 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,
-          password,
+          password: passwordValue,
           options: { captchaToken: turnstileToken },
         })
         if (signInError) {
-          setError(t('portal.authError'))
+          const msg = (signInError.message || '').toLowerCase()
+          setError(msg.includes('captcha')
+            ? captchaErrorText()
+            : t('security.authFriendlyError'))
         } else {
           completed = true
           toast.success(t('notifications.signedIn'))
@@ -304,7 +303,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
         }
       }
     } catch {
-      setError(t('portal.authError'))
+      setError(t('security.authFriendlyError'))
     } finally {
       setBusy(false)
       setTurnstileToken('')
@@ -315,16 +314,22 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
 
   async function resendOtp() {
     if (busy || resendIn > 0 || !resetEmail) return
-    if (!turnstileToken) { setError(t('security.turnstileFailed')); return }
+    if (!turnstileToken) { setFriendlyError(captchaErrorText()); return }
     setBusy(true)
     setError('')
     setMessage('')
     try {
-      await supabase.auth.resetPasswordForEmail(resetEmail, { captchaToken: turnstileToken })
-      setMessage(t('auth.otpSent'))
-      setResendIn(RESEND_COOLDOWN_SECONDS)
+      const { error: resendError } = await supabase.auth.resetPasswordForEmail(resetEmail, { captchaToken: turnstileToken })
+      if (resendError) {
+        setError((resendError.message || '').toLowerCase().includes('captcha')
+          ? captchaErrorText()
+          : t('security.authFriendlyError'))
+      } else {
+        setMessage(t('auth.otpSent'))
+        setResendIn(RESEND_COOLDOWN_SECONDS)
+      }
     } catch {
-      setError(t('portal.authError'))
+      setError(t('security.authFriendlyError'))
     } finally {
       setBusy(false)
       setTurnstileToken('')
@@ -334,21 +339,22 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
 
   async function continueWithGoogle() {
     if (!turnstileToken) {
+      setFriendlyError(captchaErrorText())
       return
     }
     if (Date.now() - startedAt.current < 3000) {
-      setError(t('security.waitBeforeSubmit'))
+      setError(t('security.waitShort'))
       return
     }
     try {
       const lastSubmit = Number(window.sessionStorage.getItem(AUTH_THROTTLE_KEY) ?? 0)
       if (Date.now() - lastSubmit < 30_000) {
-        setError(t('security.throttle'))
+        setError(t('security.rateShort'))
         return
       }
       window.sessionStorage.setItem(AUTH_THROTTLE_KEY, String(Date.now()))
     } catch {
-      setError(t('portal.authError'))
+      setError(t('security.authFriendlyError'))
       return
     }
     setBusy(true)
@@ -356,11 +362,9 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
     setError('')
     try {
       const { data: verification, error: verificationRequestError } =
-        await supabase.functions.invoke('verify-turnstile', {
-          body: { token: turnstileToken },
-        })
+        await supabase.functions.invoke('verify-turnstile', { body: { token: turnstileToken } })
       if (verificationRequestError || verification?.success !== true) {
-        setError(t('security.turnstileFailed'))
+        setError(captchaErrorText())
         return
       }
 
@@ -399,227 +403,228 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
     }
   }
 
-
-  const formPanel = (panelMode: 'signin' | 'signup') => {
-    const active = panelMode === 'signin' ? mode !== 'signup' : mode === 'signup'
-    const panelIsReset = panelMode === 'signin' && mode === 'reset'
-    const title = panelIsReset
-      ? (resetStep === 'otp' ? t('auth.otpTitle') : resetStep === 'newPassword' ? t('auth.newPasswordTitle') : resetStep === 'done' ? t('auth.passwordUpdatedTitle') : t('portal.resetTitle'))
-      : panelMode === 'signup' ? t('portal.signUp') : t('portal.signInTitle')
-    const description = panelIsReset
-      ? (resetStep === 'otp' ? t('auth.otpDescription') : resetStep === 'newPassword' ? t('auth.newPasswordDescription') : resetStep === 'done' ? t('auth.passwordUpdatedDescription') : t('auth.resetDescription'))
-      : panelMode === 'signup' ? t('auth.signUpBody') : t('auth.signInBody')
-    const submitLabel = panelIsReset
-      ? (resetStep === 'otp' ? (busy ? t('auth.verifying') : t('auth.verifyCode')) : resetStep === 'newPassword' ? (busy ? t('auth.updatingPassword') : t('auth.updatePassword')) : resetStep === 'done' ? t('portal.backToSignIn') : (busy ? t('portal.sending') : t('auth.sendCode')))
-      : panelMode === 'signup'
-        ? (busy ? t('portal.signingUp') : t('portal.signUp'))
-        : (busy ? t('portal.signingIn') : t('portal.signIn'))
-
-    const showTurnstile = !(panelIsReset && (resetStep === 'newPassword' || resetStep === 'done'))
-    const submitDisabled = busy || (showTurnstile && !turnstileToken)
-
-    return (
-      <div className={`orbit-auth-panel ${active ? 'is-active' : ''} ${panelMode === 'signup' ? 'is-signup' : 'is-signin'}`}>
-        <div className="orbit-auth-panel-inner">
-          <p className="orbit-auth-card-eyebrow">{adminOnly ? t('admin.title') : t('auth.orbit.eyebrow')}</p>
-          <h1 className="orbit-auth-card-title">{title}</h1>
-          <p className="orbit-auth-card-description">{description}</p>
-          {sessionError && !passwordRecoveryMode ? <p role="alert" className="orbit-auth-error">{sessionError}</p> : null}
-          <AnimatePresence mode="wait" initial={false}>
-            {message ? (
-              <motion.p key={message} role="status" className="orbit-auth-notice" initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={fadeTransition}>{message}</motion.p>
-            ) : null}
-          </AnimatePresence>
-          <AnimatePresence mode="wait" initial={false}>
-            {error ? (
-              <motion.p key={error} role="alert" className="orbit-auth-error" initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={fadeTransition}>{error}</motion.p>
-            ) : null}
-          </AnimatePresence>
-
-          {active ? (
-            <>
-              {panelIsReset && resetStep === 'done' ? (
-                <div className="orbit-auth-form">
-                  <Button type="button" className="oa-primary-button w-full" onClick={() => resetAuthForm('signin')}>{t('portal.backToSignIn')}</Button>
-                </div>
-              ) : (
-                <form ref={formRef} className="orbit-auth-form" onSubmit={handleSubmit}>
-                  <input type="text" name="companyWebsite" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-
-                  {mode === 'signup' && panelMode === 'signup' ? (
-                    <label className="orbit-auth-label">
-                      {t('portal.name')}
-                      <input name="name" type="text" autoComplete="name" required className="orbit-auth-input" />
-                    </label>
-                  ) : null}
-
-                  {(!panelIsReset || resetStep === 'email') ? (
-                    <label className="orbit-auth-label">
-                      {t('portal.email')}
-                      <input name="email" type="email" autoComplete="email" required className="orbit-auth-input" defaultValue={resetStep === 'email' ? resetEmail : undefined} />
-                    </label>
-                  ) : null}
-
-                  {panelIsReset && resetStep === 'otp' ? (
-                    <div className="orbit-auth-label">
-                      <span>{t('auth.otpLabel')}</span>
-                      <div className="orbit-auth-otp" dir="ltr">
-                        {Array.from({ length: OTP_LENGTH }).map((_, i) => (
-                          <input
-                            key={i}
-                            ref={(el) => { otpRefs.current[i] = el }}
-                            inputMode="numeric"
-                            autoComplete={i === 0 ? 'one-time-code' : 'off'}
-                            pattern="[0-9]*"
-                            maxLength={1}
-                            className="orbit-auth-otp-input"
-                            value={otpValue[i] ?? ''}
-                            aria-label={`${t('auth.otpDigit')} ${i + 1}`}
-                            onChange={(e) => {
-                              const digit = e.target.value.replace(/\D/g, '').slice(-1)
-                              const chars = otpValue.padEnd(OTP_LENGTH, ' ').split('').map((c) => (c === ' ' ? '' : c))
-                              chars[i] = digit
-                              const next = chars.join('').slice(0, OTP_LENGTH)
-                              setOtpValue(next)
-                              if (digit && i < OTP_LENGTH - 1) otpRefs.current[i + 1]?.focus()
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Backspace' && !otpValue[i] && i > 0) otpRefs.current[i - 1]?.focus()
-                            }}
-                            onPaste={(e) => {
-                              const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LENGTH)
-                              if (!pasted) return
-                              e.preventDefault()
-                              setOtpValue(pasted)
-                              const focusIndex = Math.min(pasted.length, OTP_LENGTH - 1)
-                              otpRefs.current[focusIndex]?.focus()
-                            }}
-                          />
-                        ))}
-                      </div>
-                      <div className="orbit-auth-resend-row">
-                        <button type="button" className="orbit-auth-link" disabled={busy || resendIn > 0} onClick={() => void resendOtp()}>
-                          {resendIn > 0 ? `${t('auth.resendCodeIn')} ${resendIn}s` : t('auth.resendCode')}
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {panelIsReset && resetStep === 'newPassword' ? (
-                    <>
-                      <label className="orbit-auth-label">
-                        {t('auth.newPassword')}
-                        <div className="orbit-auth-password-wrap">
-                          <input name="newPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="orbit-auth-input orbit-auth-input-password" />
-                          <button type="button" className="orbit-auth-password-toggle" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? t('portal.hidePassword') : t('portal.showPassword')} aria-pressed={showPassword}>
-                            {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
-                          </button>
-                        </div>
-                      </label>
-                      <label className="orbit-auth-label">
-                        {t('auth.confirmPassword')}
-                        <input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="orbit-auth-input" />
-                      </label>
-                      <p className="orbit-auth-strength-text">{t('auth.passwordRule')}</p>
-                    </>
-                  ) : null}
-
-                  {!panelIsReset && mode !== 'reset' ? (
-                    <div className="orbit-auth-label">
-                      <span>{t('portal.password')}</span>
-                      <div className="orbit-auth-password-wrap">
-                        <input name="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required value={password} onChange={(e) => setPassword(e.target.value)} className="orbit-auth-input orbit-auth-input-password" />
-                        <button type="button" className="orbit-auth-password-toggle" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? t('portal.hidePassword') : t('portal.showPassword')} aria-pressed={showPassword}>
-                          {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
-                        </button>
-                      </div>
-                      {mode === 'signup' && panelMode === 'signup' ? <p className="orbit-auth-strength-text">{t('auth.passwordRule')}</p> : null}
-                    </div>
-                  ) : null}
-
-                  {mode === 'signin' && panelMode === 'signin' && !adminOnly ? (
-                    <div className="orbit-auth-forgot-row">
-                      <button type="button" className="orbit-auth-link" onClick={() => resetAuthForm('reset')}>{t('portal.forgotPassword')}</button>
-                    </div>
-                  ) : null}
-
-                  {showTurnstile ? <TurnstileField key={captchaKey} onToken={onToken} onError={onCaptchaError} /> : null}
-                  <Button type="submit" className="oa-primary-button w-full" disabled={submitDisabled}>{submitLabel}</Button>
-                </form>
-              )}
-            </>
-          ) : null}
-
-          {active && mode !== 'reset' && !adminOnly ? (
-            <>
-              <div className="orbit-auth-divider"><span>{t('portal.or')}</span></div>
-              <Button type="button" variant="secondary" disabled={busy || !turnstileToken} onClick={() => void continueWithGoogle()} className="oa-google-button w-full">
-                <GoogleMark />
-                {googleBusy ? t('portal.googleRedirecting') : t('portal.google')}
-              </Button>
-            </>
-          ) : null}
-
-          {active && panelIsReset && resetStep !== 'done' ? (
-            <div className="orbit-auth-reset-back">
-              <button type="button" className="orbit-auth-link" onClick={() => resetAuthForm('signin')}>{t('portal.backToSignIn')}</button>
-            </div>
-          ) : null}
-
-          {active && panelMode === 'signin' && mode !== 'reset' && !adminOnly ? (
-            <p className="orbit-auth-switch-copy">{t('auth.noAccount')} <button type="button" className="orbit-auth-link orbit-auth-inline-link" onClick={() => resetAuthForm('signup')}>{t('portal.signUp')}</button></p>
-          ) : null}
-          {active && panelMode === 'signup' && mode === 'signup' ? (
-            <p className="orbit-auth-switch-copy">{t('auth.haveAccount')} <button type="button" className="orbit-auth-link orbit-auth-inline-link" onClick={() => resetAuthForm('signin')}>{t('portal.signIn')}</button></p>
-          ) : null}
-          <p className="orbit-auth-secure-note">{t('auth.securePortal')}</p>
-        </div>
-      </div>
-    )
-  }
+  const isSignUp = mode === 'signup'
+  const isReset = mode === 'reset'
+  const title = isReset
+    ? (resetStep === 'otp' ? t('auth.otpTitle') : resetStep === 'newPassword' ? t('auth.newPasswordTitle') : resetStep === 'done' ? t('auth.passwordUpdatedTitle') : t('portal.resetTitle'))
+    : isSignUp ? t('auth.overlay.signUpTitle') : adminOnly ? t('admin.title') : t('portal.signInTitle')
+  const description = isReset
+    ? (resetStep === 'otp' ? t('auth.otpDescription') : resetStep === 'newPassword' ? t('auth.newPasswordDescription') : resetStep === 'done' ? t('auth.passwordUpdatedDescription') : t('auth.resetDescription'))
+    : isSignUp ? t('auth.signUpBody') : t('auth.signInBody')
+  const submitLabel = isReset
+    ? (resetStep === 'otp' ? (busy ? t('auth.verifying') : t('auth.verifyCode')) : resetStep === 'newPassword' ? (busy ? t('auth.updatingPassword') : t('auth.updatePassword')) : resetStep === 'done' ? t('portal.backToSignIn') : (busy ? t('portal.sending') : t('auth.sendCode')))
+    : isSignUp
+      ? (busy ? t('portal.signingUp') : t('portal.signUp'))
+      : (busy ? t('portal.signingIn') : t('portal.signIn'))
+  const showTurnstile = !(isReset && (resetStep === 'newPassword' || resetStep === 'done'))
+  const submitDisabled = busy || (showTurnstile && !turnstileToken)
+  const displayedError = error || (sessionError && !passwordRecoveryMode ? t('security.authFriendlyError') : '')
 
   return (
     <OrbitAuthShell>
-      <div className="orbit-auth-stage" dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className={`orbit-auth-card-shell ${adminOnly ? 'is-admin' : ''} ${isSignUp ? 'is-signup' : 'is-signin'}`}>
+      <div className="orbit-auth-stage">
+        <div className={`orbit-auth-card-shell ${adminOnly ? 'is-admin' : ''}`}>
           {!adminOnly ? (
-            <div className="orbit-auth-mobile-switch">
-              <button type="button" className={`orbit-auth-mode-button ${mode !== 'signup' ? 'is-active' : ''}`} onClick={() => resetAuthForm('signin')} aria-pressed={mode !== 'signup'}>{t('portal.signIn')}</button>
-              <button type="button" className={`orbit-auth-mode-button ${mode === 'signup' ? 'is-active' : ''}`} onClick={() => resetAuthForm('signup')} aria-pressed={mode === 'signup'}>{t('portal.signUp')}</button>
+            <div className="orbit-auth-mode-switch">
+              <button
+                type="button"
+                className={`orbit-auth-mode-button ${!isSignUp ? 'is-active' : ''}`}
+                onClick={() => resetAuthForm('signin')}
+                aria-pressed={!isSignUp}
+              >
+                {t('portal.signIn')}
+              </button>
+              <button
+                type="button"
+                className={`orbit-auth-mode-button ${isSignUp ? 'is-active' : ''}`}
+                onClick={() => resetAuthForm('signup')}
+                aria-pressed={isSignUp}
+              >
+                {t('portal.signUp')}
+              </button>
             </div>
           ) : null}
+
           <div className="orbit-auth-panels">
-            {formPanel('signin')}
-            {!adminOnly ? formPanel('signup') : null}
-            {!adminOnly ? (
-              <motion.div className="orbit-auth-overlay" initial={false} animate={{ x: isSignUp ? '0%' : (isRtl ? '-100%' : '100%') }} transition={panelTransition}>
-                <div className="orbit-auth-overlay-inner">
-                  <div className="orbit-auth-overlay-spheres" aria-hidden="true">
-                    <OrbitSphere className="oa-sphere oa-sphere-a" size={220} delay={0} />
-                    <OrbitSphere className="oa-sphere oa-sphere-b" size={120} delay={1.2} />
-                    <div className="oa-orbit-dot oa-orbit-dot-a" />
-                    <div className="oa-orbit-dot oa-orbit-dot-b" />
-                  </div>
-                  <div className="orbit-auth-overlay-content">
-                    <div className="orbit-auth-overlay-brand">
-                      <Logo className="size-11" />
-                      <span className="orbit-auth-overlay-wordmark">{t('brand.name')}</span>
-                    </div>
-                    <p className="orbit-auth-overlay-eyebrow">{t('brand.tagline')}</p>
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.div key={isSignUp ? 'signup' : 'signin'} initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -10 }} transition={fadeTransition}>
-                        <h2 className="orbit-auth-overlay-title">{isSignUp ? t('auth.overlay.signUpTitle') : t('auth.overlay.signInTitle')}</h2>
-                        <p className="orbit-auth-overlay-text">{isSignUp ? t('auth.overlay.signUpBody') : t('auth.overlay.signInBody')}</p>
-                      </motion.div>
-                    </AnimatePresence>
-                    <button type="button" className="orbit-auth-overlay-cta" onClick={() => resetAuthForm(isSignUp ? 'signin' : 'signup')}>
-                      {isSignUp ? t('portal.signIn') : t('portal.signUp')}
+            <section className="orbit-auth-panel">
+              <div className="orbit-auth-panel-inner">
+                <p className="orbit-auth-card-eyebrow">{adminOnly ? t('admin.title') : t('brand.studio')}</p>
+                <h1 className="orbit-auth-card-title">{title}</h1>
+                <p className="orbit-auth-card-description">{description}</p>
+
+                {displayedError ? (
+                  <div role="alert" className="orbit-auth-error">
+                    <span>{displayedError}</span>
+                    <button type="button" className="orbit-auth-link" onClick={retryAuth}>
+                      {t('security.retryAction')}
                     </button>
                   </div>
-                </div>
-              </motion.div>
+                ) : message ? (
+                  <p role="status" className="orbit-auth-notice">{message}</p>
+                ) : null}
+
+                {isReset && resetStep === 'done' ? (
+                  <Button type="button" className="oa-primary-button w-full" onClick={() => resetAuthForm('signin')}>
+                    {t('portal.backToSignIn')}
+                  </Button>
+                ) : (
+                  <form ref={formRef} className="orbit-auth-form" onSubmit={handleSubmit}>
+                    <input type="text" name="companyWebsite" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+
+                    {isSignUp ? (
+                      <label className="orbit-auth-label">
+                        {t('portal.name')}
+                        <input name="name" type="text" autoComplete="name" required className="orbit-auth-input" />
+                      </label>
+                    ) : null}
+
+                    {(!isReset || resetStep === 'email') ? (
+                      <label className="orbit-auth-label">
+                        {t('portal.email')}
+                        <input name="email" type="email" autoComplete="email" required className="orbit-auth-input" defaultValue={resetStep === 'email' ? resetEmail : undefined} />
+                      </label>
+                    ) : null}
+
+                    {isReset && resetStep === 'otp' ? (
+                      <div className="orbit-auth-label">
+                        <span>{t('auth.otpLabel')}</span>
+                        <div className="orbit-auth-otp" dir="ltr">
+                          {Array.from({ length: OTP_LENGTH }).map((_, i) => (
+                            <input
+                              key={i}
+                              ref={(el) => { otpRefs.current[i] = el }}
+                              inputMode="numeric"
+                              autoComplete={i === 0 ? 'one-time-code' : 'off'}
+                              pattern="[0-9]*"
+                              maxLength={1}
+                              className="orbit-auth-otp-input"
+                              value={otpValue[i] ?? ''}
+                              aria-label={`${t('auth.otpDigit')} ${i + 1}`}
+                              onChange={(e) => {
+                                const digit = e.target.value.replace(/\D/g, '').slice(-1)
+                                const chars = otpValue.padEnd(OTP_LENGTH, ' ').split('').map((c) => (c === ' ' ? '' : c))
+                                chars[i] = digit
+                                const next = chars.join('').slice(0, OTP_LENGTH)
+                                setOtpValue(next)
+                                if (digit && i < OTP_LENGTH - 1) otpRefs.current[i + 1]?.focus()
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Backspace' && !otpValue[i] && i > 0) otpRefs.current[i - 1]?.focus()
+                              }}
+                              onPaste={(e) => {
+                                const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LENGTH)
+                                if (!pasted) return
+                                e.preventDefault()
+                                setOtpValue(pasted)
+                                const focusIndex = Math.min(pasted.length, OTP_LENGTH - 1)
+                                otpRefs.current[focusIndex]?.focus()
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <div className="orbit-auth-resend-row">
+                          <button type="button" className="orbit-auth-link" disabled={busy || resendIn > 0} onClick={() => void resendOtp()}>
+                            {resendIn > 0 ? `${t('auth.resendCodeIn')} ${resendIn}s` : t('auth.resendCode')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {isReset && resetStep === 'newPassword' ? (
+                      <>
+                        <label className="orbit-auth-label">
+                          {t('auth.newPassword')}
+                          <div className="orbit-auth-password-wrap">
+                            <input name="newPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="orbit-auth-input orbit-auth-input-password" />
+                            <button type="button" className="orbit-auth-password-toggle" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? t('portal.hidePassword') : t('portal.showPassword')} aria-pressed={showPassword}>
+                              {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                              <span>{showPassword ? t('portal.hideShort') : t('portal.showShort')}</span>
+                            </button>
+                          </div>
+                        </label>
+                        <label className="orbit-auth-label">
+                          {t('auth.confirmPassword')}
+                          <input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="orbit-auth-input" />
+                        </label>
+                        <p className="orbit-auth-strength-text">{t('auth.passwordRule')}</p>
+                      </>
+                    ) : null}
+
+                    {!isReset ? (
+                      <div className="orbit-auth-label">
+                        <span>{t('portal.password')}</span>
+                        <div className="orbit-auth-password-wrap">
+                          <input name="password" type={showPassword ? 'text' : 'password'} autoComplete={isSignUp ? 'new-password' : 'current-password'} required value={password} onChange={(e) => setPassword(e.target.value)} className="orbit-auth-input orbit-auth-input-password" />
+                          <button type="button" className="orbit-auth-password-toggle" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? t('portal.hidePassword') : t('portal.showPassword')} aria-pressed={showPassword}>
+                            {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                            <span>{showPassword ? t('portal.hideShort') : t('portal.showShort')}</span>
+                          </button>
+                        </div>
+                        {isSignUp ? <p className="orbit-auth-strength-text">{t('auth.passwordRule')}</p> : null}
+                      </div>
+                    ) : null}
+
+                    {!isSignUp && !isReset && !adminOnly ? (
+                      <div className="orbit-auth-forgot-row">
+                        <button type="button" className="orbit-auth-link" onClick={() => resetAuthForm('reset')}>{t('portal.forgotPassword')}</button>
+                      </div>
+                    ) : null}
+
+                    {showTurnstile ? (
+                      <TurnstileField
+                        key={captchaKey}
+                        onToken={onToken}
+                        onError={onCaptchaError}
+                        hideInlineError
+                      />
+                    ) : null}
+                    <Button type="submit" className="oa-primary-button w-full" disabled={submitDisabled}>
+                      {submitLabel}
+                    </Button>
+                  </form>
+                )}
+
+                {!isReset && !adminOnly ? (
+                  <>
+                    <div className="orbit-auth-divider"><span>{t('portal.or')}</span></div>
+                    <Button type="button" variant="secondary" disabled={busy || !turnstileToken} onClick={() => void continueWithGoogle()} className="oa-google-button w-full">
+                      <GoogleMark />
+                      {googleBusy ? t('portal.googleRedirecting') : t('portal.google')}
+                    </Button>
+                  </>
+                ) : null}
+
+                {isReset && resetStep !== 'done' ? (
+                  <div className="orbit-auth-reset-back">
+                    <button type="button" className="orbit-auth-link" onClick={() => resetAuthForm('signin')}>{t('portal.backToSignIn')}</button>
+                  </div>
+                ) : null}
+
+                {!isSignUp && !isReset && !adminOnly ? (
+                  <p className="orbit-auth-switch-copy">{t('auth.noAccount')} <button type="button" className="orbit-auth-link orbit-auth-inline-link" onClick={() => resetAuthForm('signup')}>{t('portal.signUp')}</button></p>
+                ) : null}
+                {isSignUp ? (
+                  <p className="orbit-auth-switch-copy">{t('auth.haveAccount')} <button type="button" className="orbit-auth-link orbit-auth-inline-link" onClick={() => resetAuthForm('signin')}>{t('portal.signIn')}</button></p>
+                ) : null}
+                <p className="orbit-auth-secure-note">{t('auth.securePortal')}</p>
+              </div>
+            </section>
+
+            {!adminOnly ? (
+              <aside className="orbit-auth-brand-panel" aria-hidden="true">
+                <svg className="orbit-auth-brand-art" viewBox="0 0 420 480" fill="none">
+                  <path className="art-arch" d="M86 430V224c0-68.5 55.5-124 124-124s124 55.5 124 124v206" strokeWidth="2" strokeLinecap="round" />
+                  <path className="art-base" d="M40 430h340" strokeWidth="1" />
+                  <ellipse className="art-orbit" cx="210" cy="238" rx="164" ry="54" transform="rotate(-18 210 238)" strokeWidth="1.25" />
+                  <ellipse className="art-orbit-alt" cx="210" cy="238" rx="164" ry="54" transform="rotate(24 210 238)" strokeWidth="1.25" />
+                  <circle className="art-center" cx="210" cy="238" r="5" />
+                  <circle className="art-dot" cx="360" cy="196" r="3.5" />
+                  <circle className="art-dot" cx="92" cy="290" r="2.5" />
+                </svg>
+              </aside>
             ) : null}
           </div>
+
           {adminOnly ? <p className="orbit-auth-admin-note">{t('admin.authHint')}</p> : null}
         </div>
         <p className="orbit-auth-legal-note"><Link to="/terms">{t('footer.terms')}</Link><span aria-hidden="true">·</span><Link to="/privacy">{t('footer.privacy')}</Link></p>

@@ -40,7 +40,7 @@ export function Logo({ className }: LogoProps) {
           transform="rotate(-34 32 32)"
         />
       </g>
-      <circle cx="32" cy="32" r="4.5" fill="#E8EAF2" />
+      <circle cx="32" cy="32" r="4.5" fill="var(--color-photon)" />
     </svg>
   )
 }

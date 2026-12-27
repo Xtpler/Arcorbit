@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { formatDate } from '@/lib/format'
 import { AdminBadge, AdminField, AdminQueryState, AdminToggle, adminInputClass } from '@/components/admin/admin-ui'
 import { playNotificationTone, notificationTitle } from '@/components/notifications/notification-bell'
 import { Button } from '@/components/ui/button'
@@ -345,13 +346,13 @@ export function NotificationCenter() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          {!item.read_at ? <span aria-hidden="true" className="size-2 rounded-full bg-cyan" /> : null}
+                          {!item.read_at ? <span aria-hidden="true" className="size-2 rounded-full bg-accent" /> : null}
                           <p className="font-medium">{notificationTitle(item, locale)}</p>
                           <AdminBadge tone={item.read_at ? 'neutral' : 'violet'}>{typeLabel(item.type)}</AdminBadge>
                         </div>
                         {item.body ? <p className="mt-1 text-sm text-muted-foreground">{item.body}</p> : null}
                         <time className="mt-1 block text-xs text-muted-foreground">
-                          {new Date(item.created_at).toLocaleString(locale)}
+                          {formatDate(item.created_at, locale)}
                         </time>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -558,7 +559,7 @@ export function NotificationCenter() {
                   {(deliveriesQuery.data ?? []).map((delivery) => (
                     <tr key={delivery.id} className="border-b border-line last:border-0">
                       <td className="whitespace-nowrap py-2 pe-3 text-xs text-muted-foreground">
-                        {new Date(delivery.created_at).toLocaleString(locale)}
+                        {formatDate(delivery.created_at, locale)}
                       </td>
                       <td className="py-2 pe-3">{delivery.channel}</td>
                       <td className="py-2 pe-3">

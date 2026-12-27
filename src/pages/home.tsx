@@ -22,7 +22,6 @@ import { HeroHeadline } from '@/components/home/hero-headline'
 import { IdeaGate } from '@/components/home/idea-gate'
 import { ProcessStory } from '@/components/home/process-story'
 import { TechnologyMarquee } from '@/components/home/technology-marquee'
-import { CtaSection } from '@/components/sections/cta-section'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { Reveal } from '@/components/ui/reveal'
@@ -86,7 +85,7 @@ export function HomePage() {
               <Link
                 to="/services"
                 aria-label={`${t('actions.learnMore')} ? ${t('home.services.title')}`}
-                className="inline-flex items-center gap-1.5 rounded-button text-sm font-medium text-foreground transition-colors duration-200 hover:text-cyan"
+                className="inline-flex items-center gap-1.5 rounded-button text-sm font-medium text-foreground transition-colors duration-200 hover:text-accent"
               >
                 {t('actions.learnMore')}
                 <ArrowUpRight
@@ -122,10 +121,10 @@ export function HomePage() {
               return (
                 <Reveal key={service.id} delay={index * 0.06} className="h-full">
                   <TiltCard className="h-full rounded-card">
-                    <article className="group relative flex h-full flex-col overflow-hidden rounded-b-card rounded-t-[7rem] border border-line bg-card p-6 pt-10 transition-colors duration-200 hover:border-glow/35">
-                      <div aria-hidden="true" className="pointer-events-none absolute inset-x-5 top-4 h-24 rounded-t-full border border-line/60 transition-colors duration-200 group-hover:border-gate-violet/35" />
+                    <article className="group relative flex h-full flex-col overflow-hidden rounded-b-card rounded-t-[7rem] border border-line bg-card p-6 pt-10 transition-colors duration-200 hover:border-ring/35">
+                      <div aria-hidden="true" className="pointer-events-none absolute inset-x-5 top-4 h-24 rounded-t-full border border-line/60 transition-colors duration-200 group-hover:border-primary/35" />
                       <div aria-hidden="true" className="pointer-events-none absolute inset-x-10 top-9 h-16 rounded-t-full border border-line/35" />
-                      <span className="relative z-10 mx-auto flex size-12 items-center justify-center rounded-button border border-line bg-background text-accent-text transition-colors duration-200 group-hover:text-cyan">
+                      <span className="relative z-10 mx-auto flex size-12 items-center justify-center rounded-button border border-line bg-background text-accent-text transition-colors duration-200 group-hover:text-accent">
                         <Icon className="size-5" />
                       </span>
                       <h3 className="relative z-10 mt-5 text-center text-lg font-semibold">{title}</h3>
@@ -168,7 +167,7 @@ export function HomePage() {
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">{t('home.workDescription')}</p>
             </Reveal>
             <Reveal delay={0.08}>
-              <Link to="/portfolio" aria-label={`${t('actions.learnMore')} ? ${t('home.workTitle')}`} className="inline-flex items-center gap-1.5 rounded-button text-sm font-medium text-foreground transition-colors duration-200 hover:text-cyan">
+              <Link to="/portfolio" aria-label={`${t('actions.learnMore')} ? ${t('home.workTitle')}`} className="inline-flex items-center gap-1.5 rounded-button text-sm font-medium text-foreground transition-colors duration-200 hover:text-accent">
                 {t('actions.learnMore')}
                 <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
               </Link>
@@ -201,7 +200,7 @@ export function HomePage() {
                             <GateArtwork label={t('artwork.alt', { title })} variant={index} className="mb-4" />
                           )}
                           {!project.is_real_client_work ? (
-                            <span className="mb-3 inline-flex rounded-button border border-line bg-background px-2.5 py-1 text-sm font-medium text-photon/75">
+                            <span className="mb-3 inline-flex rounded-button border border-line bg-background px-2.5 py-1 text-sm font-medium text-muted-foreground">
                               {t('content.demoConcept')}
                             </span>
                           ) : null}
@@ -284,8 +283,6 @@ export function HomePage() {
           </div>
         </Container>
       </section>
-
-      <CtaSection />
     </>
   )
 }

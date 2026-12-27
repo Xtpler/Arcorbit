@@ -11,11 +11,11 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-gate-violet text-white visited:text-white hover:bg-gate-violet-deep hover:text-white active:bg-gate-violet-deep active:text-white disabled:text-white [&_svg]:text-white',
+          'border border-primary bg-primary text-primary-foreground visited:text-primary-foreground hover:bg-primary hover:text-primary-foreground focus-visible:bg-primary active:bg-primary active:text-primary-foreground disabled:bg-primary disabled:text-primary-foreground [&_svg]:text-primary-foreground',
         secondary:
-          'border border-line bg-card text-foreground hover:border-line-strong hover:bg-card-strong',
-        ghost: 'text-foreground hover:bg-card-strong',
-        link: 'rounded-none p-0 text-foreground underline-offset-4 hover:underline',
+          'border border-line-strong bg-card text-foreground hover:border-primary hover:bg-card-strong',
+        ghost: 'border border-transparent text-foreground hover:border-line hover:bg-card-strong',
+        link: 'rounded-none border-0 p-0 text-foreground underline-offset-4 hover:text-accent hover:underline',
       },
       size: {
         sm: 'h-9 px-4 text-sm',

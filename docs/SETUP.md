@@ -12,7 +12,7 @@
    6. For an existing installation, run `supabase/rename.sql` to update the stored brand, contact, and blog author values.
 3. In **Authentication → URL Configuration**, set the site URL to `https://arcorbit.dev` and add `https://arcorbit.dev/**`, `http://localhost:5173/**`, `http://localhost:5180/**`, and the required callback routes.
 4. If enabling Google sign-in, configure the provider credentials in **Authentication → Sign In / Providers** and add the callback URL shown by Supabase to the provider configuration.
-5. Configure Cloudflare Turnstile for the `arcorbit.dev` hostname in the Supabase Auth CAPTCHA settings and set its site key and secret as described below.
+5. Configure Cloudflare Turnstile for the `arcorbit.dev` hostname in the Supabase Auth CAPTCHA settings and set its site key and secret as described below. For local development, create a separate local Turnstile widget/site key in the Cloudflare dashboard and add `localhost` (plus `127.0.0.1` if you use it) to that widget's hostnames; Cloudflare's documented testing site key `1x00000000000000000000AA` works with any hostname on localhost. If `localhost` is missing from the widget hostnames, the local login form shows the hint "Add localhost to the Turnstile hostnames".
 6. To grant an administrator, follow the commented email example in `supabase/make-admin.sql` after that user has signed up.
 
 ## 2. Configure local environment
@@ -20,7 +20,7 @@
 1. Copy `.env.example` to `.env`.
 2. Set `VITE_SUPABASE_URL` to the project URL and `VITE_SUPABASE_ANON_KEY` to its anon/publishable key.
 3. Set `VITE_SITE_URL` to `https://arcorbit.dev`. It is used to generate canonical URLs, structured data, `sitemap.xml`, and the sitemap line in `robots.txt`.
-4. Set `VITE_TURNSTILE_SITE_KEY` to the public Turnstile site key. The Turnstile secret must not use a `VITE_` prefix.
+4. Set `VITE_TURNSTILE_SITE_KEY` to the public Turnstile site key. For localhost, use the local testing site key whose Cloudflare widget includes `localhost` in its hostnames (see step 1.5). The Turnstile secret must not use a `VITE_` prefix.
 5. Install dependencies with `npm install`, then start the app with `npm run dev`.
 
 The Supabase service-role key must never be added to `.env` or exposed to the browser. The project-request Edge Function requires it only as a server-side secret.
@@ -92,6 +92,6 @@ Deploy the generated `dist/` directory and configure the host to serve `index.ht
 
 `npm run build` generates the sitemap and robots file. If `VITE_SITE_URL` is unset, the build uses `https://arcorbit.dev`.
 
-Before launch, verify the `contact@arcorbit.dev` contact in `public/.well-known/security.txt` and set `VITE_SITE_URL` to the canonical production origin.
+Before launch, verify the `hello@arcorbit.dev` contact in `public/.well-known/security.txt` and set `VITE_SITE_URL` to the canonical production origin.
 
 Configure a permanent 301 redirect from the former domain to the matching path and query on `https://arcorbit.dev`. This redirect is configured in Cloudflare, not in this repository.

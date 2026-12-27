@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Link, useParams } from 'react-router-dom'
 
+import { formatShortDate } from '@/lib/format'
 import { BlogCover } from '@/components/content/blog-cover'
 import { blogCoverDataUri } from '@/components/content/blog-cover-data'
 import { renderMarkdown } from '@/components/content/blog-markdown'
@@ -47,9 +48,7 @@ function getPostBody(post: ContentEntry, language: string) {
 
 function formatDate(post: ContentEntry, language: string) {
   const date = post.published_at ?? post.created_at
-  return new Intl.DateTimeFormat(language === 'ar' ? 'ar' : 'en', {
-    dateStyle: 'medium',
-  }).format(new Date(date))
+  return formatShortDate(date, language)
 }
 
 function PostMeta({ post, language }: { post: ContentEntry; language: string }) {
@@ -179,7 +178,7 @@ function BlogIndex({ posts }: { posts: ContentEntry[] }) {
                   setCategory(key)
                   setVisibleCount(PAGE_SIZE)
                 }}
-                className={`min-h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${category === key ? 'border-gate-violet bg-gate-violet text-white' : 'border-line bg-card text-muted-foreground hover:text-foreground'}`}
+                className={`min-h-11 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${category === key ? 'border-primary bg-primary text-primary-foreground' : 'border-line bg-card text-muted-foreground hover:text-foreground'}`}
               >
                 {t(`blog.categories.${key}`)}
               </button>
@@ -313,7 +312,7 @@ function BlogPost({ post, posts }: { post: ContentEntry; posts: ContentEntry[] }
     <article ref={articleRef} className="relative pb-24">
       <motion.div
         aria-hidden="true"
-        className="fixed inset-x-0 top-0 z-[70] h-1 origin-left bg-gate-violet rtl:origin-right"
+        className="fixed inset-x-0 top-0 z-[70] h-1 origin-left bg-primary rtl:origin-right"
         style={{ scaleX: scrollYProgress }}
       />
       <Container className="py-10 sm:py-14">
@@ -401,7 +400,7 @@ function BlogPost({ post, posts }: { post: ContentEntry; posts: ContentEntry[] }
         </div>
       </Container>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-background/95 p-3 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface p-3">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <span className="hidden text-sm font-medium sm:block">{t('blog.stickyPrompt')}</span>
           <Button asChild size="sm" className="ms-auto">

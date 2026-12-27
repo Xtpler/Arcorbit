@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 
-import { PortalFrame } from '@/components/portal/portal-frame'
+import { OrbitAuthShell } from '@/components/auth/orbit-auth-shell'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -22,134 +22,132 @@ export function PortalResetPasswordPage() {
   const [showConfirmation, setShowConfirmation] = useState(false)
   useDocumentTitle(t('portal.resetTitle'))
 
-  if (loading) {
-    return (
-      <PortalFrame>
-        <p role="status" className="rounded-card border border-line bg-card p-6 text-sm text-muted-foreground">
-          {t('portal.loading')}
-        </p>
-      </PortalFrame>
-    )
-  }
-
-  if (!user) {
-    return (
-      <PortalFrame>
-        <div className="mx-auto max-w-lg rounded-card border border-line bg-card p-6">
-          <p role="alert" className="text-sm text-glow">{t('portal.invalidReset')}</p>
-          <Link to="/portal/login" className="mt-4 inline-block text-sm text-accent-text underline">
-            {t('portal.backToSignIn')}
-          </Link>
-        </div>
-      </PortalFrame>
-    )
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) {
-      return
-    }
+    if (busy) return
     setError('')
     setBusy(true)
     const values = new FormData(event.currentTarget)
-    const password = String(values.get('password') ?? '')
-    const confirmPassword = String(values.get('confirmPassword') ?? '')
-    if (!z.string().min(10).max(128).safeParse(password).success) {
-      setError(t('portal.invalidCredentials'))
+    const next = String(values.get('password') ?? '')
+    const confirm = String(values.get('confirmPassword') ?? '')
+    if (!z.string().min(10).max(128).safeParse(next).success) {
+      setError(t('auth.passwordRule'))
       setBusy(false)
       return
     }
-    if (password !== confirmPassword) {
-      setError(t('portal.passwordMismatch'))
+    if (next !== confirm) {
+      setError(t('auth.passwordsDoNotMatch'))
       setBusy(false)
       return
     }
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password })
+      const { error: updateError } = await supabase.auth.updateUser({ password: next })
       if (updateError) {
-        setError(t('portal.authError'))
+        setError(t('security.authFriendlyError'))
       } else {
         navigate('/portal', { replace: true })
       }
     } catch {
-      setError(t('portal.authError'))
+      setError(t('security.authFriendlyError'))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <PortalFrame>
-      <section className="mx-auto max-w-lg rounded-card border border-line bg-card p-6 sm:p-9">
-        <h1 className="text-3xl font-semibold">{t('portal.resetTitle')}</h1>
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-          <div className="block text-sm font-medium">
-            <label htmlFor="reset-password">{t('portal.password')}</label>
-            <div className="mt-1.5 flex h-11 rounded-button border border-line bg-background focus-within:ring-2 focus-within:ring-ring">
-              <input
-                id="reset-password"
-                type={showPassword ? 'text' : 'password'}
-                name="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                minLength={10}
-                maxLength={128}
-                autoComplete="new-password"
-                required
-                dir="ltr"
-                className="h-full min-w-0 flex-1 rounded-button bg-transparent px-3 text-sm outline-none"
-              />
-              <button
-                type="button"
-                aria-label={showPassword ? t('portal.hidePassword') : t('portal.showPassword')}
-                onClick={() => setShowPassword((visible) => !visible)}
-                className="px-3 text-muted-foreground hover:text-foreground"
-              >
-                {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
-              </button>
-            </div>
-            <div className="mt-2" aria-live="polite">
-              <div className="h-1 overflow-hidden rounded-full bg-line">
-                <div className={`h-full transition-all ${password.length >= 14 ? 'w-full bg-cyan' : password.length >= 10 ? 'w-2/3 bg-gate-violet' : password.length >= 6 ? 'w-1/3 bg-glow' : 'w-0'}`} />
+    <OrbitAuthShell>
+      <div className="orbit-auth-stage">
+        <div className="orbit-auth-card-shell is-admin">
+          <div className="orbit-auth-panels">
+            <section className="orbit-auth-panel">
+              <div className="orbit-auth-panel-inner">
+                {loading ? (
+                  <p role="status" className="orbit-auth-notice">{t('portal.loading')}</p>
+                ) : !user ? (
+                  <>
+                    <h1 className="orbit-auth-card-title">{t('portal.resetTitle')}</h1>
+                    <p role="alert" className="orbit-auth-error">{t('portal.invalidReset')}</p>
+                    <Link to="/portal/login" className="orbit-auth-link">
+                      {t('portal.backToSignIn')}
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <p className="orbit-auth-card-eyebrow">{t('brand.studio')}</p>
+                    <h1 className="orbit-auth-card-title">{t('auth.newPasswordTitle')}</h1>
+                    <p className="orbit-auth-card-description">{t('auth.newPasswordDescription')}</p>
+                    {error ? (
+                      <div role="alert" className="orbit-auth-error">
+                        <span>{error}</span>
+                        <button type="button" className="orbit-auth-link" onClick={() => setError('')}>
+                          {t('security.retryAction')}
+                        </button>
+                      </div>
+                    ) : null}
+                    <form className="orbit-auth-form" onSubmit={handleSubmit}>
+                      <label className="orbit-auth-label">
+                        {t('auth.newPassword')}
+                        <div className="orbit-auth-password-wrap">
+                          <input
+                            type={showPassword ? 'text' : 'password'}
+                            name="password"
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)}
+                            minLength={10}
+                            maxLength={128}
+                            autoComplete="new-password"
+                            required
+                            className="orbit-auth-input orbit-auth-input-password"
+                          />
+                          <button
+                            type="button"
+                            aria-label={showPassword ? t('portal.hidePassword') : t('portal.showPassword')}
+                            onClick={() => setShowPassword((visible) => !visible)}
+                            className="orbit-auth-password-toggle"
+                          >
+                            {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                            <span>{showPassword ? t('portal.hideShort') : t('portal.showShort')}</span>
+                          </button>
+                        </div>
+                      </label>
+                      <label className="orbit-auth-label">
+                        {t('auth.confirmPassword')}
+                        <div className="orbit-auth-password-wrap">
+                          <input
+                            type={showConfirmation ? 'text' : 'password'}
+                            name="confirmPassword"
+                            value={confirmPassword}
+                            onChange={(event) => setConfirmPassword(event.target.value)}
+                            minLength={10}
+                            maxLength={128}
+                            autoComplete="new-password"
+                            required
+                            className="orbit-auth-input orbit-auth-input-password"
+                          />
+                          <button
+                            type="button"
+                            aria-label={showConfirmation ? t('portal.hidePassword') : t('portal.showPassword')}
+                            onClick={() => setShowConfirmation((visible) => !visible)}
+                            className="orbit-auth-password-toggle"
+                          >
+                            {showConfirmation ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                            <span>{showConfirmation ? t('portal.hideShort') : t('portal.showShort')}</span>
+                          </button>
+                        </div>
+                      </label>
+                      <p className="orbit-auth-strength-text">{t('auth.passwordRule')}</p>
+                      <Button type="submit" className="oa-primary-button w-full" disabled={busy}>
+                        {busy ? t('auth.updatingPassword') : t('auth.updatePassword')}
+                      </Button>
+                    </form>
+                  </>
+                )}
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t(password.length >= 14 ? 'portal.passwordStrong' : password.length >= 10 ? 'portal.passwordGood' : 'portal.passwordWeak')}
-              </p>
-            </div>
+            </section>
           </div>
-          <div className="block text-sm font-medium">
-            <label htmlFor="confirm-reset-password">{t('portal.confirmPassword')}</label>
-            <div className="mt-1.5 flex h-11 rounded-button border border-line bg-background focus-within:ring-2 focus-within:ring-ring">
-              <input
-                id="confirm-reset-password"
-                type={showConfirmation ? 'text' : 'password'}
-                name="confirmPassword"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                minLength={10}
-                maxLength={128}
-                autoComplete="new-password"
-                required
-                dir="ltr"
-                className="h-full min-w-0 flex-1 rounded-button bg-transparent px-3 text-sm outline-none"
-              />
-              <button
-                type="button"
-                aria-label={showConfirmation ? t('portal.hidePassword') : t('portal.showPassword')}
-                onClick={() => setShowConfirmation((visible) => !visible)}
-                className="px-3 text-muted-foreground hover:text-foreground"
-              >
-                {showConfirmation ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
-              </button>
-            </div>
-          </div>
-          {error ? <p role="alert" className="text-sm text-glow">{error}</p> : null}
-          <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? t('portal.sending') : t('portal.resetPassword')}
-          </Button>
-        </form>
-      </section>
-    </PortalFrame>
+        </div>
+        <p className="orbit-auth-legal-note"><Link to="/terms">{t('footer.terms')}</Link><span aria-hidden="true">·</span><Link to="/privacy">{t('footer.privacy')}</Link></p>
+      </div>
+    </OrbitAuthShell>
   )
 }

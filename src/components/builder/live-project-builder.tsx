@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { formatShortDate } from '@/lib/format'
 import { PreviewFrame } from '@/components/builder/preview-frame'
 import { VersionStatusBadge } from '@/components/builder/version-status-badge'
 import { Button } from '@/components/ui/button'
@@ -54,7 +55,7 @@ function BuilderStartSurface({
         <span aria-hidden="true" className="flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-line-strong" />
           <span className="size-2 rounded-full bg-line-strong" />
-          <span className="size-2 rounded-full bg-cyan/70" />
+          <span className="size-2 rounded-full bg-accent/70" />
         </span>
         <span className="text-sm font-semibold">{t('builder.livePreview')}</span>
       </div>
@@ -127,7 +128,7 @@ export function LiveProjectBuilder({
   }, [idea, project?.description, project?.title])
 
   const dateFormatter = useMemo(
-    () => new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'medium' }),
+    () => ({ format: (value: string | number | Date) => formatShortDate(value, i18n.resolvedLanguage) }),
     [i18n.resolvedLanguage],
   )
 
@@ -398,9 +399,9 @@ export function LiveProjectBuilder({
 
   if (projectFailed || versionsFailed) {
     return (
-      <div role="alert" className="rounded-card border border-glow/40 bg-glow/10 p-5">
+      <div role="alert" className="rounded-card border border-ring/40 bg-ring/10 p-5">
         <div className="flex items-start gap-2.5">
-          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-glow" />
+          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ring" />
           <div>
             <p className="text-sm font-semibold">{t('builder.loadErrorTitle')}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -443,7 +444,7 @@ export function LiveProjectBuilder({
           className={mode === 'home' ? 'sm:min-h-[380px]' : undefined}
         >
           <div className="w-full max-w-md rounded-card border border-line bg-card p-5 text-center sm:p-6">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-gate-violet/15 text-accent-text">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/15 text-accent-text">
               <Layers aria-hidden="true" className="size-5" />
             </div>
             <h3 className="mt-3 text-lg font-semibold tracking-tight">
@@ -469,7 +470,7 @@ export function LiveProjectBuilder({
     return (
       <BuilderStartSurface className={mode === 'home' ? 'sm:min-h-[380px]' : undefined}>
         <div className="w-full max-w-lg rounded-card border border-line bg-card p-5 text-center sm:p-6">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-gate-violet/15 text-accent-text">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/15 text-accent-text">
             <Layers aria-hidden="true" className="size-5" />
           </div>
           <h3 className="mt-3 text-lg font-semibold tracking-tight">
@@ -492,12 +493,12 @@ export function LiveProjectBuilder({
           {actionError ? (
             <div
               role="alert"
-              className="mt-4 flex flex-col gap-3 rounded-button border border-glow/40 bg-glow/10 p-3 text-start sm:flex-row sm:items-center sm:justify-between"
+              className="mt-4 flex flex-col gap-3 rounded-button border border-ring/40 bg-ring/10 p-3 text-start sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-2.5">
                 <AlertCircle
                   aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-glow"
+                  className="mt-0.5 size-4 shrink-0 text-ring"
                 />
                 <p className="text-sm leading-relaxed">{actionError}</p>
               </div>
@@ -546,12 +547,12 @@ export function LiveProjectBuilder({
       {actionError ? (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-card border border-glow/40 bg-glow/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-card border border-ring/40 bg-ring/10 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-2.5">
             <AlertCircle
               aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-glow"
+              className="mt-0.5 size-4 shrink-0 text-ring"
             />
             <p className="text-sm leading-relaxed">{actionError}</p>
           </div>
@@ -574,13 +575,13 @@ export function LiveProjectBuilder({
       {approval ? (
         <div
           role="status"
-          className="rounded-card border border-cyan/40 bg-cyan/10 p-4 sm:p-5"
+          className="rounded-card border border-accent/40 bg-accent/10 p-4 sm:p-5"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
               <CheckCircle2
                 aria-hidden="true"
-                className="mt-0.5 size-5 shrink-0 text-cyan"
+                className="mt-0.5 size-5 shrink-0 text-accent"
               />
               <div>
                 <p className="text-sm font-semibold">
@@ -685,7 +686,7 @@ export function LiveProjectBuilder({
               <p
                 id="builder-instruction-error"
                 role="alert"
-                className="mt-2 text-xs font-medium text-glow"
+                className="mt-2 text-xs font-medium text-ring"
               >
                 {instructionError}
               </p>
@@ -786,7 +787,7 @@ export function LiveProjectBuilder({
             ) : null}
 
             {selectedVersion.rejection_feedback ? (
-              <div className="mt-3 rounded-button border border-glow/40 bg-glow/10 p-3">
+              <div className="mt-3 rounded-button border border-ring/40 bg-ring/10 p-3">
                 <p className="text-xs font-medium text-foreground">
                   {t('builder.rejectionFeedbackLabel')}
                 </p>
@@ -800,10 +801,10 @@ export function LiveProjectBuilder({
             ) : null}
 
             {isApprovedCurrent ? (
-              <p className="mt-3 flex items-start gap-2 rounded-button border border-cyan/40 bg-cyan/10 px-3 py-2 text-xs font-medium">
+              <p className="mt-3 flex items-start gap-2 rounded-button border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-medium">
                 <CheckCircle2
                   aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-cyan"
+                  className="mt-0.5 size-4 shrink-0 text-accent"
                 />
                 {t('builder.currentApprovedNote')}
               </p>

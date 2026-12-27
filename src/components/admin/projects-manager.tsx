@@ -11,6 +11,7 @@ import {
   adminInputClass,
   adminTextareaClass,
 } from '@/components/admin/admin-ui'
+import { formatDate as formatWesternDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 import {
@@ -34,7 +35,7 @@ const FILE_LIMIT = 10 * 1024 * 1024
 function formatDate(value: string, locale: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatWesternDate(date, locale)
 }
 
 export function ProjectsManager({
@@ -347,7 +348,7 @@ export function ProjectsManager({
               {filtered.map((project) => (
                 <li key={project.id}>
                   <article
-                    className={`rounded-card border p-4 transition-colors ${activeProjectId === project.id ? 'border-glow/60 bg-card' : 'border-line bg-card'}`}
+                    className={`rounded-card border p-4 transition-colors ${activeProjectId === project.id ? 'border-ring/60 bg-card' : 'border-line bg-card'}`}
                   >
                     <button
                       type="button"
@@ -371,7 +372,7 @@ export function ProjectsManager({
                           <span>{project.progress}%</span>
                         </div>
                         <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-background">
-                          <div className="h-full rounded-full bg-gate-violet" style={{ width: `${Math.min(100, Math.max(0, project.progress))}%` }} />
+                          <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, project.progress))}%` }} />
                         </div>
                       </div>
                       <label className="min-w-36 flex-1">

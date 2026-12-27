@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { formatDate } from '@/lib/format'
 import { useAuth } from '@/hooks/use-auth'
 import {
   fetchNotificationPreferences,
@@ -265,7 +266,7 @@ export function NotificationBell({
         {unreadNotifications.length > 0 ? (
           <span
             aria-live="polite"
-            className="absolute -end-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-gate-violet px-1 text-[10px] font-bold leading-5 text-white"
+            className="absolute -end-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-5 text-primary-foreground"
           >
             {unreadNotifications.length > 99 ? '99+' : unreadNotifications.length}
           </span>
@@ -308,7 +309,7 @@ export function NotificationBell({
             </button>
           </div>
           {notificationsQuery.isError ? (
-            <p role="alert" className="mt-3 text-sm text-glow">{t('adminApp.notifications.loadError')}</p>
+            <p role="alert" className="mt-3 text-sm text-danger">{t('adminApp.notifications.loadError')}</p>
           ) : notificationsQuery.isPending ? (
             <p role="status" className="mt-3 text-sm text-muted-foreground">{t('adminApp.loading')}</p>
           ) : notificationsQuery.data?.length === 0 ? (
@@ -335,11 +336,11 @@ export function NotificationBell({
                     >
                       <span className="flex items-start justify-between gap-2">
                         <span className="font-medium">{title}</span>
-                        {!item.read_at ? <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full bg-cyan" /> : null}
+                        {!item.read_at ? <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full bg-accent" /> : null}
                       </span>
                       {item.body ? <span className="mt-1 block text-xs text-muted-foreground">{item.body}</span> : null}
                       <time className="mt-1 block text-[11px] text-muted-foreground">
-                        {new Date(item.created_at).toLocaleString(locale)}
+                        {formatDate(item.created_at, locale)}
                       </time>
                     </Link>
                   </li>

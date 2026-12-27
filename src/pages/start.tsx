@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { formatShortDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { TurnstileField } from '@/components/security/turnstile-field'
 import { Container } from '@/components/ui/container'
@@ -132,7 +133,7 @@ function StepChoices({
             onClick={() => onChange(option)}
             className={`flex min-h-14 items-center justify-between rounded-card border px-4 py-3 text-start text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               value === option
-                ? 'border-violet-500 bg-violet-500/10 text-foreground'
+                ? 'border-violet-500 bg-primary/10 text-foreground'
                 : 'border-line bg-card text-foreground hover:border-line-strong'
             }`}
           >
@@ -370,16 +371,14 @@ export function StartPage({ portalMode = false }: StartPageProps) {
 
   const stepKey = STEPS[step]
   const progress = reference ? 100 : ((step + 1) / STEPS.length) * 100
-  const dateFormatter = new Intl.DateTimeFormat(language === 'ar' ? 'ar' : 'en', {
-    dateStyle: 'medium',
-  })
+  const dateFormatter = { format: (value: string | number | Date) => formatShortDate(value, language === 'ar' ? 'ar' : 'en') }
 
   return (
     <section className="py-12 sm:py-16">
       <Container>
         {reference ? (
           <div className="mx-auto max-w-3xl rounded-card border border-line bg-card p-6 sm:p-10">
-            <span className="inline-flex size-12 items-center justify-center rounded-full bg-violet-500/10 text-accent-text">
+            <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary/10 text-accent-text">
               <Check aria-hidden="true" className="size-6" />
             </span>
             <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -387,7 +386,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
             </h1>
             <p className="mt-3 text-muted-foreground">{t('start.successDescription')}</p>
             <p className="mt-5 rounded-button border border-line bg-background p-4">
-              <span className="block text-sm text-photon/70">{t('start.reference')}</span>
+              <span className="block text-sm text-muted-foreground">{t('start.reference')}</span>
               <strong className="selectable mt-1 block font-mono text-lg" dir="ltr">{reference}</strong>
             </p>
             <h2 className="mt-8 text-xl font-semibold">{t('start.nextTitle')}</h2>
@@ -439,11 +438,11 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                   aria-valuenow={Math.round(progress)}
                 >
                   <div
-                    className="h-full rounded-full bg-violet-500 transition-[width] duration-300"
+                    className="h-full rounded-full bg-primary transition-[width] duration-300"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
-                <p className="mt-3 text-sm text-photon/70" aria-live="polite">
+                <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">
                   {t('start.draftSaved')}
                 </p>
                 {brief.details.previewId ? (
@@ -466,7 +465,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                             onClick={() => updateBrief('service', type)}
                             className={`flex min-h-16 items-center justify-between rounded-card border px-4 py-3 text-start font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                               brief.service === type
-                                ? 'border-violet-500 bg-violet-500/10'
+                                ? 'border-violet-500 bg-primary/10'
                                 : 'border-line bg-background hover:border-line-strong'
                             }`}
                           >
@@ -652,7 +651,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                           dir="ltr"
                           className={`${fieldInputClass()} resize-y py-3 text-start`}
                         />
-                        <span className="mt-1 block text-sm font-normal text-photon/70">{t('start.referencesHint')}</span>
+                        <span className="mt-1 block text-sm font-normal text-muted-foreground">{t('start.referencesHint')}</span>
                       </label>
                       <div>
                         <label htmlFor="brief-file" className="flex min-h-14 cursor-pointer items-center gap-3 rounded-button border border-line bg-background px-4 py-3 text-sm font-medium hover:border-line-strong focus-within:ring-2 focus-within:ring-ring">
@@ -666,8 +665,8 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                           onChange={handleFileChange}
                           className="sr-only"
                         />
-                        <p className="mt-2 text-sm text-photon/70">{t('start.fileHint')}</p>
-                        {fileError ? <p role="alert" className="mt-2 text-sm text-glow">{fileError}</p> : null}
+                        <p className="mt-2 text-sm text-muted-foreground">{t('start.fileHint')}</p>
+                        {fileError ? <p role="alert" className="mt-2 text-sm text-danger">{fileError}</p> : null}
                       </div>
                     </div>
                   ) : null}
@@ -728,7 +727,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                             <option key={time} value={time}>{t(`start.options.contactTime.${time}`)}</option>
                           ))}
                         </select>
-                        <span className="mt-2 block text-sm font-normal text-photon/70">{t('start.contactHint')}</span>
+                        <span className="mt-2 block text-sm font-normal text-muted-foreground">{t('start.contactHint')}</span>
                       </label>
                                                                   <label className="block text-sm font-medium sm:col-span-2">
                         {t('start.budgetRange')}
@@ -741,7 +740,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                             <option key={value} value={value}>{t(`start.options.budget.${value}`)}</option>
                           ))}
                         </select>
-                        <span className="mt-2 block text-sm font-normal text-photon/70">{t('start.budgetHint')}</span>
+                        <span className="mt-2 block text-sm font-normal text-muted-foreground">{t('start.budgetHint')}</span>
                       </label>
 <div className="sm:col-span-2">
                         <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-muted-foreground">
@@ -753,7 +752,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                           />
                           <span>
                             <span className="font-medium text-foreground">{t('start.consultationLabel')}</span>
-                            <span className="mt-1 block text-sm text-photon/80">{t('start.consultationHint')}</span>
+                            <span className="mt-1 block text-sm text-muted-foreground">{t('start.consultationHint')}</span>
                           </span>
                         </label>
                       </div>
@@ -784,8 +783,8 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                   ) : null}
                 </div>
 
-                {stepError ? <p role="alert" className="mt-5 text-sm text-glow">{stepError}</p> : null}
-                {submitError ? <p role="alert" className="mt-5 rounded-button border border-glow/40 bg-glow/5 p-3 text-sm text-glow">{submitError}</p> : null}
+                {stepError ? <p role="alert" className="mt-5 text-sm text-danger">{stepError}</p> : null}
+                {submitError ? <p role="alert" className="mt-5 rounded-button border border-ring/40 bg-ring/5 p-3 text-sm text-danger">{submitError}</p> : null}
 
                 <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-line pt-5">
                   {step > 0 ? (
@@ -835,7 +834,7 @@ export function StartPage({ portalMode = false }: StartPageProps) {
                     selectable
                   />
                 </dl>
-                <p className="mt-5 border-t border-line pt-4 text-sm leading-relaxed text-photon/70">
+                <p className="mt-5 border-t border-line pt-4 text-sm leading-relaxed text-muted-foreground">
                   {t('projectProcess.priceNote')}
                 </p>
                 {brief.details.previewId ? (

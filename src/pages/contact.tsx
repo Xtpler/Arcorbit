@@ -152,30 +152,30 @@ export function ContactPage() {
                   <label className="block text-sm font-medium">
                     {t('contact.name')} *
                     <input value={values.name} onChange={(e) => setValues((c) => ({ ...c, name: e.target.value }))} className="mt-2 min-h-12 w-full rounded-button border border-line bg-background px-3 text-base" maxLength={120} aria-invalid={Boolean(errors.name)} />
-                    {errors.name ? <span className="mt-1 block text-sm text-glow">{errors.name}</span> : null}
+                    {errors.name ? <span className="mt-1 block text-sm text-ring">{errors.name}</span> : null}
                   </label>
                   <label className="block text-sm font-medium">
                     {t('contact.contactField')} *
                     <input value={values.contact} onChange={(e) => setValues((c) => ({ ...c, contact: e.target.value }))} className="mt-2 min-h-12 w-full rounded-button border border-line bg-background px-3 text-base" maxLength={254} aria-invalid={Boolean(errors.contact)} />
-                    {errors.contact ? <span className="mt-1 block text-sm text-glow">{errors.contact}</span> : null}
+                    {errors.contact ? <span className="mt-1 block text-sm text-ring">{errors.contact}</span> : null}
                   </label>
                 </div>
                 <label className="block text-sm font-medium">
                   {t('contact.subject')} *
                   <input value={values.subject} onChange={(e) => setValues((c) => ({ ...c, subject: e.target.value }))} className="mt-2 min-h-12 w-full rounded-button border border-line bg-background px-3 text-base" maxLength={160} aria-invalid={Boolean(errors.subject)} />
-                  {errors.subject ? <span className="mt-1 block text-sm text-glow">{errors.subject}</span> : null}
+                  {errors.subject ? <span className="mt-1 block text-sm text-ring">{errors.subject}</span> : null}
                 </label>
                 <label className="block text-sm font-medium">
                   {t('contact.message')} *
                   <textarea value={values.message} onChange={(e) => setValues((c) => ({ ...c, message: e.target.value }))} rows={6} className="mt-2 w-full rounded-button border border-line bg-background px-3 py-3 text-base" maxLength={3000} aria-invalid={Boolean(errors.message)} />
-                  {errors.message ? <span className="mt-1 block text-sm text-glow">{errors.message}</span> : null}
+                  {errors.message ? <span className="mt-1 block text-sm text-ring">{errors.message}</span> : null}
                 </label>
                 <div className="sr-only" aria-hidden="true">
                   <label htmlFor="contact-company-website">{t('security.companyWebsite')}</label>
                   <input id="contact-company-website" name="companyWebsite" tabIndex={-1} autoComplete="off" />
                 </div>
                 <TurnstileField key={captchaKey} onToken={onToken} onError={onCaptchaError} />
-                {submitError ? <p role="alert" className="text-sm text-glow">{submitError}</p> : null}
+                {submitError ? <p role="alert" className="text-sm text-danger">{submitError}</p> : null}
                 <div className="flex flex-wrap gap-3">
                   <Button type="submit" size="lg" disabled={busy || !turnstileToken}>{busy ? t('contact.sending') : t('contact.send')}</Button>
                   <Button asChild variant="secondary" size="lg"><Link to="/start">{t('nav.startProject')}<ArrowUpRight className="size-4 rtl:-scale-x-100" /></Link></Button>

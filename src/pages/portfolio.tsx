@@ -94,7 +94,7 @@ export function PortfolioPage() {
               {t('content.backPortfolio')}
             </Link>
             {!selected.is_real_client_work ? (
-              <span className="mb-4 inline-flex rounded-button border border-line bg-background px-3 py-1 text-sm font-medium text-photon/75">
+              <span className="mb-4 inline-flex rounded-button border border-line bg-background px-3 py-1 text-sm font-medium text-muted-foreground">
                 {t('content.demoConcept')}
               </span>
             ) : null}
@@ -157,7 +157,7 @@ export function PortfolioPage() {
                               />
                             )}
                             {!project.is_real_client_work ? (
-                              <span className="mb-3 inline-flex rounded-button border border-line bg-background px-2.5 py-1 text-sm font-medium text-photon/75">
+                              <span className="mb-3 inline-flex rounded-button border border-line bg-background px-2.5 py-1 text-sm font-medium text-muted-foreground">
                                 {t('content.demoConcept')}
                               </span>
                             ) : null}

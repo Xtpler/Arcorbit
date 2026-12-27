@@ -92,7 +92,7 @@ export function PortalBuilderPage() {
         aria-labelledby="builder-start-heading"
         className="mx-auto max-w-2xl rounded-card border border-line bg-card p-5 sm:p-7"
       >
-        <div className="flex size-12 items-center justify-center rounded-full bg-gate-violet/15 text-accent-text">
+        <div className="flex size-12 items-center justify-center rounded-full bg-primary/15 text-accent-text">
           <Layers aria-hidden="true" className="size-5" />
         </div>
         <h2 id="builder-start-heading" className="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">
@@ -121,7 +121,7 @@ export function PortalBuilderPage() {
             className="mt-1.5 w-full resize-y rounded-button border border-line bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           {ideaError ? (
-            <p id="builder-start-idea-error" role="alert" className="mt-2 text-xs font-medium text-glow">
+            <p id="builder-start-idea-error" role="alert" className="mt-2 text-xs font-medium text-danger">
               {ideaError}
             </p>
           ) : null}

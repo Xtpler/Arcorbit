@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Logo } from '@/components/brand/logo'
 import { NotificationBell } from '@/components/notifications/notification-bell'
 import { Container } from '@/components/ui/container'
-import { LanguageToggle } from '@/components/ui/language-toggle'
+import { LanguageSwitch } from '@/components/ui/language-switch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 export function PortalFrame({ children }: { children: ReactNode }) {
@@ -13,7 +13,7 @@ export function PortalFrame({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-line bg-background/80">
+      <header className="border-b border-line bg-surface">
         <Container className="flex min-h-16 items-center gap-3">
           <Link
             to="/portal"
@@ -30,7 +30,7 @@ export function PortalFrame({ children }: { children: ReactNode }) {
             >
               {t('portal.dashboard')}
             </Link>
-            <LanguageToggle />
+            <LanguageSwitch />
             <ThemeToggle />
             <NotificationBell />
           </nav>

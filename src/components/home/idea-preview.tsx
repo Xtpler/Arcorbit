@@ -559,7 +559,7 @@ function GeneratedPreview({
               language={previewLanguage}
               title={t('home.ideaGate.preview.frameTitle', { title: previewTitle })}
               className={cn(
-                'w-full border-[#1F2335]',
+                'w-full border-line',
                 device === 'mobile' && 'mx-auto max-w-[390px]',
               )}
               frameClassName="h-[clamp(520px,66vh,78vh)]"
@@ -708,7 +708,7 @@ function GeneratedPreview({
                   files={files}
                   language={previewLanguage}
                   title={t('home.ideaGate.preview.frameTitle', { title: previewTitle })}
-                  className="h-full border-[#1F2335]"
+                  className="h-full border-line"
                   frameClassName="h-full"
                 />
               </div>

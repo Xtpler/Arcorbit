@@ -96,7 +96,7 @@ export function ProjectPreviewPanel({ projectId, project }: ProjectPreviewPanelP
                     {t('builder.versionTitle', { number: version.version_number })}
                     {isApproved ? (
                       <>
-                        <CheckCircle2 aria-hidden="true" className="size-3.5 text-cyan" />
+                        <CheckCircle2 aria-hidden="true" className="size-3.5 text-accent" />
                         <span className="sr-only">{t('builder.approvedTag')}</span>
                       </>
                     ) : null}

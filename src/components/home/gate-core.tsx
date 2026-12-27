@@ -62,7 +62,7 @@ export function GateCore({ active = false, className }: GateCoreProps) {
       onPointerLeave={resetOrbit}
       className={cn('relative mx-auto aspect-square w-44 sm:w-52', className)}
     >
-      <div className="pointer-events-none absolute inset-x-6 -bottom-2 h-10 rounded-full bg-gate-violet/25 blur-2xl" />
+      <div className="pointer-events-none absolute inset-x-6 -bottom-2 h-10 rounded-full bg-primary/25 blur-2xl" />
 
       <motion.div
         aria-hidden="true"
@@ -74,13 +74,13 @@ export function GateCore({ active = false, className }: GateCoreProps) {
           animate={animateOrbit ? { rotate: 360 } : undefined}
           transition={animateOrbit ? { duration: 18, ease: 'linear', repeat: Infinity } : undefined}
         >
-          <span className="absolute left-1/2 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan shadow-[0_0_10px_rgba(34,211,238,0.9)]" />
+          <span className="absolute left-1/2 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent" />
         </motion.div>
       </motion.div>
 
-      <div className="absolute inset-[22%] rounded-full bg-gate-violet/20 blur-2xl" />
+      <div className="absolute inset-[22%] rounded-full bg-primary/20 blur-2xl" />
 
-      <div className="absolute inset-[18%] flex items-center justify-center rounded-full border border-[#1F2335] bg-[#0C0E18] shadow-[0_0_0_1px_rgba(124,58,237,0.2),0_12px_40px_rgba(124,58,237,0.22)]">
+      <div className="absolute inset-[18%] flex items-center justify-center rounded-full border border-line bg-surface">
         <Logo className="size-12 sm:size-14" />
       </div>
 
@@ -89,7 +89,7 @@ export function GateCore({ active = false, className }: GateCoreProps) {
             <motion.span
               key={index}
               aria-hidden="true"
-              className="absolute rounded-full bg-cyan/60"
+              className="absolute rounded-full bg-accent/60"
               style={{
                 left: particle.left,
                 top: particle.top,

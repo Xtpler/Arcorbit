@@ -29,6 +29,7 @@ import {
   AdminQueryState,
   AdminSkeleton,
 } from '@/components/admin/admin-ui'
+import { formatDate as formatWesternDate } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import {
   fetchAdminOverview,
@@ -45,7 +46,7 @@ const DAY = 24 * 60 * 60 * 1000
 function formatDate(value: string, locale: string, withTime = false): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString(locale, withTime
+  return formatWesternDate(date, locale, withTime
     ? { dateStyle: 'medium', timeStyle: 'short' }
     : { dateStyle: 'medium' })
 }
@@ -375,7 +376,7 @@ export function AdminOverview({ userId, onSelect }: OverviewProps) {
                 {pipeline.map((row, index) => {
                   const width = pipelineTotal > 0 ? (row.count / pipelineTotal) * 100 : 0
                   if (width === 0) return null
-                  const colors = ['bg-gate-violet', 'bg-cyan', 'bg-glow', 'bg-muted-foreground']
+                  const colors = ['bg-primary', 'bg-accent', 'bg-ring', 'bg-muted-foreground']
                   return (
                     <span
                       key={row.status}
@@ -390,7 +391,7 @@ export function AdminOverview({ userId, onSelect }: OverviewProps) {
                 {pipeline.map((row) => (
                   <li key={row.status} className="flex items-center justify-between gap-2 rounded-button border border-line bg-background px-3 py-2 text-sm">
                     <span className="flex min-w-0 items-center gap-2">
-                      <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', row.status === 'new' ? 'bg-gate-violet' : row.status === 'contacted' ? 'bg-cyan' : row.status === 'in_progress' ? 'bg-glow' : 'bg-muted-foreground')} />
+                      <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', row.status === 'new' ? 'bg-primary' : row.status === 'contacted' ? 'bg-accent' : row.status === 'in_progress' ? 'bg-ring' : 'bg-muted-foreground')} />
                       <span className="truncate">{t(`adminApp.leadStatuses.${row.status}`)}</span>
                     </span>
                     <span className="font-semibold tabular-nums">{row.count}</span>

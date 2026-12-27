@@ -61,7 +61,7 @@ export function ServicesMegaMenu() {
         />
         <span
           aria-hidden="true"
-          className={`absolute inset-x-3 -bottom-0.5 h-px rounded-full bg-gate-violet transition-opacity ${
+          className={`absolute inset-x-3 -bottom-0.5 h-px rounded-full bg-primary transition-opacity ${
             isActive ? 'opacity-100' : 'opacity-0'
           }`}
         />
@@ -75,13 +75,13 @@ export function ServicesMegaMenu() {
             animate={{ opacity: 1, clipPath: 'circle(150% at 50% 0%)' }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, clipPath: 'circle(0% at 50% 0%)' }}
             transition={{ duration: reduceMotion ? 0 : 0.32, ease: 'easeOut' }}
-            className="absolute start-0 top-full z-50 mt-4 w-[min(48rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-line bg-void p-5 text-white shadow-2xl sm:p-6"
+            className="absolute start-0 top-full z-50 mt-4 w-[min(48rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-line bg-surface p-5 text-foreground shadow-2xl sm:p-6"
           >
             <svg
               aria-hidden="true"
               viewBox="0 0 640 240"
               preserveAspectRatio="none"
-              className="pointer-events-none absolute inset-0 h-full w-full text-violet-300/[0.08]"
+              className="pointer-events-none absolute inset-0 h-full w-full text-ring/20"
             >
               <path
                 d="M72 240V150C72 57 164 10 320 10s248 47 248 140v90"
@@ -90,15 +90,15 @@ export function ServicesMegaMenu() {
                 strokeWidth="1.5"
               />
             </svg>
-            <div className="relative flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div className="relative flex items-center justify-between gap-4 border-b border-line pb-4">
               <div>
                 <h2 className="font-semibold">{t('servicesPage.title')}</h2>
-                <p className="mt-1 text-xs text-white/55">{t('servicesPage.description')}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t('servicesPage.description')}</p>
               </div>
               <Link
                 to="/services"
                 onClick={() => setOpen(false)}
-                className="shrink-0 rounded-button px-3 py-2 text-xs font-medium text-violet-200 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+                className="shrink-0 rounded-button px-3 py-2 text-xs font-medium text-accent transition-colors hover:bg-card-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t('actions.viewAll')}
               </Link>
@@ -110,16 +110,16 @@ export function ServicesMegaMenu() {
                     <Link
                       to={`/start?service=${encodeURIComponent(slug)}`}
                       onClick={() => setOpen(false)}
-                      className="group flex min-h-16 items-center gap-3 rounded-button px-3 py-2.5 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+                      className="group flex min-h-16 items-center gap-3 rounded-button px-3 py-2.5 transition-colors hover:bg-card-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span className="w-7 shrink-0 font-mono text-xs text-violet-200/65">
+                      <span className="w-7 shrink-0 font-mono text-xs text-muted-foreground">
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-medium text-white/90 group-hover:text-white">
+                        <span className="block text-sm font-medium text-foreground">
                           {t(`servicesPage.gates.${slug}.title`)}
                         </span>
-                        <span className="mt-0.5 block truncate text-xs text-white/55">
+                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                           {t(`servicesPage.gates.${slug}.description`)}
                         </span>
                       </span>

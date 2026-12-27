@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Link } from 'react-router-dom'
 
+import { formatShortDate } from '@/lib/format'
 import { ContentState } from '@/components/content/content-state'
 import { PortalFrame } from '@/components/portal/portal-frame'
 import { Button } from '@/components/ui/button'
@@ -56,9 +57,7 @@ export function PortalDashboardPage() {
     typeof user?.user_metadata.full_name === 'string'
       ? user.user_metadata.full_name
       : user?.email ?? ''
-  const dateFormatter = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-    dateStyle: 'medium',
-  })
+  const dateFormatter = { format: (value: string | number | Date) => formatShortDate(value, i18n.resolvedLanguage) }
 
   return (
     <PortalFrame>
@@ -89,7 +88,7 @@ export function PortalDashboardPage() {
       </div>
 
       {actionError ? (
-        <p role="alert" className="mt-5 rounded-button border border-glow/30 p-3 text-sm text-glow">
+        <p role="alert" className="mt-5 rounded-button border border-ring/30 p-3 text-sm text-danger">
           {actionError}
         </p>
       ) : null}

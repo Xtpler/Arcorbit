@@ -38,25 +38,25 @@ export function ProcessStory() {
           {/* Desktop horizontal line */}
           <div aria-hidden="true" className="absolute start-0 end-0 top-5 hidden h-px bg-line md:block">
             {reduceMotion ? (
-              <div className="h-full w-full bg-gate-violet/70" />
+              <div className="h-full w-full bg-primary/70" />
             ) : (
-              <motion.div className="h-full origin-left bg-gate-violet rtl:origin-right" style={{ scaleX: fill }} />
+              <motion.div className="h-full origin-left bg-primary rtl:origin-right" style={{ scaleX: fill }} />
             )}
           </div>
 
           {/* Mobile vertical line */}
           <div aria-hidden="true" className="absolute bottom-0 start-5 top-0 w-px bg-line md:hidden">
             {reduceMotion ? (
-              <div className="h-full w-full bg-gate-violet/70" />
+              <div className="h-full w-full bg-primary/70" />
             ) : (
-              <motion.div className="w-full origin-top bg-gate-violet" style={{ scaleY: fill }} />
+              <motion.div className="w-full origin-top bg-primary" style={{ scaleY: fill }} />
             )}
           </div>
 
           <ol className="grid gap-8 md:grid-cols-5 md:gap-4">
             {steps.map((step, index) => (
               <li key={step} className="relative ps-14 md:ps-0 md:pt-12">
-                <span className="absolute start-0 top-0 flex size-10 items-center justify-center rounded-full border border-gate-violet/50 bg-background text-sm font-semibold text-foreground md:start-0 md:top-0">
+                <span className="absolute start-0 top-0 flex size-10 items-center justify-center rounded-full border border-primary/50 bg-background text-sm font-semibold text-foreground md:start-0 md:top-0">
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <h3 className="text-base font-semibold">

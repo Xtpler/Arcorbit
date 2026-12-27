@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { formatDate as formatWesternDate } from '@/lib/format'
 import { AdminBadge, AdminQueryState, adminInputClass } from '@/components/admin/admin-ui'
 import { Button } from '@/components/ui/button'
 import { fetchAdminErrorLogs, setAdminErrorGroupResolved } from '@/lib/supabase/admin'
@@ -24,7 +25,7 @@ interface ErrorGroup {
 function formatDate(value: string, locale: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatWesternDate(date, locale)
 }
 
 function groupErrors(rows: ErrorLogRow[]): ErrorGroup[] {
@@ -151,7 +152,7 @@ export function ErrorsManager() {
                   onClick={() => setFilter(value)}
                   className={`min-h-11 rounded-button border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     active
-                      ? 'border-gate-violet bg-gate-violet text-white'
+                      ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-line bg-background text-muted-foreground hover:text-foreground'
                   }`}
                 >

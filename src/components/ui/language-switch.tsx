@@ -3,36 +3,29 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/hooks/use-language'
-import { cn } from '@/lib/utils'
 
-interface LanguageToggleProps {
-  className?: string
-  showLabel?: boolean
-}
-
-export function LanguageToggle({ className, showLabel = false }: LanguageToggleProps) {
+export function LanguageSwitch() {
   const { t } = useTranslation()
   const { isRtl, toggleLanguage } = useLanguage()
   const label = isRtl ? t('language.switchToEnglish') : t('language.switchToArabic')
+  const shortLabel = isRtl ? 'EN' : 'AR'
 
   return (
     <Button
       variant="ghost"
-      size="sm"
       onClick={toggleLanguage}
       aria-label={label}
       title={label}
-      className={cn('gap-1.5 px-2.5 print:hidden', className)}
+      data-testid="language-switch"
+      className="size-11 shrink-0 flex-col gap-0.5 border border-line-strong bg-surface p-0 text-foreground hover:border-primary hover:bg-card-strong print:hidden"
     >
       <Languages aria-hidden="true" className="size-4" />
       <span
+        aria-hidden="true"
         lang={isRtl ? 'en' : 'ar'}
-        className={cn(
-          showLabel ? 'inline' : 'hidden sm:inline',
-          isRtl ? 'font-english' : 'font-arabic',
-        )}
+        className="font-english text-[10px] font-semibold leading-none"
       >
-        {isRtl ? t('language.english') : t('language.arabic')}
+        {shortLabel}
       </span>
     </Button>
   )

@@ -20,42 +20,51 @@
   --radius-button: 0.625rem;
 }
 
-/* Semantic tokens — dark is the default theme. */
+/* Semantic tokens — dark is the default theme. Components must only use these tokens. */
 :root {
   color-scheme: dark;
   --background: #05060a;
-  --surface: #0a0c14;
+  --surface: #0c0e18;
+  --border: #1f2335;
   --foreground: #e8eaf2;
-  --muted-foreground: #9aa2b6;
-  --card: #0c0e18;
-  --card-strong: #10131d;
-  --line: #1f2335;
-  --line-strong: #2b3045;
+  --muted-foreground: #a9afc4;
   --primary: #7c3aed;
   --primary-foreground: #ffffff;
+  --accent: #22d3ee;
   --ring: #a78bfa;
-  --accent-text: #a78bfa;
+  --danger: #fca5a5;
+  --line: var(--border);
+  --line-strong: color-mix(in srgb, var(--border) 65%, var(--foreground) 35%);
+  --card: var(--surface);
+  --card-strong: color-mix(in srgb, var(--surface) 92%, var(--foreground) 8%);
+  --accent-text: var(--accent);
+  --focus-halo: color-mix(in srgb, var(--ring) 28%, transparent);
 }
 
 .light {
   color-scheme: light;
-  --background: #f6f7fb;
+  --background: #f4f6fa;
   --surface: #ffffff;
-  --foreground: #0b0d16;
-  --muted-foreground: #4d566b;
-  --card: #ffffff;
-  --card-strong: #f1f3f9;
-  --line: #dfe3ee;
-  --line-strong: #c7cdde;
+  --border: #d5dae6;
+  --foreground: #0c0e18;
+  --muted-foreground: #4a5068;
   --primary: #6d28d9;
   --primary-foreground: #ffffff;
-  --ring: #7c3aed;
-  --accent-text: #6d28d9;
+  --accent: #0e7490;
+  --ring: #6d28d9;
+  --danger: #b91c1c;
+  --line: var(--border);
+  --line-strong: color-mix(in srgb, var(--border) 55%, var(--foreground) 45%);
+  --card: var(--surface);
+  --card-strong: color-mix(in srgb, var(--surface) 94%, var(--foreground) 6%);
+  --accent-text: var(--accent);
+  --focus-halo: color-mix(in srgb, var(--ring) 22%, transparent);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-border: var(--border);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
   --color-card: var(--card);
@@ -64,8 +73,10 @@
   --color-line-strong: var(--line-strong);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-ring: var(--ring);
+  --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
 }
 
 @layer base {
@@ -95,7 +106,7 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
-    -webkit-tap-highlight-color: rgba(124, 58, 237, 0.18);
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--primary) 18%, transparent);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
@@ -103,15 +114,6 @@
   #root {
     min-height: 100vh;
     min-height: 100dvh;
-  }
-
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .backdrop-blur,
-    .backdrop-blur-sm,
-    .backdrop-blur-md,
-    .backdrop-blur-xl {
-      background-color: color-mix(in srgb, var(--background) 94%, transparent);
-    }
   }
 
   input,
@@ -137,7 +139,7 @@
   }
 
   ::selection {
-    background-color: rgb(124 58 237 / 0.4);
+    background-color: color-mix(in srgb, var(--primary) 35%, transparent);
     color: var(--foreground);
   }
 
@@ -178,7 +180,7 @@
   }
 
   .technology-marquee-viewport {
-    mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
   }
 
   .blog-prose {
@@ -407,8 +409,8 @@ body.arcorbit-custom-cursor-enabled [data-cursor-native] [contenteditable='true'
   z-index: 100;
   transform: translateY(-200%);
   border-radius: var(--radius-button);
-  background-color: var(--color-gate-violet-deep);
-  color: #fff;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
   padding: 0.625rem 1.25rem;
   font-size: 0.875rem;
   font-weight: 600;

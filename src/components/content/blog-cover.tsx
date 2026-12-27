@@ -31,7 +31,7 @@ export function BlogCover({ seed, title, className }: BlogCoverProps) {
           <stop offset="1" stopColor={primary} stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect width="640" height="360" fill="#080a12" />
+      <rect width="640" height="360" fill="var(--color-void)" />
       <rect width="640" height="360" fill={`url(#${id}-glow)`} />
       <circle cx={centerX} cy={centerY} r={116 + (hash % 30)} fill={`url(#${id}-core)`} />
       <path
@@ -64,7 +64,7 @@ export function BlogCover({ seed, title, className }: BlogCoverProps) {
         transform={`rotate(${rotation + 72} ${centerX} ${centerY})`}
       />
       <circle cx={centerX} cy={centerY} r="7" fill={secondary} />
-      <path d="M0 300H640M0 324H640" stroke="white" strokeOpacity=".04" />
+      <path d="M0 300H640M0 324H640" stroke="var(--color-photon)" strokeOpacity=".04" />
     </svg>
   )
 }

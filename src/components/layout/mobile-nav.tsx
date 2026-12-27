@@ -1,13 +1,13 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { ArrowUpRight, CircleUserRound, Menu, X } from 'lucide-react'
 import { useRef, useState, type TouchEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router-dom'
 
 import { Logo } from '@/components/brand/logo'
 import { Button } from '@/components/ui/button'
-import { LanguageToggle } from '@/components/ui/language-toggle'
+import { LanguageSwitch } from '@/components/ui/language-switch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { cn } from '@/lib/utils'
 import { mainNavItems } from '@/lib/navigation'
@@ -39,11 +39,12 @@ export function MobileNav() {
       <Dialog.Trigger asChild>
         <Button
           variant="ghost"
-          size="icon"
-          className="lg:hidden"
+          className="h-11 w-auto shrink-0 gap-1.5 border border-line-strong bg-surface px-2.5 text-xs font-semibold text-foreground hover:border-primary hover:bg-card-strong lg:hidden"
           aria-label={t('nav.openMenu')}
+          title={t('nav.openMenu')}
         >
-          <Menu aria-hidden="true" className="size-5" />
+          <Menu aria-hidden="true" className="size-4" />
+          <span>{t('nav.menuShort')}</span>
         </Button>
       </Dialog.Trigger>
 
@@ -110,10 +111,12 @@ export function MobileNav() {
               <Dialog.Close asChild>
                 <Button
                   variant="ghost"
-                  size="icon"
+                  className="h-11 w-auto gap-1.5 border border-line-strong bg-surface px-2.5 text-xs font-semibold text-foreground hover:border-primary hover:bg-card-strong"
                   aria-label={t('nav.closeMenu')}
+                  title={t('nav.closeMenu')}
                 >
-                  <X aria-hidden="true" className="size-5" />
+                  <X aria-hidden="true" className="size-4" />
+                  <span>{t('nav.closeMenuShort')}</span>
                 </Button>
               </Dialog.Close>
             </div>
@@ -198,15 +201,17 @@ export function MobileNav() {
                 </Button>
               </Dialog.Close>
 
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <LanguageToggle
-                  showLabel
-                  className="min-h-12 w-full justify-center text-foreground hover:bg-card-strong"
-                />
-                <ThemeToggle
-                  showLabel
-                  className="min-h-12 w-full justify-center text-foreground hover:bg-card-strong"
-                />
+              <div className="mt-3 flex items-center justify-center gap-3">
+                <Link
+                  to="/portal/login"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-button border border-line-strong bg-surface px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:bg-card-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <CircleUserRound aria-hidden="true" className="size-4" />
+                  {t('portal.dashboard')}
+                </Link>
+                <LanguageSwitch />
+                <ThemeToggle />
               </div>
             </div>
           </motion.div>

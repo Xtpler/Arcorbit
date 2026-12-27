@@ -61,16 +61,31 @@ function loadTurnstileScript(): Promise<void> {
   return scriptPromise
 }
 
+export type TurnstileErrorReason = 'missing' | 'load' | 'challenge'
+
 interface TurnstileFieldProps {
   onToken: (token: string) => void
-  onError?: () => void
+  onError?: (reason: TurnstileErrorReason) => void
   className?: string
   size?: TurnstileSize
   notice?: string
   onRetry?: () => void
+  /** Let a parent surface one consolidated error and retry action instead. */
+  hideInlineError?: boolean
 }
 
-type ErrorState = { message: string; reference: string }
+type ErrorState = { message: string; reference: string; reason: TurnstileErrorReason }
+
+const isLocalDev = (): boolean =>
+  import.meta.env.DEV &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+
+function errorMessage(reason: TurnstileErrorReason, t: (key: string) => string): string {
+  if (isLocalDev()) return t('security.turnstileMissingDev')
+  return reason === 'challenge'
+    ? t('security.turnstileFriendly')
+    : t('security.turnstileUnavailable')
+}
 
 export function TurnstileField({
   onToken,
@@ -79,6 +94,7 @@ export function TurnstileField({
   size = 'normal',
   notice,
   onRetry,
+  hideInlineError = false,
 }: TurnstileFieldProps) {
   const { t } = useTranslation()
   const frameRef = useRef<HTMLDivElement>(null)
@@ -93,7 +109,9 @@ export function TurnstileField({
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()
   const callerCompact = size === 'compact'
   const effectiveSize: TurnstileSize = callerCompact || narrow ? 'compact' : size
-  const displayError = error?.message ?? (notice?.trim() ? notice : null)
+  const displayError = !hideInlineError
+    ? (error?.message ?? (notice?.trim() ? notice : null))
+    : null
 
   onTokenRef.current = onToken
   onErrorRef.current = onError
@@ -113,14 +131,12 @@ export function TurnstileField({
   useEffect(() => {
     if (!siteKey) {
       const reference = referenceRef.current
-      const message = import.meta.env.DEV
-        ? t('security.turnstileMissingDev')
-        : t('security.turnstileUnavailable')
+      const message = errorMessage('missing', t)
       console.error('[security] Turnstile is not configured.', { reference })
       void logClientError(new Error('Turnstile site key is missing.'), reference)
-      setError({ message, reference })
+      setError({ message, reference, reason: 'missing' })
       onTokenRef.current('')
-      onErrorRef.current?.()
+      onErrorRef.current?.('missing')
       return
     }
 
@@ -145,9 +161,10 @@ export function TurnstileField({
             referenceRef.current = reference
             console.error('[security] Turnstile failed to verify.', { reference })
             void logClientError(new Error('Turnstile failed to verify the challenge.'), reference)
-            setError({ message: t('security.turnstileFailed'), reference })
+            const message = errorMessage('challenge', t)
+            setError({ message, reference, reason: 'challenge' })
             onTokenRef.current('')
-            onErrorRef.current?.()
+            onErrorRef.current?.('challenge')
           },
           // Official Turnstile options only; Managed Mode stays enabled by default.
           theme: 'dark',
@@ -162,9 +179,10 @@ export function TurnstileField({
           loadError instanceof Error ? loadError : new Error('Turnstile script could not load.'),
           reference,
         )
-        setError({ message: t('security.turnstileUnavailable'), reference })
+        const message = errorMessage('load', t)
+        setError({ message, reference, reason: 'load' })
         onTokenRef.current('')
-        onErrorRef.current?.()
+        onErrorRef.current?.('load')
       })
 
     return () => {
@@ -188,6 +206,7 @@ export function TurnstileField({
   }
 
   if (!siteKey) {
+    if (hideInlineError) return null
     return (
       <div role="status" className={`rounded-card border border-line bg-background p-3 text-sm ${className ?? ''}`}>
         <p className="text-muted-foreground">{error?.message ?? t('security.turnstileUnavailable')}</p>
@@ -223,7 +242,7 @@ export function TurnstileField({
       ref={frameRef}
       className={cn(
         'w-full rounded-button border border-line bg-background px-0 py-1 transition-colors duration-200 focus-within:ring-2 focus-within:ring-ring/50 sm:p-2',
-        displayError && 'border-glow/40',
+        displayError && 'border-ring/40',
         className,
       )}
     >

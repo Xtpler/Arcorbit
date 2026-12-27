@@ -11,7 +11,8 @@
     "lint": "oxlint",
     "test": "node --test supabase/functions/project-builder/preview.test.mjs",
     "preview": "vite preview",
-    "test:devices": "npm run build && playwright test --config playwright.config.ts"
+    "test:devices": "npm run build && playwright test --config playwright.config.ts",
+    "test:visual": "playwright test --config playwright.visual.config.ts"
   },
   "browserslist": [
     "last 2 Chrome versions",
@@ -51,6 +52,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "axe-core": "^4.14.1",
     "oxlint": "^1.94.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",

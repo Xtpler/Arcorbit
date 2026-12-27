@@ -104,7 +104,7 @@ export function AdminBadge({
   const tones: Record<string, string> = {
     neutral: 'border-line bg-card-strong text-muted-foreground',
     violet: 'border-primary/40 bg-primary/15 text-accent-text',
-    cyan: 'border-cyan/35 bg-cyan/10 text-cyan-deep dark:text-cyan',
+    cyan: 'border-accent/35 bg-accent/10 text-accent dark:text-accent',
     warning: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
     danger: 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300',
     success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
@@ -148,7 +148,7 @@ export function AdminToggle({
       >
         <span
           className={cn(
-            'inline-block size-4 rounded-full bg-white shadow transition-transform',
+            'inline-block size-4 rounded-full border border-line-strong bg-primary-foreground shadow transition-transform',
             checked ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-1 rtl:-translate-x-1',
           )}
         />
@@ -288,7 +288,7 @@ export function AdminModal({
     <div className={wrapperClass}>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/65 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-void/70"
         onClick={onClose}
       />
       <div

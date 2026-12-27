@@ -6,7 +6,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { Logo } from '@/components/brand/logo'
 import { MobileNav } from '@/components/layout/mobile-nav'
 import { ServicesMegaMenu } from '@/components/layout/services-mega-menu'
-import { LanguageToggle } from '@/components/ui/language-toggle'
+import { LanguageSwitch } from '@/components/ui/language-switch'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { MagneticButton } from '@/components/ui/magnetic-button'
 import { mainNavItems } from '@/lib/navigation'
@@ -28,7 +28,7 @@ export function SiteHeader() {
       className={cn(
         'sticky top-0 z-40 w-full border-b transition-[background-color,border-color] duration-300',
         isScrolled
-          ? 'border-line bg-background/95 backdrop-blur-xl'
+          ? 'border-line bg-surface'
           : 'border-transparent bg-transparent',
       )}
     >
@@ -71,7 +71,7 @@ export function SiteHeader() {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'absolute inset-x-3 -bottom-0.5 h-px rounded-full bg-gate-violet transition-opacity',
+                        'absolute inset-x-3 -bottom-0.5 h-px rounded-full bg-primary transition-opacity',
                         isActive ? 'opacity-100' : 'opacity-0',
                       )}
                     />
@@ -83,12 +83,12 @@ export function SiteHeader() {
         </nav>
 
         <div className="ms-auto flex items-center gap-1">
-          <LanguageToggle />
+          <LanguageSwitch />
           <ThemeToggle />
           <Link
             to="/portal/login"
             aria-label={t('portal.dashboard')}
-            className="inline-flex size-10 items-center justify-center rounded-button text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="hidden size-10 items-center justify-center rounded-button text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
           >
             <CircleUserRound aria-hidden="true" className="size-5" />
           </Link>

@@ -29,7 +29,7 @@ export function TechnologyMarquee() {
             className="flex items-center gap-8 whitespace-nowrap text-sm font-medium tracking-wide text-muted-foreground sm:text-base"
           >
             <span>{technology}</span>
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-gate-violet/75" />
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-primary/75" />
           </li>
         ))}
       </ul>

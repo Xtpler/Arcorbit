@@ -104,7 +104,7 @@ export function ServiceGateCard({
       }}
       className={cn(
         'group relative h-full overflow-hidden rounded-b-card rounded-t-[9rem] border bg-card transition-colors duration-200 sm:rounded-t-[10rem]',
-        isOpen ? 'border-glow/40' : 'border-line hover:border-line-strong',
+        isOpen ? 'border-ring/40' : 'border-line hover:border-line-strong',
       )}
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -128,8 +128,8 @@ export function ServiceGateCard({
           className={cn(
             'flex size-14 items-center justify-center rounded-button border bg-background transition-colors duration-200',
             isOpen
-              ? 'border-glow/40 text-cyan'
-              : 'border-line text-accent-text group-hover:text-cyan',
+              ? 'border-ring/40 text-accent'
+              : 'border-line text-accent-text group-hover:text-accent',
           )}
         >
           <Icon className="size-6" />
@@ -142,7 +142,7 @@ export function ServiceGateCard({
           {title}
         </span>
 
-        <span className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-photon/80">
+        <span className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground">
           {t(isOpen ? 'servicesPage.collapse' : 'servicesPage.expand')}
           <ChevronDown
             aria-hidden="true"
@@ -161,7 +161,7 @@ export function ServiceGateCard({
           aria-labelledby={headingId}
           className="relative z-10 border-t border-line px-5 pb-6 pt-4"
         >
-          <p className="text-sm leading-relaxed text-photon/85">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
 
@@ -169,11 +169,11 @@ export function ServiceGateCard({
             {features.map((feature) => (
               <li
                 key={feature}
-                className="flex items-start gap-2 text-sm leading-relaxed text-photon/90"
+                className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"
               >
                 <Check
                   aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-cyan"
+                  className="mt-0.5 size-4 shrink-0 text-accent"
                 />
                 {feature}
               </li>
@@ -181,14 +181,14 @@ export function ServiceGateCard({
           </ul>
 
           <div className="mt-4">
-            <p className="text-sm font-medium text-photon/80">
+            <p className="text-sm font-medium text-muted-foreground">
               {t('servicesPage.technologiesLabel')}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {technologies.map((technology) => (
                 <span
                   key={technology}
-                  className="inline-flex items-center rounded-button border border-line bg-background px-2.5 py-1 text-sm text-photon/85"
+                  className="inline-flex items-center rounded-button border border-line bg-background px-2.5 py-1 text-sm text-muted-foreground"
                 >
                   {technology}
                 </span>
@@ -198,18 +198,18 @@ export function ServiceGateCard({
 
           <div className="mt-4 rounded-button border border-line bg-background px-3 py-3">
             <div className="flex items-start gap-2">
-              <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-cyan" />
+              <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent" />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-photon/80">
+                <p className="text-sm font-medium text-muted-foreground">
                   {t('servicesPage.timelineLabel')}
                 </p>
                 <p
-                  className="mt-1 text-base font-semibold text-photon"
+                  className="mt-1 text-base font-semibold text-foreground"
                   dir={language === 'ar' ? 'rtl' : 'ltr'}
                 >
                   {timeline}
                 </p>
-                <p className="mt-1 text-[13px] leading-relaxed text-photon/70">
+                <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
                   {t('servicesPage.timelineNote')}
                 </p>
               </div>

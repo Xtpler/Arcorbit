@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { formatDate as formatWesternDate } from '@/lib/format'
 import { AdminBadge, AdminQueryState, adminInputClass, adminTextareaClass } from '@/components/admin/admin-ui'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
@@ -21,7 +22,7 @@ import type { MessageRow, ProjectRow } from '@/lib/supabase/database.types'
 function formatDate(value: string, locale: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatWesternDate(date, locale)
 }
 
 export function MessagesManager({ focusId }: { focusId?: string }) {
@@ -220,7 +221,7 @@ export function MessagesManager({ focusId }: { focusId?: string }) {
                 type="checkbox"
                 checked={unreadOnly}
                 onChange={(event) => setUnreadOnly(event.target.checked)}
-                className="size-4 accent-[#7C3AED]"
+                className="size-4 accent-primary"
               />
               {t('adminApp.messages.unreadOnly')}
             </label>
@@ -247,7 +248,7 @@ export function MessagesManager({ focusId }: { focusId?: string }) {
                       type="button"
                       onClick={() => selectThread(thread.project.id)}
                       className={`flex min-h-11 w-full flex-col gap-1 rounded-card border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                        isActive ? 'border-glow/60 bg-card-strong' : 'border-line bg-card hover:bg-card-strong/60'
+                        isActive ? 'border-ring/60 bg-card-strong' : 'border-line bg-card hover:bg-card-strong/60'
                       }`}
                     >
                       <span className="flex w-full items-start justify-between gap-2">
@@ -348,7 +349,7 @@ export function MessagesManager({ focusId }: { focusId?: string }) {
                         <li
                           key={message.id}
                           className={`max-w-[92%] rounded-card border p-3 sm:max-w-[80%] ${
-                            mine ? 'ms-auto border-gate-violet/40 bg-gate-violet/10' : 'border-line bg-background'
+                            mine ? 'ms-auto border-primary/40 bg-primary/10' : 'border-line bg-background'
                           } ${pending ? 'opacity-70' : ''}`}
                         >
                           <p className="text-xs font-medium text-accent-text">

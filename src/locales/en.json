@@ -16,7 +16,9 @@
     "closeMenu": "Close menu",
     "primary": "Primary navigation",
     "mobile": "Mobile navigation",
-    "contact": "Contact"
+    "contact": "Contact",
+    "menuShort": "Menu",
+    "closeMenuShort": "Close"
   },
   "actions": {
     "exploreWork": "Explore our work",
@@ -123,7 +125,7 @@
   },
   "security": {
     "turnstileLabel": "Human verification",
-    "turnstileMissingDev": "Verification is not configured (missing VITE_TURNSTILE_SITE_KEY).",
+    "turnstileMissingDev": "Add localhost to the Turnstile hostnames",
     "turnstileUnavailable": "Verification is temporarily unavailable. Please try again.",
     "turnstileFailed": "Verification failed. Please try again.",
     "retryVerification": "Try again",
@@ -142,7 +144,12 @@
     "generationTimeout": "Generating the prototype took too long. Please try again.",
     "versionLocked": "This version cannot be changed. Restore another version or generate a new one.",
     "providerUnavailable": "The preview service is temporarily unavailable. Please try again shortly.",
-    "providerBusy": "The service is busy right now. Try again in a minute."
+    "providerBusy": "The service is busy right now. Try again in a minute.",
+    "turnstileFriendly": "Verification is unavailable right now.",
+    "authFriendlyError": "We could not complete that right now.",
+    "retryAction": "Retry",
+    "waitShort": "Please wait a few seconds.",
+    "rateShort": "Too many requests. Please wait a moment."
   },
   "artwork": {
     "alt": "Abstract gate and orbit illustration for {{title}}"
@@ -384,12 +391,6 @@
       }
     },
     "testimonialsTitle": "Client testimonials",
-    "cta": {
-      "title": "Your idea deserves a real product.",
-      "description": "Tell us what you want to build. We will scope it with you and map the next step.",
-      "button": "Start a Project",
-      "secondary": "See the process"
-    },
     "workTitle": "Our Work",
     "workDescription": "A look at the kind of digital products we build.",
     "whyTitle": "Why Arcorbit",
@@ -837,7 +838,9 @@
   },
   "theme": {
     "switchToLight": "Switch to light theme",
-    "switchToDark": "Switch to dark theme"
+    "switchToDark": "Switch to dark theme",
+    "light": "Light",
+    "dark": "Dark"
   },
   "language": {
     "label": "Language",
@@ -1200,7 +1203,7 @@
     "navigation": "Client portal navigation",
     "dashboard": "Client portal",
     "welcome": "Welcome, {{name}}",
-    "signInTitle": "Welcome to Arcorbit",
+    "signInTitle": "Sign in",
     "signInDescription": "Your digital space to manage projects and access your tools with ease and security.",
     "name": "Full name",
     "email": "Email address",
@@ -1210,7 +1213,7 @@
     "passwordWeak": "Use at least 10 characters",
     "passwordGood": "Good password length",
     "passwordStrong": "Strong password",
-    "invalidCredentials": "Please check your details and try again.",
+    "invalidCredentials": "Please check your details.",
     "confirmPassword": "Confirm password",
     "signIn": "Sign in",
     "signingIn": "Signing in...",
@@ -1230,8 +1233,8 @@
     "resetTitle": "Recover account access",
     "resetPassword": "Update password",
     "passwordUpdated": "Your password has been updated.",
-    "invalidReset": "This password reset link is invalid or has expired. Request a new one.",
-    "authError": "Something went wrong. Please try again.",
+    "invalidReset": "This password reset link is invalid or has expired.",
+    "authError": "We could not complete that right now.",
     "loading": "Loading your secure session…",
     "signOut": "Sign out",
     "projects": "Your projects",
@@ -1277,11 +1280,13 @@
       "on_hold": "On hold"
     },
     "googleRedirecting": "Redirecting to Google...",
-    "googleUnavailable": "Google sign-in is not available right now. Please use email and password.",
-    "googleFailed": "Google sign-in could not be completed. Please try again.",
+    "googleUnavailable": "Google sign-in is not available right now. Use email and password instead.",
+    "googleFailed": "Google sign-in could not be completed.",
     "passwordHint": "Use at least 10 characters.",
     "signInCta": "Sign in",
-    "signUpCta": "Create account"
+    "signUpCta": "Create account",
+    "showShort": "Show",
+    "hideShort": "Hide"
   },
   "admin": {
     "title": "Admin",
@@ -1458,7 +1463,7 @@
     "legal": "Legal",
     "privacy": "Privacy",
     "terms": "Terms",
-    "copyright": "{{year}} {{brand}}. All rights reserved."
+    "copyright": "© {{year}} {{brand}}. All rights reserved."
   },
   "contact": {
     "title": "Contact",
@@ -2225,18 +2230,18 @@
       "secureNote": "Protected by Cloudflare Turnstile"
     },
     "signInBody": "Your digital space to manage projects and access your tools with ease and security.",
-    "signUpBody": "Create your account to start managing your projects with Arcorbit.",
+    "signUpBody": "Create your account to start managing your projects with ease and security.",
     "noAccount": "Don't have an account?",
     "haveAccount": "Already have an account?",
     "adminOnly": "This sign-in is for administrators only.",
     "fullNameInvalid": "Please enter your full name.",
     "overlay": {
-      "signInTitle": "Welcome to Arcorbit",
+      "signInTitle": "Welcome back",
       "signInBody": "Everything you need to manage your digital work starts here.",
       "signUpTitle": "Create your account",
-      "signUpBody": "A clear, secure space to manage your projects and move from idea to delivery."
+      "signUpBody": "A clear, secure space to manage your projects."
     },
-    "securePortal": "Secure access protected by Arcorbit.",
+    "securePortal": "Secure access.",
     "resetDescription": "Enter your email address and we’ll send you a verification code to reset your password.",
     "passwordRule": "Use at least 10 characters.",
     "otpTitle": "Enter verification code",
@@ -2244,8 +2249,8 @@
     "otpLabel": "Verification code",
     "otpDigit": "Digit",
     "otpSent": "If an account matches this email, a verification code has been sent.",
-    "otpInvalid": "The verification code is incorrect. Please try again.",
-    "otpExpired": "This verification code has expired. Please request a new one.",
+    "otpInvalid": "The verification code is incorrect.",
+    "otpExpired": "This verification code has expired.",
     "otpVerified": "Code verified. You can now set a new password.",
     "sendCode": "Send verification code",
     "verifyCode": "Verify code",
