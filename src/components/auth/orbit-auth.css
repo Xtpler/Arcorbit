@@ -358,12 +358,19 @@ html[lang='ar'] .orbit-auth-card-title { letter-spacing: 0; line-height: 1.35; }
   height: 100%;
   max-height: 40rem;
 }
-.orbit-auth-brand-art .art-arch { stroke: var(--color-gate-violet); stroke-opacity: 0.9; }
-.orbit-auth-brand-art .art-orbit { stroke: var(--color-cyan); stroke-opacity: 0.55; }
-.orbit-auth-brand-art .art-orbit-alt { stroke: var(--color-glow); stroke-opacity: 0.4; }
-.orbit-auth-brand-art .art-base { stroke: var(--color-gate-violet); stroke-opacity: 0.45; }
-.orbit-auth-brand-art .art-dot { fill: var(--color-cyan); }
-.orbit-auth-brand-art .art-center { fill: var(--color-glow); }
+.orbit-auth-scene { display: block; width: 100%; height: 100%; max-height: 40rem; }
+
+/* Neutralize browser autofill so fields match the themed surface in both modes. */
+.orbit-auth-input:-webkit-autofill,
+.orbit-auth-input:-webkit-autofill:hover,
+.orbit-auth-input:-webkit-autofill:focus,
+.orbit-auth-input-password:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
 
 /* Mobile: flat form card on top, the arch scene becomes a compact band. */
 @media (max-width: 900px) {

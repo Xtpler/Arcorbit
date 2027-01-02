@@ -53,7 +53,10 @@ function normalizeModel(value: string | undefined, provider: PreviewProviderName
   return pattern.test(cleaned) ? cleaned : ''
 }
 
-/** Resolve only providers that have an Edge secret key, in PREVIEW_PROVIDER_ORDER. */
+/**
+ * Resolve providers in PREVIEW_PROVIDER_ORDER. A provider is included only
+ * when BOTH its API key and its model id are configured as Edge secrets.
+ */
 export function resolveProviderConfig(env: EnvLike | undefined): PreviewProviderConfig[] {
   const rawOrder = env?.get('PREVIEW_PROVIDER_ORDER')?.trim() || DEFAULT_PROVIDER_ORDER
   const seen = new Set<PreviewProviderName>()
@@ -63,9 +66,9 @@ export function resolveProviderConfig(env: EnvLike | undefined): PreviewProvider
     if (!isPreviewProviderName(name) || seen.has(name)) continue
     seen.add(name)
     const apiKey = env?.get(KEY_SECRETS[name])?.trim()
-    if (!apiKey) continue
     const model = normalizeModel(env?.get(MODEL_SECRETS[name]), name)
-    configs.push({ provider: name, apiKey, ...(model ? { model } : {}) })
+    if (!apiKey || !model) continue
+    configs.push({ provider: name, apiKey, model })
   }
   return configs
 }
@@ -325,10 +328,16 @@ export async function callPreviewProvider(params: {
         signal: controller.signal,
       })
     } catch {
+      // Server logs carry only the provider name and a status code; never keys,
+      // URLs with query material, response bodies or raw error messages.
+      console.warn('[project-builder] provider', { provider: config.provider, status: 0 })
       if (parentSignal.aborted || controller.signal.aborted) return { ok: false, kind: 'timeout' }
       return { ok: false, kind: 'provider_busy' }
     }
 
+    if (!response.ok) {
+      console.warn('[project-builder] provider', { provider: config.provider, status: response.status })
+    }
     if (response.status === 429) return { ok: false, kind: 'rate_limited' }
     if (response.status === 404) return { ok: false, kind: 'model_not_found' }
     if (response.status === 503 || response.status === 500 || response.status === 502 || response.status === 504) {

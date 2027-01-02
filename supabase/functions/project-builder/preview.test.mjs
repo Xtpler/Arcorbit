@@ -96,18 +96,6 @@ function chatResponse(project = VALID_PROJECT, status = 200) {
   )
 }
 
-function discoveryResponse(provider, ids) {
-  if (provider === 'gemini') {
-    return jsonResponse({
-      models: ids.map((id) => ({ name: `models/${id}`, supportedGenerationMethods: ['generateContent'] })),
-    })
-  }
-  if (provider === 'groq') {
-    return jsonResponse({ data: ids.map((id) => ({ id, active: true })) })
-  }
-  return jsonResponse({ data: ids.map((id) => ({ id, name: id })) })
-}
-
 function installFetch(handler) {
   const calls = []
   globalThis.fetch = async (input, init) => {
@@ -269,28 +257,15 @@ test('all providers fail and only one safe code is returned with no provider nam
   assert.equal(timeoutOutcome.kind, 'timeout')
 })
 
-test('OpenRouter free model is discovered when Gemini and Groq are disabled', async () => {
+test('skips OpenRouter when its model secret is missing, even with a key', async () => {
   const env = makeEnv({
     GEMINI_API_KEY: '',
     GROQ_API_KEY: '',
     OPENROUTER_MODEL: '',
   })
-  const freeModel = 'example-org/flash-9b:free'
-  const calls = installFetch((call) => {
-    if (call.url === 'https://openrouter.ai/api/v1/models') {
-      return discoveryResponse('openrouter', [
-        'example-org/paid-70b',
-        'example-org/another-paid-v1',
-        freeModel,
-        'example-org/ultrafree-8b:free',
-      ])
-    }
-    if (call.url === 'https://openrouter.ai/api/v1/chat/completions') {
-      return call.body.model === freeModel ? chatResponse() : jsonResponse({}, 503)
-    }
-    return jsonResponse({}, 503)
-  })
+  assert.deepEqual(resolveProviderConfig(env).map((p) => p.provider), [])
 
+  const calls = installFetch(() => jsonResponse({}, 503))
   const outcome = await generatePreviewProject({
     env,
     idea: 'A neighborhood restaurant for seasonal Levantine plates',
@@ -298,30 +273,17 @@ test('OpenRouter free model is discovered when Gemini and Groq are disabled', as
     deadlineMs: 20_000,
   })
 
-  assert.equal(outcome.ok, true)
-  assert.equal(outcome.model, freeModel)
-  assert.ok(calls.some((c) => c.url === 'https://openrouter.ai/api/v1/models'))
-  const completions = calls.filter((c) => c.url === 'https://openrouter.ai/api/v1/chat/completions')
-  assert.equal(completions[0].body.model, freeModel)
-  assert.equal(completions[0].headers.Authorization, 'Bearer test-openrouter-key')
+  assert.equal(outcome.ok, false)
+  assert.equal(outcome.kind, 'provider_busy')
+  assert.equal(calls.length, 0)
 })
 
-test('Groq discovers the fastest instruct model when GROQ_MODEL is missing', async () => {
-  const env = makeEnv({
-    GEMINI_API_KEY: '',
-    OPENROUTER_API_KEY: '',
-    GROQ_MODEL: '',
-  })
+test('skips Groq when its key or model secret is missing and uses Gemini', async () => {
+  const env = makeEnv({ GROQ_API_KEY: '', GROQ_MODEL: '' })
+  assert.deepEqual(resolveProviderConfig(env).map((p) => p.provider), ['gemini', 'openrouter'])
+
   const calls = installFetch((call) => {
-    if (call.url === 'https://api.groq.com/openai/v1/models') {
-      return discoveryResponse('groq', [
-        'meta-llama/llama-3.3-70b-versatile',
-        'llama-3.1-8b-instant',
-        'whisper-large-v3',
-        'deepseek-r1-distill-llama-70b',
-      ])
-    }
-    if (call.url === 'https://api.groq.com/openai/v1/chat/completions') return chatResponse()
+    if (call.url.includes('generativelanguage.googleapis.com')) return successResponse()
     return jsonResponse({}, 503)
   })
 
@@ -333,8 +295,8 @@ test('Groq discovers the fastest instruct model when GROQ_MODEL is missing', asy
   })
 
   assert.equal(outcome.ok, true)
-  assert.equal(outcome.model, 'llama-3.1-8b-instant')
-  assert.ok(calls.some((c) => c.url === 'https://api.groq.com/openai/v1/models'))
+  assert.equal(outcome.model, 'gemini-test-flash')
+  assert.equal(calls.some((c) => c.url.includes('api.groq.com')), false)
 })
 
 test('invalid output fails over to the next provider', async () => {

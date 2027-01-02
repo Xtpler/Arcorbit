@@ -1,10 +1,8 @@
 import {
   callPreviewProvider,
-  discoverPreviewModels,
   resolveProviderConfig,
   type EnvLike,
   type PreviewProviderConfig,
-  type PreviewProviderName,
   type SafeErrorCode,
 } from './preview-providers.ts'
 import {
@@ -21,7 +19,6 @@ export { resolveProviderConfig }
 export type { EnvLike, PreviewProviderConfig, SafeErrorCode }
 
 const TOTAL_DEADLINE_MS = 110_000
-const MAX_MODELS_PER_PROVIDER = 3
 const DEFAULT_MAX_OUTPUT_TOKENS = 16_384
 const MAX_OUTPUT_TOKENS_LIMIT = 65_536
 
@@ -301,90 +298,83 @@ export async function generatePreviewProject(
   let saw429Only = true
   let sawTransient = false
   let lastCode: SafeErrorCode = 'provider_busy'
-  const discoveryCache = new Map<PreviewProviderName, string[]>()
 
   try {
     for (const config of providers) {
       if (deadlineController.signal.aborted) break
-      const models = config.model
-        ? [config.model]
-        : (await discoverPreviewModels(config, deadlineController.signal, discoveryCache))
-            .slice(0, MAX_MODELS_PER_PROVIDER)
-      if (models.length === 0) continue
+      // Resolution already skips providers missing a key or model; keep a
+      // runtime guard for callers that pass explicit configs.
+      const model = config.model?.trim()
+      if (!model) continue
 
-      for (const model of models) {
-        if (deadlineController.signal.aborted) break
-        const userPrompt = buildUserPrompt(input)
+      if (deadlineController.signal.aborted) break
+      const userPrompt = buildUserPrompt(input)
+      attempt += 1
+      const response = await callPreviewProvider({
+        config,
+        model,
+        systemPrompt,
+        userPrompt,
+        responseSchema: RESPONSE_SCHEMA,
+        temperature,
+        maxOutputTokens,
+        thinkingBudget,
+        parentSignal: deadlineController.signal,
+      })
+
+      if (!response.ok) {
+        const code = safeKind(response.kind)
+        console.warn('[project-builder] generation', { code, attempt })
+        lastCode = code
+        if (code !== 'rate_limited') saw429Only = false
+        sawTransient = true
+        continue
+      }
+
+      let validated = parseAndValidate(response.text, locale)
+      if (validated.ok) {
+        console.warn('[project-builder] generation', { code: 'ok', attempt })
+        return { ok: true, value: validated.value, model, attempt }
+      }
+      if (validated.security) {
+        console.warn('[project-builder] generation', { code: 'provider_busy', attempt })
+        return finalize('provider_busy', model, attempt, true)
+      }
+
+      saw429Only = false
+      lastCode = 'provider_busy'
+      console.warn('[project-builder] generation', { code: 'provider_busy', attempt })
+
+      if (!repairUsed && !deadlineController.signal.aborted) {
+        repairUsed = true
         attempt += 1
-        const response = await callPreviewProvider({
+        const repair = await callPreviewProvider({
           config,
           model,
           systemPrompt,
-          userPrompt,
+          userPrompt: buildUserPrompt(input, validated.error, response.text),
           responseSchema: RESPONSE_SCHEMA,
           temperature,
           maxOutputTokens,
           thinkingBudget,
           parentSignal: deadlineController.signal,
         })
-
-        if (!response.ok) {
-          const code = safeKind(response.kind)
-          console.warn('[project-builder] generation', { code, attempt })
-          lastCode = code
-          if (code !== 'rate_limited') saw429Only = false
-          sawTransient = true
-          if (response.kind === 'model_not_found') continue
-          break
-        }
-
-        let validated = parseAndValidate(response.text, locale)
-        if (validated.ok) {
-          console.warn('[project-builder] generation', { code: 'ok', attempt })
-          return { ok: true, value: validated.value, model, attempt }
-        }
-        if (validated.security) {
-          console.warn('[project-builder] generation', { code: 'provider_busy', attempt })
-          return finalize('provider_busy', model, attempt, true)
-        }
-
-        saw429Only = false
-        lastCode = 'provider_busy'
-        console.warn('[project-builder] generation', { code: 'provider_busy', attempt })
-
-        if (!repairUsed && !deadlineController.signal.aborted) {
-          repairUsed = true
-          attempt += 1
-          const repair = await callPreviewProvider({
-            config,
-            model,
-            systemPrompt,
-            userPrompt: buildUserPrompt(input, validated.error, response.text),
-            responseSchema: RESPONSE_SCHEMA,
-            temperature,
-            maxOutputTokens,
-            thinkingBudget,
-            parentSignal: deadlineController.signal,
-          })
-          if (repair.ok) {
-            validated = parseAndValidate(repair.text, locale)
-            if (validated.ok) {
-              console.warn('[project-builder] generation', { code: 'ok', attempt })
-              return { ok: true, value: validated.value, model, attempt }
-            }
-            if (validated.security) {
-              console.warn('[project-builder] generation', { code: 'provider_busy', attempt })
-              return finalize('provider_busy', model, attempt, true)
-            }
-          } else {
-            const repairCode = safeKind(repair.kind)
-            console.warn('[project-builder] generation', { code: repairCode, attempt })
-            lastCode = repairCode
-            if (repairCode !== 'rate_limited') saw429Only = false
-            if (repair.kind === 'model_not_found') continue
+        if (repair.ok) {
+          validated = parseAndValidate(repair.text, locale)
+          if (validated.ok) {
+            console.warn('[project-builder] generation', { code: 'ok', attempt })
+            return { ok: true, value: validated.value, model, attempt }
           }
+          if (validated.security) {
+            console.warn('[project-builder] generation', { code: 'provider_busy', attempt })
+            return finalize('provider_busy', model, attempt, true)
+          }
+        } else {
+          const repairCode = safeKind(repair.kind)
+          console.warn('[project-builder] generation', { code: repairCode, attempt })
+          lastCode = repairCode
+          if (repairCode !== 'rate_limited') saw429Only = false
         }
-        break
       }
     }
   } finally {

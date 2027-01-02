@@ -118,7 +118,7 @@ export function SiteFooter() {
   })
 
   return (
-    <footer ref={footerRef} className="site-footer border-t border-line bg-card-strong">
+    <footer ref={footerRef} className="site-footer">
       <Container className="site-footer-inner">
         <div className="site-footer-grid">
           <div className="site-footer-brand">

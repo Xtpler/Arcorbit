@@ -8,7 +8,7 @@ export function LanguageSwitch() {
   const { t } = useTranslation()
   const { isRtl, toggleLanguage } = useLanguage()
   const label = isRtl ? t('language.switchToEnglish') : t('language.switchToArabic')
-  const shortLabel = isRtl ? 'EN' : 'AR'
+  const shortLabel = isRtl ? 'EN' : 'ع'
 
   return (
     <Button

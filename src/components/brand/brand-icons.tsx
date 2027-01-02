@@ -28,21 +28,25 @@ function Mark({ children, ...props }: BrandIconProps) {
 const ARCH = 'M5 20v-7a7 7 0 0 1 14 0v7'
 const ARCH_FLOOR = 'M3.5 20h17'
 
-/** Half-arch theme mark: sun is a core dot with rays, moon an orbit dot. */
+/**
+ * Half-arch theme mark: a dome arch on a baseline with a celestial core.
+ * Light action = sun disc with short rays; dark action = orbit ring + dot.
+ * The two states are intentionally different glyphs.
+ */
 export function ThemeArchIcon({ mode, ...props }: BrandIconProps & { mode: 'sun' | 'moon' }) {
   return (
     <Mark {...props}>
-      <path d={ARCH} />
-      <path d={ARCH_FLOOR} />
+      <path d="M4.5 14.5a7.5 7.5 0 0 1 15 0" />
+      <path d="M3.5 14.5h17" />
       {mode === 'sun' ? (
         <>
-          <circle cx="12" cy="3.9" r="1.5" fill="currentColor" stroke="none" />
-          <path d="M12 1.1v.9M7.4 2.6l.65.65M16.6 2.6l-.65.65" />
+          <circle cx="12" cy="10.6" r="2.3" fill="currentColor" stroke="none" />
+          <path d="M12 5.6v1.3M7.6 7.2l.9.9M16.4 7.2l-.9.9" />
         </>
       ) : (
         <>
-          <ellipse cx="12" cy="3.9" rx="3.3" ry="1.35" transform="rotate(-18 12 3.9)" />
-          <circle cx="12" cy="3.9" r="1.15" fill="currentColor" stroke="none" />
+          <ellipse cx="12" cy="10.8" rx="4.4" ry="1.7" transform="rotate(-20 12 10.8)" />
+          <circle cx="12" cy="10.8" r="1.7" fill="currentColor" stroke="none" />
         </>
       )}
     </Mark>
