@@ -1,10 +1,14 @@
-import { MessageCircle, Send } from 'lucide-react'
 import { useEffect, useRef, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { Logo } from '@/components/brand/logo'
-import { InstagramIcon, LinkedInIcon } from '@/components/brand/social-icons'
+import {
+  InstagramIcon,
+  LinkedInIcon,
+  TelegramIcon,
+  WhatsAppIcon,
+} from '@/components/brand/social-icons'
 import { Container } from '@/components/ui/container'
 import {
   footerExploreItems,
@@ -80,8 +84,8 @@ const SOCIAL_LABELS: Record<SocialKey, string> = {
 const SOCIAL_ICONS: Record<SocialKey, SocialIcon> = {
   instagram: InstagramIcon,
   linkedin: LinkedInIcon,
-  whatsapp: MessageCircle,
-  telegram: Send,
+  whatsapp: WhatsAppIcon,
+  telegram: TelegramIcon,
 }
 
 const COPYRIGHT_YEAR = Math.max(2027, new Date().getFullYear())

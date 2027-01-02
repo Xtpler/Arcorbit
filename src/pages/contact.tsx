@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowUpRight, Mail, MessageCircle, Send } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { ContactMailIcon } from '@/components/brand/brand-icons'
+import {
+  InstagramIcon,
+  LinkedInIcon,
+  TelegramIcon,
+  WhatsAppIcon,
+} from '@/components/brand/social-icons'
 import { TurnstileField } from '@/components/security/turnstile-field'
-import { InstagramIcon, LinkedInIcon } from '@/components/brand/social-icons'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -129,9 +135,9 @@ export function ContactPage() {
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">{t('contact.description')}</p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            {whatsapp ? <Button asChild variant="secondary"><a href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" className="size-4" />WhatsApp</a></Button> : null}
-            {email ? <Button asChild variant="secondary"><a href={`mailto:${email}`}><Mail aria-hidden="true" className="size-4" />{t('contact.emailButton')}</a></Button> : null}
-            {telegram ? <Button asChild variant="secondary"><a href={telegram} target="_blank" rel="noreferrer"><Send aria-hidden="true" className="size-4" />Telegram</a></Button> : null}
+            {whatsapp ? <Button asChild variant="secondary"><a href={whatsapp} target="_blank" rel="noreferrer"><WhatsAppIcon aria-hidden="true" className="size-4" />WhatsApp</a></Button> : null}
+            {email ? <Button asChild variant="secondary"><a href={`mailto:${email}`}><ContactMailIcon aria-hidden="true" className="size-4" />{t('contact.emailButton')}</a></Button> : null}
+            {telegram ? <Button asChild variant="secondary"><a href={telegram} target="_blank" rel="noreferrer"><TelegramIcon aria-hidden="true" className="size-4" />Telegram</a></Button> : null}
             {instagram ? <Button asChild variant="secondary"><a href={instagram} target="_blank" rel="noreferrer"><InstagramIcon aria-hidden="true" className="size-4" />{t('contact.instagramButton')}</a></Button> : null}
             {linkedin ? <Button asChild variant="secondary"><a href={linkedin} target="_blank" rel="noreferrer"><LinkedInIcon aria-hidden="true" className="size-4" />{t('contact.linkedinButton')}</a></Button> : null}
           </div>

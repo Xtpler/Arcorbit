@@ -1,11 +1,10 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { CornerDownLeft, PenLine } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { EnterGateIcon, IdeaArchIcon } from '@/components/brand/brand-icons'
 import { IdeaPreview } from '@/components/home/idea-preview'
-import { TurnstileField } from '@/components/security/turnstile-field'
 import { MagneticButton } from '@/components/ui/magnetic-button'
 import {
   matchIdeaCategory,
@@ -33,24 +32,15 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
     initialSession ? matchIdeaCategory(initialSession.idea) : null,
   )
   const [error, setError] = useState(false)
-  const [gateNotice, setGateNotice] = useState('')
-  const [turnstileToken, setTurnstileToken] = useState('')
-  const [captchaKey, setCaptchaKey] = useState(0)
   const [session, setSession] = useState(0)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const previewRef = useRef<HTMLDivElement>(null)
-  const handleToken = useCallback((token: string) => {
-    setTurnstileToken(token)
-    if (token) setGateNotice('')
-  }, [])
-  const handleCaptchaError = useCallback(() => {
-    setTurnstileToken('')
-  }, [])
-  const refreshTurnstile = useCallback(() => {
-    setTurnstileToken('')
-    setCaptchaKey((current) => current + 1)
-  }, [])
+
+  const exampleIdeas = (() => {
+    const value = t('home.ideaGate.examples', { returnObjects: true })
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').slice(0, 4) : []
+  })()
 
   useEffect(() => {
     if (!initialSession) return undefined
@@ -91,7 +81,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
     return () => window.clearTimeout(timer)
   }, [submitted, shouldReduceMotion])
 
-  async function openGate(value: string): Promise<void> {
+  const openGate = useCallback(async (value: string): Promise<void> => {
     const parsedIdea = IDEA_SCHEMA.safeParse(value)
     const trimmed = parsedIdea.success ? parsedIdea.data : ''
 
@@ -100,24 +90,26 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
       inputRef.current?.focus()
       return
     }
-    if (!turnstileToken) {
-      setGateNotice(t('security.turnstileFailed'))
-      return
-    }
 
     setError(false)
-    setGateNotice('')
     setIdea(trimmed)
     onIdeaChange?.(trimmed)
     const categoryMatch = await resolveIdeaCategory(trimmed)
     setMatch(categoryMatch)
     setSubmitted(trimmed)
     setSession((current) => current + 1)
-  }
+  }, [onIdeaChange])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
     void openGate(idea)
+  }
+
+  function applyExample(example: string): void {
+    setIdea(example)
+    setError(false)
+    onIdeaChange?.(example)
+    inputRef.current?.focus()
   }
 
   function resetGate(): void {
@@ -127,28 +119,15 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
     setIdea('')
     onIdeaChange?.('')
     setError(false)
-    setGateNotice('')
-    setTurnstileToken('')
-    setCaptchaKey((current) => current + 1)
     window.requestAnimationFrame(() => inputRef.current?.focus())
   }
-
-  function retryVerification(): void {
-    setGateNotice('')
-    setError(false)
-    setTurnstileToken('')
-    setCaptchaKey((current) => current + 1)
-  }
-
-  const verificationNotice =
-    gateNotice === t('security.turnstileFailed') ? gateNotice : ''
 
   return (
     <div
       id="idea-gate"
       data-cursor-native
       className={cn(
-        'mx-auto mt-10 w-full scroll-mt-24 sm:mt-14',
+        'mx-auto mt-8 w-full scroll-mt-24 sm:mt-10',
         isOpen ? 'max-w-5xl' : 'max-w-2xl',
       )}
     >
@@ -168,8 +147,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
               <label htmlFor="idea-input" className="sr-only">
                 {t('home.ideaGate.inputLabel')}
               </label>
-              <PenLine
-                aria-hidden="true"
+              <IdeaArchIcon
                 className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
               />
               <input
@@ -186,9 +164,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
                 }}
                 placeholder={t('home.ideaGate.inputPlaceholder')}
                 aria-invalid={error || undefined}
-                aria-describedby={
-                  error ? 'idea-error idea-hint idea-privacy' : 'idea-privacy'
-                }
+                aria-describedby={error ? 'idea-error idea-hint' : 'idea-hint'}
                 aria-label={t('home.ideaGate.inputLabel')}
                 autoComplete="off"
                 spellCheck={false}
@@ -205,7 +181,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
               wrapperClassName="w-full sm:w-auto sm:shrink-0"
             >
               {t('home.ideaGate.submit')}
-              <CornerDownLeft
+              <EnterGateIcon
                 aria-hidden="true"
                 className="size-4 rtl:-scale-x-100"
               />
@@ -221,23 +197,15 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
             />
           </div>
         </form>
-        <div className="px-4 pb-3 sm:px-5">
-          <p
-            id="idea-privacy"
-            className="text-sm leading-relaxed text-muted-foreground"
-          >
-            {t('home.ideaGate.preview.privacyNote')}
-          </p>
-        </div>
       </div>
 
       <div
         className={cn(
-          'mt-3 flex flex-col items-center gap-1.5 px-1 text-center text-sm',
+          'mt-3 flex flex-col items-center gap-2.5 px-1 text-center',
           isOpen && 'mx-auto max-w-2xl',
         )}
       >
-        <div className="flex min-h-4 flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <div className="flex min-h-5 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
           <p id="idea-hint" className="text-muted-foreground">
             {t('home.ideaGate.submitHint')}
           </p>
@@ -245,26 +213,27 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
             <p
               id="idea-error"
               role="alert"
-              className="font-medium text-accent-text"
+              className="font-medium text-danger"
             >
               {t('home.ideaGate.error')}
             </p>
-          ) : !verificationNotice && gateNotice ? (
-            <p role="alert" className="font-medium text-accent-text">
-              {gateNotice}
-            </p>
           ) : null}
         </div>
-        <div className="flex min-h-9 w-full items-center justify-center">
-          <TurnstileField
-            key={captchaKey}
-            size="compact"
-            notice={verificationNotice}
-            onRetry={retryVerification}
-            onToken={handleToken}
-            onError={handleCaptchaError}
-          />
-        </div>
+
+        {!isOpen && exampleIdeas.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label={t('home.ideaGate.examplesLabel')}>
+            {exampleIdeas.map((example) => (
+              <button
+                key={example}
+                type="button"
+                onClick={() => applyExample(example)}
+                className="rounded-full border border-line bg-card px-3.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors duration-200 hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <AnimatePresence mode="wait">
@@ -287,9 +256,7 @@ export function IdeaGate({ onIdeaChange }: IdeaGateProps) {
             <IdeaPreview
               idea={submitted}
               category={match.category}
-              turnstileToken={turnstileToken}
               onReset={resetGate}
-              onRefreshTurnstile={refreshTurnstile}
             />
           </motion.div>
         ) : null}

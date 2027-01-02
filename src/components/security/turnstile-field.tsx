@@ -210,6 +210,10 @@ export function TurnstileField({
     onRetry?.()
   }
 
+  // When the parent owns the single consolidated message + retry, the widget
+  // frame must never linger as an empty box after a failure.
+  if (hideInlineError && error) return null
+
   if (!siteKey) {
     if (hideInlineError) return null
     return (
@@ -227,7 +231,7 @@ export function TurnstileField({
           className={cn('min-h-9', hideWidget && 'hidden')}
         />
         {displayError ? (
-          <div role="alert" className="flex min-h-9 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs">
+          <div role="alert" className="flex min-h-9 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-sm">
             <span className="font-medium text-accent-text">{displayError}</span>
             <button
               type="button"
@@ -263,7 +267,7 @@ export function TurnstileField({
         {displayError ? (
           <div
             role="alert"
-            className="flex min-h-[65px] w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 px-2 py-1 text-center text-xs"
+            className="flex min-h-[65px] w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 px-2 py-1 text-center text-sm"
           >
             <span className="font-medium text-accent-text">{displayError}</span>
             <Button

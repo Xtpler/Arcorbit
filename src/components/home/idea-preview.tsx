@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 
 import { PreviewSurface, type PreviewSurfaceFiles } from '@/components/builder/preview-surface'
 import { IdeaClarify } from '@/components/home/idea-clarify'
+import { TurnstileField } from '@/components/security/turnstile-field'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/hooks/use-language'
 import { getFunctionErrorCode } from '@/lib/functions-error'
@@ -30,9 +31,7 @@ import { cn } from '@/lib/utils'
 interface IdeaPreviewProps {
   idea: string
   category: IdeaCategoryId
-  turnstileToken: string
   onReset: () => void
-  onRefreshTurnstile: () => void
 }
 
 type PreviewStatus = 'idle' | 'generating' | 'success' | 'error'
@@ -49,9 +48,7 @@ const TICK_MS = 250
 export function IdeaPreview({
   idea,
   category,
-  turnstileToken,
   onReset,
-  onRefreshTurnstile,
 }: IdeaPreviewProps) {
   const [resolvedCategory, setResolvedCategory] = useState<IdeaCategoryId>(category)
   const [resolvedIdea, setResolvedIdea] = useState(idea)
@@ -73,9 +70,7 @@ export function IdeaPreview({
     <GeneratedPreview
       idea={resolvedIdea}
       category={resolvedCategory}
-      turnstileToken={turnstileToken}
       onReset={onReset}
-      onRefreshTurnstile={onRefreshTurnstile}
     />
   )
 }
@@ -83,17 +78,13 @@ export function IdeaPreview({
 interface GeneratedPreviewProps {
   idea: string
   category: Exclude<IdeaCategoryId, 'other'>
-  turnstileToken: string
   onReset: () => void
-  onRefreshTurnstile: () => void
 }
 
 function GeneratedPreview({
   idea,
   category,
-  turnstileToken,
   onReset,
-  onRefreshTurnstile,
 }: GeneratedPreviewProps) {
   const { t } = useTranslation()
   const { language } = useLanguage()
@@ -110,7 +101,8 @@ function GeneratedPreview({
   const [fullscreen, setFullscreen] = useState(false)
   const [retryUntil, setRetryUntil] = useState(restored?.retryUntil ?? 0)
   const [now, setNow] = useState(() => Date.now())
-  const [tokenNotice, setTokenNotice] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [captchaKey, setCaptchaKey] = useState(0)
   const [startedAt, setStartedAt] = useState(restored?.startedAt ?? 0)
   const abortRef = useRef<AbortController | null>(null)
   const inFlightRef = useRef(false)
@@ -142,15 +134,19 @@ function GeneratedPreview({
   const cooldownSeconds = status === 'error'
     ? Math.max(0, Math.ceil((retryUntil - now) / 1000))
     : 0
-  const showTokenNotice = tokenNotice && !turnstileToken
+
+  const handleTurnstileToken = useCallback((token: string) => {
+    setTurnstileToken(token)
+  }, [])
+
+  const refreshTurnstile = useCallback(() => {
+    setTurnstileToken('')
+    setCaptchaKey((current) => current + 1)
+  }, [])
 
   const generate = useCallback(async (force = false) => {
     if (inFlightRef.current && !force) return
-    if (!turnstileToken) {
-      setTokenNotice(true)
-      return
-    }
-    setTokenNotice(false)
+    if (!turnstileToken) return
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
@@ -224,9 +220,9 @@ function GeneratedPreview({
         abortRef.current = null
         inFlightRef.current = false
       }
-      onRefreshTurnstile()
+      refreshTurnstile()
     }
-  }, [category, idea, language, onRefreshTurnstile, turnstileToken])
+  }, [category, idea, language, refreshTurnstile, turnstileToken])
 
   useEffect(() => {
     let active = true
@@ -383,9 +379,6 @@ function GeneratedPreview({
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {t('home.ideaGate.preview.disclaimer')}
         </p>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          {t('home.ideaGate.preview.privacyNote')}
-        </p>
       </div>
 
       {status === 'idle' ? (
@@ -419,7 +412,7 @@ function GeneratedPreview({
               size="lg"
               className="min-h-11 w-full sm:w-auto"
               onClick={() => void generate()}
-              disabled={remaining === 0}
+              disabled={remaining === 0 || !turnstileToken}
             >
               {t('home.ideaGate.preview.generateCta')}
             </Button>
@@ -429,12 +422,6 @@ function GeneratedPreview({
               </p>
             ) : null}
           </div>
-
-          {showTokenNotice ? (
-            <p role="alert" className="mt-3 text-sm font-medium text-accent-text">
-              {t('security.turnstileFailed')}
-            </p>
-          ) : null}
         </div>
       ) : null}
 
@@ -649,7 +636,7 @@ function GeneratedPreview({
               size="lg"
               className="w-full sm:w-auto"
               onClick={retry}
-              disabled={cooldownSeconds > 0}
+              disabled={cooldownSeconds > 0 || !turnstileToken}
               aria-label={t('home.ideaGate.preview.retry')}
             >
               <RotateCcw aria-hidden="true" className="size-4" />
@@ -667,11 +654,18 @@ function GeneratedPreview({
               </Link>
             </Button>
           </div>
-          {showTokenNotice ? (
-            <p className="mt-3 text-sm font-medium text-accent-text">
-              {t('security.turnstileFailed')}
-            </p>
-          ) : null}
+        </div>
+      ) : null}
+
+      {(status === 'idle' || status === 'error') && remaining !== 0 ? (
+        <div className="mt-5 border-t border-line pt-4">
+          <TurnstileField
+            key={captchaKey}
+            size="flexible"
+            onToken={handleTurnstileToken}
+            onError={refreshTurnstile}
+            onRetry={refreshTurnstile}
+          />
         </div>
       ) : null}
     </div>

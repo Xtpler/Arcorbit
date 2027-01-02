@@ -1,6 +1,6 @@
-import { Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { ThemeArchIcon } from '@/components/brand/brand-icons'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/hooks/use-theme'
 
@@ -20,11 +20,7 @@ export function ThemeToggle() {
       data-testid="theme-toggle"
       className="size-11 shrink-0 flex-col gap-0.5 border border-line-strong bg-surface p-0 text-foreground hover:border-primary hover:bg-card-strong print:hidden"
     >
-      {isDark ? (
-        <Sun aria-hidden="true" className="size-4" />
-      ) : (
-        <Moon aria-hidden="true" className="size-4" />
-      )}
+      <ThemeArchIcon mode={isDark ? 'sun' : 'moon'} className="size-4" />
       <span aria-hidden="true" className="text-[10px] font-semibold leading-none">
         {shortLabel}
       </span>

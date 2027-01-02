@@ -177,6 +177,13 @@
       "submit": "Open the gate",
       "submitHint": "Press Enter to open the gate.",
       "error": "Type a few words about your idea first.",
+      "examplesLabel": "Quick examples",
+      "examples": [
+        "Online perfume store",
+        "Dental clinic with bookings",
+        "Café menu and orders",
+        "Team tasks app"
+      ],
       "preview": {
         "eyebrow": "Auto-generated preview",
         "ideaLabel": "Your idea",
@@ -185,7 +192,6 @@
         "reset": "Try another idea",
         "wireframeLabel": "{{label}} concept preview",
         "disclaimer": "Interactive preliminary concept, not a quotation or commitment.",
-        "privacyNote": "Do not write confidential information.",
         "generateCta": "Create preview",
         "generatingTitle": "Creating your preview",
         "busyRetryNotice": "The service is busy, retrying automatically…",

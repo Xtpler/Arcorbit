@@ -1,21 +1,20 @@
-import {
-  ArrowUpRight,
-  BadgeCheck,
-  Code2,
-  Gauge,
-  Headphones,
-  LayoutDashboard,
-  LifeBuoy,
-  MessageSquare,
-  MonitorSmartphone,
-  PenTool,
-  ShoppingBag,
-  Smartphone,
-} from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import {
+  ServiceAppsIcon,
+  ServiceCodeIcon,
+  ServiceCommerceIcon,
+  ServiceDesignIcon,
+  ServiceMobileIcon,
+  ServiceSupportIcon,
+  WhyChatIcon,
+  WhyDevicesIcon,
+  WhyQualityIcon,
+  WhySpeedIcon,
+} from '@/components/brand/brand-icons'
 import { GateArtwork } from '@/components/brand/gate-artwork'
 import { ContentState } from '@/components/content/content-state'
 import { HeroHeadline } from '@/components/home/hero-headline'
@@ -105,17 +104,17 @@ export function HomePage() {
           </div>
           <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {services.data?.slice(0, 6).map((service, index) => {
-              const icons: Record<string, typeof PenTool> = {
-                'web-design': PenTool,
-                'web-development': Code2,
-                'web-apps': LayoutDashboard,
-                'mobile-apps': Smartphone,
-                ecommerce: ShoppingBag,
-                'ui-ux': LifeBuoy,
-                websites: PenTool,
-                maintenance: LifeBuoy,
+              const icons: Record<string, ComponentType<{ className?: string }>> = {
+                'web-design': ServiceDesignIcon,
+                'web-development': ServiceCodeIcon,
+                'web-apps': ServiceAppsIcon,
+                'mobile-apps': ServiceMobileIcon,
+                ecommerce: ServiceCommerceIcon,
+                'ui-ux': ServiceSupportIcon,
+                websites: ServiceDesignIcon,
+                maintenance: ServiceSupportIcon,
               }
-              const Icon = icons[service.slug] ?? PenTool
+              const Icon = icons[service.slug] ?? ServiceDesignIcon
               const title = language === 'ar' ? service.title_ar : service.title_en
               const description = language === 'ar' ? service.description_ar : service.description_en
               return (
@@ -236,12 +235,12 @@ export function HomePage() {
           </Reveal>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {([
-              { icon: BadgeCheck, key: 0 },
-              { icon: Code2, key: 1 },
-              { icon: MonitorSmartphone, key: 2 },
-              { icon: Gauge, key: 3 },
-              { icon: MessageSquare, key: 4 },
-              { icon: Headphones, key: 5 },
+              { icon: WhyQualityIcon, key: 0 },
+              { icon: ServiceCodeIcon, key: 1 },
+              { icon: WhyDevicesIcon, key: 2 },
+              { icon: WhySpeedIcon, key: 3 },
+              { icon: WhyChatIcon, key: 4 },
+              { icon: ServiceSupportIcon, key: 5 },
             ] as const).map(({ icon: Icon, key }, index) => {
               const item = (t('home.whyItems', { returnObjects: true }) as Array<{ title: string; description: string }>)[key]
               return (

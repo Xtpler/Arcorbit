@@ -1,20 +1,20 @@
-import {
-  ArrowUpRight,
-  Code2,
-  LayoutDashboard,
-  LifeBuoy,
-  Palette,
-  PenTool,
-  Rocket,
-  ShoppingBag,
-  Smartphone,
-  Stethoscope,
-  Store,
-} from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { useEffect, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 
+import {
+  AudienceClinicIcon,
+  AudienceCreativeIcon,
+  AudienceLaunchIcon,
+  AudienceStoreIcon,
+  ServiceAppsIcon,
+  ServiceCodeIcon,
+  ServiceCommerceIcon,
+  ServiceDesignIcon,
+  ServiceMobileIcon,
+  ServiceSupportIcon,
+} from '@/components/brand/brand-icons'
 import { ProjectProcessTimeline } from '@/components/process/project-process-timeline'
 import {
   ServiceGateCard,
@@ -29,15 +29,15 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { usePublishedContent } from '@/lib/content'
 
 const serviceIcons: Record<string, ServiceIcon> = {
-  'web-design': PenTool,
-  'web-development': Code2,
-  'web-apps': LayoutDashboard,
-  'mobile-apps': Smartphone,
-  ecommerce: ShoppingBag,
-  'ui-ux': LifeBuoy,
+  'web-design': ServiceDesignIcon,
+  'web-development': ServiceCodeIcon,
+  'web-apps': ServiceAppsIcon,
+  'mobile-apps': ServiceMobileIcon,
+  ecommerce: ServiceCommerceIcon,
+  'ui-ux': ServiceSupportIcon,
   // legacy slugs
-  websites: PenTool,
-  maintenance: LifeBuoy,
+  websites: ServiceDesignIcon,
+  maintenance: ServiceSupportIcon,
 }
 
 interface AudienceItem {
@@ -46,10 +46,10 @@ interface AudienceItem {
 }
 
 const audienceItems: readonly AudienceItem[] = [
-  { key: 'startups', icon: Rocket },
-  { key: 'smallBusinesses', icon: Store },
-  { key: 'clinicsRestaurants', icon: Stethoscope },
-  { key: 'creatorsAgencies', icon: Palette },
+  { key: 'startups', icon: AudienceLaunchIcon },
+  { key: 'smallBusinesses', icon: AudienceStoreIcon },
+  { key: 'clinicsRestaurants', icon: AudienceClinicIcon },
+  { key: 'creatorsAgencies', icon: AudienceCreativeIcon },
 ]
 
 export function ServicesPage() {
@@ -149,7 +149,7 @@ export function ServicesPage() {
                   <TiltCard className="h-full rounded-card">
                     <ServiceGateCard
                       service={service}
-                      icon={serviceIcons[service.slug] ?? PenTool}
+                      icon={serviceIcons[service.slug] ?? ServiceDesignIcon}
                       isOpen={activeId === service.slug}
                       onHoverStart={handleHoverStart}
                       onHoverEnd={handleHoverEnd}

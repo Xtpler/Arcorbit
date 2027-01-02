@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import { ProcessStepGlyph } from '@/components/brand/brand-icons'
 import { Container } from '@/components/ui/container'
 import { MagneticButton } from '@/components/ui/magnetic-button'
 import { Reveal } from '@/components/ui/reveal'
@@ -56,8 +57,12 @@ export function ProcessStory() {
           <ol className="grid gap-8 md:grid-cols-5 md:gap-4">
             {steps.map((step, index) => (
               <li key={step} className="relative ps-14 md:ps-0 md:pt-12">
-                <span className="absolute start-0 top-0 flex size-10 items-center justify-center rounded-full border border-primary/50 bg-background text-sm font-semibold text-foreground md:start-0 md:top-0">
-                  {String(index + 1).padStart(2, '0')}
+                <span
+                  aria-hidden="true"
+                  className="absolute start-0 top-0 flex size-10 items-center justify-center rounded-full border border-primary/50 bg-background text-accent-text md:start-0 md:top-0"
+                >
+                  <ProcessStepGlyph step={step} className="size-5" />
+                  <span className="sr-only">{String(index + 1).padStart(2, '0')}</span>
                 </span>
                 <h3 className="text-base font-semibold">
                   {t(`home.process.steps.${step}.title`)}

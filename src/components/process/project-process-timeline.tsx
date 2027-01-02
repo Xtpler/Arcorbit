@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 
+import { ProcessStepGlyph } from '@/components/brand/brand-icons'
 import { Container } from '@/components/ui/container'
 
 const processSteps = ['review', 'call', 'proposal', 'kickoff'] as const
@@ -59,8 +60,12 @@ export function ProjectProcessTimeline({
               transition={{ duration: reduceMotion ? 0 : 0.4 }}
               className="rounded-card border border-line bg-card p-5"
             >
-              <span className="inline-flex size-10 items-center justify-center rounded-full border border-line bg-background text-sm font-semibold text-accent-text">
-                {String(index + 1).padStart(2, '0')}
+              <span
+                aria-hidden="true"
+                className="inline-flex size-10 items-center justify-center rounded-full border border-line bg-background text-accent-text"
+              >
+                <ProcessStepGlyph step={step} className="size-5" />
+                <span className="sr-only">{String(index + 1).padStart(2, '0')}</span>
               </span>
               <h3 className="mt-5 text-lg font-semibold">
                 {t(`projectProcess.steps.${step}.title`)}
