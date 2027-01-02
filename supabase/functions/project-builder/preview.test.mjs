@@ -83,11 +83,41 @@ function installFetch(handler) {
   const calls = []
   globalThis.fetch = async (input, init) => {
     const url = String(input)
-    const call = { url, body: init?.body ? JSON.parse(init.body) : null }
+    const call = {
+      url,
+      headers: init?.headers ?? {},
+      body: init?.body ? JSON.parse(init.body) : null,
+    }
     calls.push(call)
-    return handler(call, calls.length)
+    return handler(call, calls.length, init)
   }
   return calls
+}
+
+function openAiResponse(project = VALID_PROJECT, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: new Headers(),
+    text: async () => JSON.stringify(
+      status >= 200 && status < 300
+        ? { choices: [{ message: { content: JSON.stringify(project) } }] }
+        : { error: { message: 'provider unavailable' } },
+    ),
+  }
+}
+
+function anthropicResponse(project = VALID_PROJECT, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: new Headers(),
+    text: async () => JSON.stringify(
+      status >= 200 && status < 300
+        ? { content: [{ type: 'text', text: JSON.stringify(project) }] }
+        : { error: { type: 'api_error' } },
+    ),
+  }
 }
 
 function memorySupabaseClient() {
@@ -270,4 +300,120 @@ test('caches successful previews for 24h and serves an identical idea from cache
   assert.equal(cached.files.length, 3)
   assert.equal(calls.length, 1)
   assert.deepEqual(cached.analysis, firstOutcome.value.analysis)
+})
+
+test('Gemini OK returns a validated project without calling the fallback', async () => {
+  const calls = installFetch(() => successResponse())
+
+  const outcome = await generatePreviewProject({
+    apiKey: API_KEY,
+    model: MODELS[0],
+    fallbackProvider: 'openai',
+    fallbackApiKey: 'test-openai-key',
+    idea: 'A neighborhood restaurant for seasonal Levantine plates',
+    locale: 'en',
+    deadlineMs: 20_000,
+  })
+
+  assert.equal(outcome.ok, true)
+  assert.equal(outcome.model, MODELS[0])
+  assert.equal(calls.length, 1)
+  assert.ok(calls[0].url.includes('generativelanguage.googleapis.com'))
+})
+
+test('Gemini 503 then OpenAI fallback OK returns the same validated JSON output', async () => {
+  const calls = installFetch((call) => {
+    if (call.url.includes('generativelanguage.googleapis.com')) return geminiResponse({}, 503)
+    return openAiResponse()
+  })
+
+  const outcome = await generatePreviewProject({
+    apiKey: API_KEY,
+    model: MODELS[0],
+    fallbackProvider: 'openai',
+    fallbackApiKey: 'test-openai-key',
+    idea: 'A neighborhood restaurant for seasonal Levantine plates',
+    locale: 'en',
+    deadlineMs: 20_000,
+  })
+
+  assert.equal(outcome.ok, true)
+  assert.equal(outcome.model, 'gpt-4o-mini')
+  assert.equal(calls.length, 2)
+  assert.ok(calls[0].url.includes('generativelanguage.googleapis.com'))
+  assert.equal(calls[1].url, 'https://api.openai.com/v1/chat/completions')
+  assert.equal(calls[1].headers.Authorization, 'Bearer test-openai-key')
+  assert.equal(calls[1].body.response_format.type, 'json_schema')
+  assert.equal(calls[1].body.response_format.json_schema.strict, true)
+  assert.equal(calls[1].body.response_format.json_schema.schema.properties.files.type, 'object')
+  assert.equal(calls[1].body.response_format.json_schema.schema.additionalProperties, false)
+  const js = outcome.value.files.find((file) => file.path === 'app.js')?.content ?? ''
+  assert.ok(js.startsWith('window.alert=window.confirm=window.prompt=function(){return false};'))
+})
+
+test('Gemini 429 then Anthropic fallback OK requests strict JSON', async () => {
+  const calls = installFetch((call) => {
+    if (call.url.includes('generativelanguage.googleapis.com')) return geminiResponse({}, 429)
+    return anthropicResponse()
+  })
+
+  const outcome = await generatePreviewProject({
+    apiKey: API_KEY,
+    model: MODELS[0],
+    fallbackProvider: 'anthropic',
+    fallbackApiKey: 'test-anthropic-key',
+    idea: 'A booking app for local art workshops',
+    locale: 'ar',
+    deadlineMs: 20_000,
+  })
+
+  assert.equal(outcome.ok, true)
+  assert.equal(outcome.model, 'claude-sonnet-4-5-20250929')
+  assert.equal(outcome.value.analysis.language, 'ar')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].url, 'https://api.anthropic.com/v1/messages')
+  assert.equal(calls[1].headers['x-api-key'], 'test-anthropic-key')
+  assert.equal(calls[1].body.output_format.type, 'json_schema')
+  assert.equal(calls[1].body.output_format.schema.required.includes('files'), true)
+})
+
+test('returns one safe error code when Gemini and the fallback both fail', async () => {
+  for (const [status, expected] of [[503, 'provider_busy'], [429, 'rate_limited']]) {
+    const calls = installFetch(() => (status === 503 ? geminiResponse({}, 503) : geminiResponse({}, 429)))
+    const outcome = await generatePreviewProject({
+      apiKey: API_KEY,
+      model: MODELS[0],
+      fallbackProvider: 'openai',
+      fallbackApiKey: 'test-openai-key',
+      idea: 'A booking app for local art workshops',
+      locale: 'en',
+      deadlineMs: 20_000,
+    })
+    assert.equal(outcome.ok, false)
+    assert.equal(outcome.kind, expected)
+    assert.equal(calls.length, 2)
+    assert.ok(calls[0].url.includes('generativelanguage.googleapis.com'))
+    assert.equal(calls[1].url, 'https://api.openai.com/v1/chat/completions')
+  }
+
+  const timeoutCalls = installFetch((_call, _index, init) => new Promise((_resolve, reject) => {
+    const signal = init?.signal
+    if (signal?.aborted) {
+      reject(new Error('aborted'))
+      return
+    }
+    signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
+  }))
+  const timeoutOutcome = await generatePreviewProject({
+    apiKey: API_KEY,
+    model: MODELS[0],
+    fallbackProvider: 'openai',
+    fallbackApiKey: 'test-openai-key',
+    idea: 'A booking app for local art workshops',
+    locale: 'en',
+    deadlineMs: 2_500,
+  })
+  assert.equal(timeoutOutcome.ok, false)
+  assert.equal(timeoutOutcome.kind, 'timeout')
+  assert.ok(timeoutCalls.length >= 1)
 })

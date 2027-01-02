@@ -8,8 +8,7 @@
       lang = localStorage.getItem('arcorbit-lang')
     }
     if (lang !== 'ar' && lang !== 'en') {
-      lang =
-        (navigator.language || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en'
+      lang = 'ar'
     }
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'

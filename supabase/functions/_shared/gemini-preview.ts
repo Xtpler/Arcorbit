@@ -1,6 +1,10 @@
 import { z } from 'npm:zod@4'
 
 import {
+  callFallbackProvider,
+  type FallbackConfig,
+} from './preview-fallback.ts'
+import {
   filesToBundle,
   isSecurityViolationError,
   neutralizeGeneratedJs,
@@ -145,6 +149,10 @@ export interface PreviewGenerationInput {
   base?: PreviewGenerationBase | null
   /** Test seam for the total generation deadline. */
   deadlineMs?: number
+  /** Secondary provider used once when Gemini returns 503/429/timeout. */
+  fallbackProvider?: FallbackConfig['provider']
+  fallbackApiKey?: string
+  fallbackModel?: string
 }
 
 export type PreviewGenerationOutcome =
@@ -458,6 +466,27 @@ function finalize(
   return { ok: false, kind, model, attempt, ...(security ? { security: true } : {}) }
 }
 
+function parseAndValidate(
+  text: string,
+  locale: PreviewLocale | null,
+): { ok: true; value: GeneratedProject } | { ok: false; security: boolean; error: string } {
+  const parsed = parseGeneratedProject(text)
+  if (!parsed.ok) {
+    return { ok: false, security: isSecurityViolationError(parsed.error), error: parsed.error }
+  }
+  let js = neutralizeGeneratedJs(parsed.value.files.find((file) => file.path === 'app.js')?.content ?? '')
+  const files: PreviewFile[] = parsed.value.files.map((file) =>
+    file.path === 'app.js' ? { ...file, content: js } : file,
+  )
+  const totalBytes = new TextEncoder().encode(files.map((file) => file.content).join('')).length
+  if (totalBytes > 200 * 1024) {
+    return { ok: false, security: false, error: 'Total preview size exceeds 200 KB' }
+  }
+  const value: GeneratedProject = { ...parsed.value, files }
+  if (locale) value.analysis.language = locale
+  return { ok: true, value }
+}
+
 export async function generatePreviewProject(
   input: PreviewGenerationInput,
 ): Promise<PreviewGenerationOutcome> {
@@ -468,6 +497,16 @@ export async function generatePreviewProject(
   }
 
   const locale = normalizeLocale(input.locale)
+  const fallbackConfig: FallbackConfig | null =
+    input.fallbackApiKey &&
+    (input.fallbackProvider === 'openai' || input.fallbackProvider === 'anthropic')
+      ? {
+          provider: input.fallbackProvider,
+          apiKey: input.fallbackApiKey,
+          model: input.fallbackModel,
+        }
+      : null
+  let fallbackUsed = false
   const deadlineMs = input.deadlineMs ?? TOTAL_DEADLINE_MS
   const deadlineController = new AbortController()
   let deadlineReached = false
@@ -521,6 +560,46 @@ export async function generatePreviewProject(
         lastCode = safeCode
         if (response.kind !== 'rate_limited') saw429Only = false
         if (response.kind === 'provider_busy' || response.kind === 'rate_limited' || response.kind === 'timeout') {
+          if (fallbackConfig && !fallbackUsed) {
+            fallbackUsed = true
+            const userPrompt = buildUserPrompt(input, repairNote || undefined, previousOutput || undefined)
+            const fallbackOutcome = await callFallbackProvider({
+              config: fallbackConfig,
+              systemPrompt: buildSystemPrompt(locale),
+              userPrompt,
+              responseSchema: RESPONSE_SCHEMA,
+              temperature: input.base ? 0.45 : 0.7,
+              maxOutputTokens: parseMaxOutputTokens(),
+              parentSignal: deadlineController.signal,
+            })
+            const fallbackModel = fallbackOutcome.ok ? fallbackOutcome.model : fallbackConfig.provider
+            if (!fallbackOutcome.ok) {
+              console.warn('[project-builder] generation fallback', {
+                code: fallbackOutcome.kind,
+                provider: fallbackConfig.provider,
+                model: fallbackModel,
+                attempt,
+              })
+              return finalize(fallbackOutcome.kind, fallbackModel, attempt)
+            }
+            const validatedFallback = parseAndValidate(fallbackOutcome.text, locale)
+            if (validatedFallback.ok) {
+              console.warn('[project-builder] generation', {
+                code: 'ok',
+                model: fallbackModel,
+                attempt,
+                provider: fallbackConfig.provider,
+              })
+              return { ok: true, value: validatedFallback.value, model: fallbackModel, attempt }
+            }
+            console.warn('[project-builder] generation fallback', {
+              code: 'invalid_output',
+              provider: fallbackConfig.provider,
+              model: fallbackModel,
+              attempt,
+            })
+            return finalize('invalid_output', fallbackModel, attempt, validatedFallback.security)
+          }
           transientCount += 1
           if (attempt < MAX_ATTEMPTS) {
             await wait(
@@ -534,32 +613,21 @@ export async function generatePreviewProject(
         break
       }
 
-      const parsed = parseGeneratedProject(response.text)
-      if (parsed.ok) {
-        let js = neutralizeGeneratedJs(parsed.value.files.find((file) => file.path === 'app.js')?.content ?? '')
-        const files: PreviewFile[] = parsed.value.files.map((file) =>
-          file.path === 'app.js' ? { ...file, content: js } : file,
-        )
-        const totalBytes = new TextEncoder().encode(files.map((file) => file.content).join('')).length
-        if (totalBytes > 200 * 1024) {
-          console.warn('[project-builder] generation', { code: 'invalid_output', model, attempt })
-          return finalize('invalid_output', model, attempt)
-        }
-        const value: GeneratedProject = { ...parsed.value, files }
-        if (locale) value.analysis.language = locale
+      const validated = parseAndValidate(response.text, locale)
+      if (validated.ok) {
         console.warn('[project-builder] generation', { code: 'ok', model, attempt })
-        return { ok: true, value, model, attempt }
+        return { ok: true, value: validated.value, model, attempt }
       }
 
       console.warn('[project-builder] generation', { code: 'invalid_output', model, attempt })
       lastCode = 'invalid_output'
       saw429Only = false
-      if (isSecurityViolationError(parsed.error)) {
+      if (validated.security) {
         return finalize('invalid_output', model, attempt, true)
       }
       if (!repairUsed && attempt < MAX_ATTEMPTS) {
         repairUsed = true
-        repairNote = parsed.error
+        repairNote = validated.error
         previousOutput = response.text
         continue
       }

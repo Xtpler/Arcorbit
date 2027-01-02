@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -62,9 +62,7 @@
         var root = document.getElementById('root');
         var fallback = document.getElementById('boot-failure');
         var message = document.getElementById('boot-failure-message');
-        var language = new URLSearchParams(window.location.search).get('lang') === 'ar' ? 'ar' : 'en';
-        document.documentElement.lang = language;
-        document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+        var language = document.documentElement.lang === 'en' ? 'en' : 'ar';
         message.textContent = language === 'ar'
           ? 'تعذّر بدء الصفحة. أعد تحميلها للمحاولة مجددًا.'
           : 'This page could not start. Reload to try again.';

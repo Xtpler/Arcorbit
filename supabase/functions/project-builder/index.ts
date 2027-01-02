@@ -5,6 +5,7 @@ import {
   generatePreviewProject,
   type PreviewGenerationBase,
 } from '../_shared/gemini-preview.ts'
+import { resolveFallbackConfig } from '../_shared/preview-fallback.ts'
 import {
   findCachedPreview,
   saveCachedPreview,
@@ -478,6 +479,7 @@ Deno.serve(async (request) => {
 
   if (action === 'preview') {
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
+    const fallback = resolveFallbackConfig(Deno.env)
     const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
     if (!geminiApiKey || !turnstileSecret) {
       console.error('[project-builder] Preview service secrets are missing.')
@@ -568,6 +570,9 @@ Deno.serve(async (request) => {
       apiKey: geminiApiKey,
       model: Deno.env.get('GEMINI_MODEL'),
       fallbackModels: Deno.env.get('GEMINI_MODEL_FALLBACKS'),
+      fallbackProvider: fallback?.provider,
+      fallbackApiKey: fallback?.apiKey,
+      fallbackModel: fallback?.model,
       idea,
       locale,
     })
@@ -637,6 +642,7 @@ Deno.serve(async (request) => {
   }
 
   const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
+  const fallback = resolveFallbackConfig(Deno.env)
 
   const authorization = request.headers.get('authorization') ?? ''
   const bearerToken = authorization.replace(/^Bearer\s+/i, '').trim()
@@ -737,6 +743,9 @@ Deno.serve(async (request) => {
         apiKey: geminiApiKey,
         model: Deno.env.get('GEMINI_MODEL'),
         fallbackModels: Deno.env.get('GEMINI_MODEL_FALLBACKS'),
+        fallbackProvider: fallback?.provider,
+        fallbackApiKey: fallback?.apiKey,
+        fallbackModel: fallback?.model,
         idea: projectContext,
         locale,
         instruction: instruction.trim() || undefined,

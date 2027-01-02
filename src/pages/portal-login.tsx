@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { supabase } from '@/lib/supabase/client'
+import { turnstileErrorMessage } from '@/lib/turnstile'
 
 function GoogleMark() {
   return (
@@ -23,6 +24,9 @@ function GoogleMark() {
 const AUTH_THROTTLE_KEY = 'arcorbit-auth-last-submit'
 const OTP_LENGTH = 8
 const RESEND_COOLDOWN_SECONDS = 60
+const EMAIL_SCHEMA = z.string().trim().email().max(254)
+const NAME_SCHEMA = z.string().trim().min(2).max(120)
+const SIGNUP_PASSWORD_SCHEMA = z.string().min(10).max(128)
 
 function getReturnPath(state: unknown, fallback = '/portal'): string {
   if (typeof state !== 'object' || state === null || !('from' in state)) {
@@ -32,13 +36,6 @@ function getReturnPath(state: unknown, fallback = '/portal'): string {
   return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')
     ? from
     : fallback
-}
-
-function isLocalDev(): boolean {
-  return (
-    import.meta.env.DEV &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  )
 }
 
 export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) {
@@ -52,6 +49,8 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
+  const [email, setEmail] = useState('')
+  const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [captchaKey, setCaptchaKey] = useState(0)
@@ -84,8 +83,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
   }, [])
 
   const captchaErrorText = useCallback(
-    (_reason?: TurnstileErrorReason) =>
-      isLocalDev() ? t('security.turnstileMissingDev') : t('security.turnstileFriendly'),
+    (reason: TurnstileErrorReason = 'challenge') => turnstileErrorMessage(reason, t),
     [t],
   )
 
@@ -116,6 +114,8 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
     setMode(nextMode)
     setMessage('')
     setError('')
+    setEmail('')
+    setName('')
     setPassword('')
     setNewPassword('')
     setConfirmPassword('')
@@ -209,6 +209,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
           } else {
             completed = true
             setResetEmail(email)
+            setEmail('')
             setResetStep('otp')
             setOtpValue('')
             setResendIn(RESEND_COOLDOWN_SECONDS)
@@ -417,37 +418,49 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
       ? (busy ? t('portal.signingUp') : t('portal.signUp'))
       : (busy ? t('portal.signingIn') : t('portal.signIn'))
   const showTurnstile = !(isReset && (resetStep === 'newPassword' || resetStep === 'done'))
-  const submitDisabled = busy || (showTurnstile && !turnstileToken)
+  const emailValid = EMAIL_SCHEMA.safeParse(email).success
+  const formValid = isReset
+    ? resetStep === 'email'
+      ? emailValid && showTurnstile && Boolean(turnstileToken)
+      : resetStep === 'otp'
+        ? /^\d{8}$/.test(otpValue)
+        : resetStep === 'newPassword'
+          ? SIGNUP_PASSWORD_SCHEMA.safeParse(newPassword).success && newPassword === confirmPassword
+          : true
+    : emailValid
+      && (!isSignUp || NAME_SCHEMA.safeParse(name).success)
+      && (isSignUp ? SIGNUP_PASSWORD_SCHEMA.safeParse(password).success : password.length > 0)
+      && (!showTurnstile || Boolean(turnstileToken))
+  const submitDisabled = busy || !formValid
   const displayedError = error || (sessionError && !passwordRecoveryMode ? t('security.authFriendlyError') : '')
 
   return (
     <OrbitAuthShell>
       <div className="orbit-auth-stage">
         <div className={`orbit-auth-card-shell ${adminOnly ? 'is-admin' : ''}`}>
-          {!adminOnly ? (
-            <div className="orbit-auth-mode-switch">
-              <button
-                type="button"
-                className={`orbit-auth-mode-button ${!isSignUp ? 'is-active' : ''}`}
-                onClick={() => resetAuthForm('signin')}
-                aria-pressed={!isSignUp}
-              >
-                {t('portal.signIn')}
-              </button>
-              <button
-                type="button"
-                className={`orbit-auth-mode-button ${isSignUp ? 'is-active' : ''}`}
-                onClick={() => resetAuthForm('signup')}
-                aria-pressed={isSignUp}
-              >
-                {t('portal.signUp')}
-              </button>
-            </div>
-          ) : null}
-
           <div className="orbit-auth-panels">
             <section className="orbit-auth-panel">
               <div className="orbit-auth-panel-inner">
+                {!adminOnly ? (
+                  <div className="orbit-auth-mode-switch">
+                    <button
+                      type="button"
+                      className={`orbit-auth-mode-button ${!isSignUp ? 'is-active' : ''}`}
+                      onClick={() => resetAuthForm('signin')}
+                      aria-pressed={!isSignUp}
+                    >
+                      {t('portal.signIn')}
+                    </button>
+                    <button
+                      type="button"
+                      className={`orbit-auth-mode-button ${isSignUp ? 'is-active' : ''}`}
+                      onClick={() => resetAuthForm('signup')}
+                      aria-pressed={isSignUp}
+                    >
+                      {t('portal.signUp')}
+                    </button>
+                  </div>
+                ) : null}
                 <p className="orbit-auth-card-eyebrow">{adminOnly ? t('admin.title') : t('brand.studio')}</p>
                 <h1 className="orbit-auth-card-title">{title}</h1>
                 <p className="orbit-auth-card-description">{description}</p>
@@ -474,14 +487,14 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
                     {isSignUp ? (
                       <label className="orbit-auth-label">
                         {t('portal.name')}
-                        <input name="name" type="text" autoComplete="name" required className="orbit-auth-input" />
+                        <input name="name" type="text" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className="orbit-auth-input" />
                       </label>
                     ) : null}
 
                     {(!isReset || resetStep === 'email') ? (
                       <label className="orbit-auth-label">
                         {t('portal.email')}
-                        <input name="email" type="email" autoComplete="email" required className="orbit-auth-input" defaultValue={resetStep === 'email' ? resetEmail : undefined} />
+                        <input name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="orbit-auth-input" />
                       </label>
                     ) : null}
 
@@ -612,14 +625,14 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
 
             {!adminOnly ? (
               <aside className="orbit-auth-brand-panel" aria-hidden="true">
-                <svg className="orbit-auth-brand-art" viewBox="0 0 420 480" fill="none">
-                  <path className="art-arch" d="M86 430V224c0-68.5 55.5-124 124-124s124 55.5 124 124v206" strokeWidth="2" strokeLinecap="round" />
-                  <path className="art-base" d="M40 430h340" strokeWidth="1" />
-                  <ellipse className="art-orbit" cx="210" cy="238" rx="164" ry="54" transform="rotate(-18 210 238)" strokeWidth="1.25" />
-                  <ellipse className="art-orbit-alt" cx="210" cy="238" rx="164" ry="54" transform="rotate(24 210 238)" strokeWidth="1.25" />
-                  <circle className="art-center" cx="210" cy="238" r="5" />
-                  <circle className="art-dot" cx="360" cy="196" r="3.5" />
-                  <circle className="art-dot" cx="92" cy="290" r="2.5" />
+                <svg className="orbit-auth-brand-art" viewBox="0 0 420 520" preserveAspectRatio="xMidYMax meet" fill="none">
+                  <path className="art-arch" d="M56 519V228C56 126 125 57 210 57s154 69 154 171v291" strokeWidth="2.5" strokeLinecap="round" />
+                  <path className="art-base" d="M0 519h420" strokeWidth="1" />
+                  <ellipse className="art-orbit" cx="210" cy="246" rx="168" ry="58" transform="rotate(-18 210 246)" strokeWidth="1.25" />
+                  <ellipse className="art-orbit-alt" cx="210" cy="246" rx="168" ry="58" transform="rotate(24 210 246)" strokeWidth="1.25" />
+                  <circle className="art-center" cx="210" cy="246" r="5" />
+                  <circle className="art-dot" cx="366" cy="200" r="3.5" />
+                  <circle className="art-dot" cx="78" cy="302" r="2.5" />
                 </svg>
               </aside>
             ) : null}

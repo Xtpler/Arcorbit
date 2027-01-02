@@ -11,7 +11,7 @@ export type Language = (typeof supportedLanguages)[number]
 const LANGUAGE_STORAGE_KEY = 'arcorbit-lang'
 
 export function normalizeLanguage(language: string | undefined): Language {
-  return language === 'ar' ? 'ar' : 'en'
+  return language === 'en' ? 'en' : 'ar'
 }
 
 function detectLanguage(): Language {
@@ -26,10 +26,9 @@ function detectLanguage(): Language {
       return stored
     }
 
-    const browserLanguage = window.navigator.language.toLowerCase()
-    return browserLanguage.startsWith('ar') ? 'ar' : 'en'
+    return 'ar'
   } catch {
-    return 'en'
+    return 'ar'
   }
 }
 

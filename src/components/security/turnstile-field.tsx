@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { createErrorReference, logClientError } from '@/lib/errors'
+import {
+  classifyTurnstileError,
+  turnstileErrorMessage,
+  type TurnstileErrorReason,
+} from '@/lib/turnstile'
 import { cn } from '@/lib/utils'
+
+export type { TurnstileErrorReason }
 
 type TurnstileSize = 'normal' | 'compact' | 'flexible'
 
@@ -61,8 +68,6 @@ function loadTurnstileScript(): Promise<void> {
   return scriptPromise
 }
 
-export type TurnstileErrorReason = 'missing' | 'load' | 'challenge'
-
 interface TurnstileFieldProps {
   onToken: (token: string) => void
   onError?: (reason: TurnstileErrorReason) => void
@@ -75,17 +80,6 @@ interface TurnstileFieldProps {
 }
 
 type ErrorState = { message: string; reference: string; reason: TurnstileErrorReason }
-
-const isLocalDev = (): boolean =>
-  import.meta.env.DEV &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-
-function errorMessage(reason: TurnstileErrorReason, t: (key: string) => string): string {
-  if (isLocalDev()) return t('security.turnstileMissingDev')
-  return reason === 'challenge'
-    ? t('security.turnstileFriendly')
-    : t('security.turnstileUnavailable')
-}
 
 export function TurnstileField({
   onToken,
@@ -112,9 +106,14 @@ export function TurnstileField({
   const displayError = !hideInlineError
     ? (error?.message ?? (notice?.trim() ? notice : null))
     : null
+  // Hide the Cloudflare widget on any failure so its built-in "Invalid sitekey"
+  // box never duplicates the single consolidated message.
+  const hideWidget = Boolean(error) || Boolean(displayError)
 
-  onTokenRef.current = onToken
-  onErrorRef.current = onError
+  useEffect(() => {
+    onTokenRef.current = onToken
+    onErrorRef.current = onError
+  }, [onToken, onError])
 
   useEffect(() => {
     if (callerCompact || typeof ResizeObserver === 'undefined') return undefined
@@ -129,14 +128,17 @@ export function TurnstileField({
   }, [callerCompact])
 
   useEffect(() => {
+    const container = containerRef.current
+
     if (!siteKey) {
       const reference = referenceRef.current
-      const message = errorMessage('missing', t)
-      console.error('[security] Turnstile is not configured.', { reference })
+      const reason: TurnstileErrorReason = 'missing'
+      const message = turnstileErrorMessage(reason, t)
+      console.warn('[security] Turnstile is not configured.', { reference })
       void logClientError(new Error('Turnstile site key is missing.'), reference)
-      setError({ message, reference, reason: 'missing' })
+      setError({ message, reference, reason })
       onTokenRef.current('')
-      onErrorRef.current?.('missing')
+      onErrorRef.current?.(reason)
       return
     }
 
@@ -144,9 +146,9 @@ export function TurnstileField({
 
     loadTurnstileScript()
       .then(() => {
-        if (cancelled || !containerRef.current || !window.turnstile) return
-        containerRef.current.innerHTML = ''
-        widgetIdRef.current = window.turnstile.render(containerRef.current, {
+        if (cancelled || !container || !window.turnstile) return
+        container.innerHTML = ''
+        widgetIdRef.current = window.turnstile.render(container, {
           sitekey: siteKey,
           callback: (token) => {
             setError(null)
@@ -159,12 +161,13 @@ export function TurnstileField({
           'error-callback': () => {
             const reference = createErrorReference()
             referenceRef.current = reference
-            console.error('[security] Turnstile failed to verify.', { reference })
+            const reason = classifyTurnstileError(siteKey, false)
+            console.warn('[security] Turnstile failed to verify.', { reference, reason })
             void logClientError(new Error('Turnstile failed to verify the challenge.'), reference)
-            const message = errorMessage('challenge', t)
-            setError({ message, reference, reason: 'challenge' })
+            const message = turnstileErrorMessage(reason, t)
+            setError({ message, reference, reason })
             onTokenRef.current('')
-            onErrorRef.current?.('challenge')
+            onErrorRef.current?.(reason)
           },
           // Official Turnstile options only; Managed Mode stays enabled by default.
           theme: 'dark',
@@ -174,15 +177,16 @@ export function TurnstileField({
       .catch((loadError: unknown) => {
         if (cancelled) return
         const reference = referenceRef.current
-        console.error('[security] Turnstile could not load.', { reference, error: loadError })
+        const reason: TurnstileErrorReason = 'load'
+        console.warn('[security] Turnstile could not load.', { reference, error: loadError })
         void logClientError(
           loadError instanceof Error ? loadError : new Error('Turnstile script could not load.'),
           reference,
         )
-        const message = errorMessage('load', t)
-        setError({ message, reference, reason: 'load' })
+        const message = turnstileErrorMessage(reason, t)
+        setError({ message, reference, reason })
         onTokenRef.current('')
-        onErrorRef.current?.('load')
+        onErrorRef.current?.(reason)
       })
 
     return () => {
@@ -192,8 +196,8 @@ export function TurnstileField({
         window.turnstile.remove(widgetId)
       }
       widgetIdRef.current = null
-      if (containerRef.current) {
-        containerRef.current.innerHTML = ''
+      if (container) {
+        container.innerHTML = ''
       }
     }
   }, [retryKey, siteKey, effectiveSize, t])
@@ -201,6 +205,7 @@ export function TurnstileField({
   function retry(): void {
     referenceRef.current = createErrorReference()
     setError(null)
+    onTokenRef.current('')
     setRetryKey((value) => value + 1)
     onRetry?.()
   }
@@ -219,7 +224,7 @@ export function TurnstileField({
       <div className={cn('flex min-h-9 items-center justify-center', className)}>
         <div
           ref={containerRef}
-          className={cn('min-h-9', displayError && 'hidden')}
+          className={cn('min-h-9', hideWidget && 'hidden')}
         />
         {displayError ? (
           <div role="alert" className="flex min-h-9 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs">
@@ -252,7 +257,7 @@ export function TurnstileField({
           className={cn(
             'shrink-0',
             effectiveSize === 'compact' ? 'min-h-[140px] w-[150px]' : 'min-h-[65px] w-[300px]',
-            displayError && 'hidden',
+            hideWidget && 'hidden',
           )}
         />
         {displayError ? (
