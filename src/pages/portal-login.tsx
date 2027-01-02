@@ -626,7 +626,7 @@ export function PortalLoginPage({ adminOnly = false }: { adminOnly?: boolean }) 
             {!adminOnly ? (
               <aside className="orbit-auth-brand-panel" aria-hidden="true">
                 <svg className="orbit-auth-brand-art" viewBox="0 0 420 520" preserveAspectRatio="xMidYMax meet" fill="none">
-                  <path className="art-arch" d="M56 519V228C56 126 125 57 210 57s154 69 154 171v291" strokeWidth="2.5" strokeLinecap="round" />
+                  <path className="art-arch" d="M20 519V228C20 114 103 31 210 31s190 83 190 197v291" strokeWidth="2.5" strokeLinecap="round" />
                   <path className="art-base" d="M0 519h420" strokeWidth="1" />
                   <ellipse className="art-orbit" cx="210" cy="246" rx="168" ry="58" transform="rotate(-18 210 246)" strokeWidth="1.25" />
                   <ellipse className="art-orbit-alt" cx="210" cy="246" rx="168" ry="58" transform="rotate(24 210 246)" strokeWidth="1.25" />

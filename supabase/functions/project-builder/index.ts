@@ -5,7 +5,7 @@ import {
   generatePreviewProject,
   type PreviewGenerationBase,
 } from '../_shared/gemini-preview.ts'
-import { resolveFallbackConfig } from '../_shared/preview-fallback.ts'
+import { resolveProviderConfig } from '../_shared/preview-providers.ts'
 import {
   findCachedPreview,
   saveCachedPreview,
@@ -478,10 +478,9 @@ Deno.serve(async (request) => {
   }
 
   if (action === 'preview') {
-    const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
-    const fallback = resolveFallbackConfig(Deno.env)
+    const providers = resolveProviderConfig(Deno.env)
     const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
-    if (!geminiApiKey || !turnstileSecret) {
+    if (providers.length === 0 || !turnstileSecret) {
       console.error('[project-builder] Preview service secrets are missing.')
       await logErrorCode(serviceClient, 'project-builder', 'service_not_configured', userAgent)
       return fail('The preview service is temporarily unavailable. Please try again.', 'provider_busy', 503, allowedOrigin)
@@ -567,12 +566,7 @@ Deno.serve(async (request) => {
     }
 
     const outcome = await generatePreviewProject({
-      apiKey: geminiApiKey,
-      model: Deno.env.get('GEMINI_MODEL'),
-      fallbackModels: Deno.env.get('GEMINI_MODEL_FALLBACKS'),
-      fallbackProvider: fallback?.provider,
-      fallbackApiKey: fallback?.apiKey,
-      fallbackModel: fallback?.model,
+      providers,
       idea,
       locale,
     })
@@ -588,9 +582,6 @@ Deno.serve(async (request) => {
       }
       if (outcome.kind === 'timeout') {
         return failWithQuota('Preview generation timed out. Please try again.', 'timeout', 504, allowedOrigin, quota)
-      }
-      if (outcome.kind === 'invalid_output') {
-        return failWithQuota('The generated preview could not be validated. Please try again.', 'invalid_output', 502, allowedOrigin, quota)
       }
       return failWithQuota('The preview service is busy. Please try again shortly.', 'provider_busy', 503, allowedOrigin, quota)
     }
@@ -641,8 +632,7 @@ Deno.serve(async (request) => {
     )
   }
 
-  const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
-  const fallback = resolveFallbackConfig(Deno.env)
+  const providers = resolveProviderConfig(Deno.env)
 
   const authorization = request.headers.get('authorization') ?? ''
   const bearerToken = authorization.replace(/^Bearer\s+/i, '').trim()
@@ -678,7 +668,7 @@ Deno.serve(async (request) => {
 
   try {
     if (action === 'generate') {
-      if (!geminiApiKey) {
+      if (providers.length === 0) {
         await logErrorCode(serviceClient, 'project-builder', 'service_not_configured', userAgent)
         return fail('The preview service is temporarily unavailable. Please try again.', 'provider_busy', 503, allowedOrigin)
       }
@@ -740,12 +730,7 @@ Deno.serve(async (request) => {
         ? (idea.trim() || project.description || project.title)
         : idea.trim()
       const outcome = await generatePreviewProject({
-        apiKey: geminiApiKey,
-        model: Deno.env.get('GEMINI_MODEL'),
-        fallbackModels: Deno.env.get('GEMINI_MODEL_FALLBACKS'),
-        fallbackProvider: fallback?.provider,
-        fallbackApiKey: fallback?.apiKey,
-        fallbackModel: fallback?.model,
+        providers,
         idea: projectContext,
         locale,
         instruction: instruction.trim() || undefined,
@@ -763,9 +748,6 @@ Deno.serve(async (request) => {
         }
         if (outcome.kind === 'timeout') {
           return fail('Preview generation timed out. Please try again.', 'timeout', 504, allowedOrigin)
-        }
-        if (outcome.kind === 'invalid_output') {
-          return fail('The generated preview could not be validated. Please try again.', 'invalid_output', 502, allowedOrigin)
         }
         return fail('The preview service is busy. Please try again shortly.', 'provider_busy', 503, allowedOrigin)
       }

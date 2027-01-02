@@ -1,30 +1,31 @@
-import { z } from 'npm:zod@4'
-
 import {
-  callFallbackProvider,
-  type FallbackConfig,
-} from './preview-fallback.ts'
+  callPreviewProvider,
+  discoverPreviewModels,
+  resolveProviderConfig,
+  type EnvLike,
+  type PreviewProviderConfig,
+  type PreviewProviderName,
+  type SafeErrorCode,
+} from './preview-providers.ts'
 import {
   filesToBundle,
   isSecurityViolationError,
   neutralizeGeneratedJs,
   parseGeneratedProject,
-  sanitizeText,
   type GeneratedProject,
   type PreviewAnalysis,
   type PreviewFile,
 } from './preview-files.ts'
 
-const MAX_ATTEMPTS = 4
-const REQUEST_TIMEOUT_MS = 25_000
+export { resolveProviderConfig }
+export type { EnvLike, PreviewProviderConfig, SafeErrorCode }
+
 const TOTAL_DEADLINE_MS = 110_000
-const DISCOVERY_TIMEOUT_MS = 3_000
+const MAX_MODELS_PER_PROVIDER = 3
 const DEFAULT_MAX_OUTPUT_TOKENS = 16_384
 const MAX_OUTPUT_TOKENS_LIMIT = 65_536
-const MODEL_PATTERN = /^[a-z0-9][a-z0-9._-]*$/i
-const BACKOFF_SCHEDULE_MS = [1_500, 3_500, 8_000]
 
-const RESPONSE_SCHEMA = {
+export const RESPONSE_SCHEMA = {
   type: 'OBJECT',
   properties: {
     language: { type: 'STRING', enum: ['en', 'ar'] },
@@ -140,26 +141,23 @@ export interface PreviewGenerationBase {
 }
 
 export interface PreviewGenerationInput {
-  apiKey: string
-  model?: string
-  fallbackModels?: string | string[]
+  /** Optional explicit provider list; otherwise resolved from Edge secrets. */
+  providers?: PreviewProviderConfig[]
+  /** Optional environment seam for tests; production uses Deno.env. */
+  env?: EnvLike
   idea: string
   locale?: PreviewLocale | string
   instruction?: string
   base?: PreviewGenerationBase | null
   /** Test seam for the total generation deadline. */
   deadlineMs?: number
-  /** Secondary provider used once when Gemini returns 503/429/timeout. */
-  fallbackProvider?: FallbackConfig['provider']
-  fallbackApiKey?: string
-  fallbackModel?: string
 }
 
 export type PreviewGenerationOutcome =
   | { ok: true; value: GeneratedProject; model: string; attempt: number }
   | {
       ok: false
-      kind: 'provider_busy' | 'rate_limited' | 'invalid_output' | 'timeout'
+      kind: SafeErrorCode
       model: string
       attempt: number
       security?: boolean
@@ -230,240 +228,10 @@ function buildUserPrompt(input: PreviewGenerationInput, repairNote?: string, pre
   return sections.join('\n')
 }
 
-function normalizeModel(value: unknown): string {
-  if (typeof value !== 'string') return ''
-  const cleaned = sanitizeText(value, 80).replace(/^models\//, '')
-  return MODEL_PATTERN.test(cleaned) ? cleaned : ''
-}
-
-function readFallbackList(value: string | string[] | undefined, envFallback: string | undefined): string[] {
-  if (Array.isArray(value)) return value
-  if (typeof value === 'string') return value.split(',')
-  return typeof envFallback === 'string' ? envFallback.split(',') : []
-}
-
-export function resolveModelChain(
-  model?: string,
-  fallbackModels?: string | string[],
-): string[] {
-  const env = typeof Deno !== 'undefined' ? Deno.env : undefined
-  const primary = normalizeModel(model ?? env?.get('GEMINI_MODEL'))
-  const fallbackSource = fallbackModels ?? env?.get('GEMINI_MODEL_FALLBACKS')
-  const fallbacks = readFallbackList(fallbackSource, env?.get('GEMINI_MODEL_FALLBACKS'))
-  const chain: string[] = []
-  for (const candidate of [primary, ...fallbacks.map((item) => normalizeModel(item))]) {
-    if (candidate && !chain.includes(candidate)) chain.push(candidate)
-  }
-  return chain
-}
-
-let discoveredCache: { at: number; models: string[] } | null = null
-
-/** Discover additional models exposed by the provider, used after configured models. */
-async function discoverModels(apiKey: string, parentSignal: AbortSignal): Promise<string[]> {
-  if (discoveredCache && Date.now() - discoveredCache.at < 10 * 60_000) {
-    return discoveredCache.models
-  }
-  const controller = new AbortController()
-  const onAbort = () => controller.abort()
-  parentSignal.addEventListener('abort', onAbort, { once: true })
-  const timeout = setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT_MS)
-  try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {
-      headers: { 'x-goog-api-key': apiKey },
-      signal: controller.signal,
-    })
-    if (!response.ok) return []
-    const payload = await response.json() as {
-      models?: Array<{ name?: unknown; supportedGenerationMethods?: unknown }>
-    }
-    const models: string[] = []
-    for (const item of payload.models ?? []) {
-      const name = normalizeModel(item.name)
-      const methods = Array.isArray(item.supportedGenerationMethods)
-        ? item.supportedGenerationMethods
-        : []
-      if (
-        name &&
-        name.startsWith('gemini-') &&
-        !/embedding|imagen|veo|gemma|tts|audio/i.test(name) &&
-        methods.includes('generateContent') &&
-        !models.includes(name)
-      ) {
-        models.push(name)
-      }
-    }
-    discoveredCache = { at: Date.now(), models }
-    return models
-  } catch {
-    return []
-  } finally {
-    clearTimeout(timeout)
-    parentSignal.removeEventListener('abort', onAbort)
-  }
-}
-
-function parseMaxOutputTokens(): number {
-  const raw = typeof Deno !== 'undefined' ? Deno.env.get('GEMINI_MAX_OUTPUT_TOKENS') : ''
+function parseIntSecret(raw: string | undefined, fallback: number, min: number, max: number): number {
   const parsed = Number.parseInt(raw ?? '', 10)
-  if (!Number.isFinite(parsed) || parsed < 512) return DEFAULT_MAX_OUTPUT_TOKENS
-  return Math.min(parsed, MAX_OUTPUT_TOKENS_LIMIT)
-}
-
-function parseThinkingBudget(): number {
-  const raw = typeof Deno !== 'undefined' ? Deno.env.get('GEMINI_THINKING_BUDGET') : ''
-  const parsed = Number.parseInt(raw ?? '', 10)
-  return Number.isFinite(parsed) ? Math.min(Math.max(parsed, 0), 8192) : 0
-}
-
-function extractCandidateText(payload: unknown): { text: string; finishReason: string; blockReason: string } {
-  const payloadSchema = z.object({
-    promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
-    candidates: z.array(z.object({
-      finishReason: z.string().optional(),
-      content: z.object({
-        parts: z.array(z.object({ text: z.string().optional() })).optional(),
-      }).optional(),
-    })).optional(),
-  }).passthrough()
-  const parsed = payloadSchema.safeParse(payload)
-  if (!parsed.success) return { text: '', finishReason: '', blockReason: '' }
-  const record = parsed.data
-  const blockReason = record.promptFeedback?.blockReason ?? ''
-  const first = record.candidates?.[0]
-  const finishReason = first?.finishReason ?? ''
-  const text = (first?.content?.parts ?? [])
-    .map((part) => part.text ?? '')
-    .join('')
-  return { text, finishReason, blockReason }
-}
-
-function parseRetryAfter(header: string | null): number {
-  if (!header) return 0
-  const seconds = Number(header.trim())
-  if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, 20_000)
-  const date = Date.parse(header)
-  if (Number.isFinite(date)) return Math.min(Math.max(0, date - Date.now()), 20_000)
-  return 0
-}
-
-type GeminiCallResult =
-  | { ok: true; text: string }
-  | {
-      ok: false
-      kind: 'provider_busy' | 'rate_limited' | 'model_not_found' | 'timeout' | 'invalid_output' | 'blocked'
-      retryAfterMs?: number
-    }
-
-async function callGemini(
-  input: PreviewGenerationInput,
-  model: string,
-  userPrompt: string,
-  parentSignal: AbortSignal,
-): Promise<GeminiCallResult> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
-  const generationConfig: Record<string, unknown> = {
-    temperature: input.base ? 0.45 : 0.7,
-    topP: 0.9,
-    maxOutputTokens: parseMaxOutputTokens(),
-    responseMimeType: 'application/json',
-    responseSchema: RESPONSE_SCHEMA,
-  }
-  if (model.includes('2.5') || model.includes('thinking')) {
-    generationConfig.thinkingConfig = { thinkingBudget: parseThinkingBudget() }
-  }
-
-  const controller = new AbortController()
-  const onAbort = () => controller.abort()
-  parentSignal.addEventListener('abort', onAbort, { once: true })
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-  try {
-    let response: Response
-    try {
-      response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': input.apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: buildSystemPrompt(normalizeLocale(input.locale)) }],
-          },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig,
-        }),
-        signal: controller.signal,
-      })
-    } catch {
-      if (parentSignal.aborted) return { ok: false, kind: 'timeout' }
-      if (controller.signal.aborted) return { ok: false, kind: 'timeout' }
-      return { ok: false, kind: 'provider_busy' }
-    }
-
-    if (response.status === 404) return { ok: false, kind: 'model_not_found' }
-    if (response.status === 429) {
-      return { ok: false, kind: 'rate_limited', retryAfterMs: parseRetryAfter(response.headers.get('retry-after')) }
-    }
-    if (response.status === 500 || response.status === 502 || response.status === 503 || response.status === 504) {
-      return { ok: false, kind: 'provider_busy', retryAfterMs: parseRetryAfter(response.headers.get('retry-after')) }
-    }
-    if (!response.ok) return { ok: false, kind: 'blocked' }
-
-    let bodyText: string
-    try {
-      bodyText = await response.text()
-    } catch {
-      if (parentSignal.aborted || controller.signal.aborted) return { ok: false, kind: 'timeout' }
-      return { ok: false, kind: 'provider_busy' }
-    }
-
-    let payload: unknown
-    try {
-      payload = JSON.parse(bodyText)
-    } catch {
-      return { ok: false, kind: 'invalid_output' }
-    }
-
-    const { text, finishReason, blockReason } = extractCandidateText(payload)
-    if (blockReason) return { ok: false, kind: 'blocked' }
-    if (!text || finishReason === 'MAX_TOKENS') return { ok: false, kind: 'invalid_output' }
-    return { ok: true, text }
-  } finally {
-    clearTimeout(timeoutId)
-    parentSignal.removeEventListener('abort', onAbort)
-  }
-}
-
-function wait(ms: number, signal: AbortSignal): Promise<void> {
-  if (ms <= 0 || signal.aborted) return Promise.resolve()
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort)
-      resolve()
-    }, ms)
-    const onAbort = () => {
-      clearTimeout(timer)
-      resolve()
-    }
-    signal.addEventListener('abort', onAbort, { once: true })
-  })
-}
-
-function backoffDelay(attempt: number, retryAfterMs: number, remainingMs: number): number {
-  const base = BACKOFF_SCHEDULE_MS[Math.min(Math.max(attempt - 1, 0), BACKOFF_SCHEDULE_MS.length - 1)]
-  const jittered = Math.round(base * (0.85 + Math.random() * 0.3))
-  const requested = Math.max(retryAfterMs, jittered)
-  return Math.min(requested, Math.max(0, remainingMs - 1_500))
-}
-
-function finalize(
-  kind: 'provider_busy' | 'rate_limited' | 'invalid_output' | 'timeout',
-  model: string,
-  attempt: number,
-  security = false,
-): PreviewGenerationOutcome {
-  return { ok: false, kind, model, attempt, ...(security ? { security: true } : {}) }
+  if (!Number.isFinite(parsed) || parsed < min) return fallback
+  return Math.min(parsed, max)
 }
 
 function parseAndValidate(
@@ -474,7 +242,7 @@ function parseAndValidate(
   if (!parsed.ok) {
     return { ok: false, security: isSecurityViolationError(parsed.error), error: parsed.error }
   }
-  let js = neutralizeGeneratedJs(parsed.value.files.find((file) => file.path === 'app.js')?.content ?? '')
+  const js = neutralizeGeneratedJs(parsed.value.files.find((file) => file.path === 'app.js')?.content ?? '')
   const files: PreviewFile[] = parsed.value.files.map((file) =>
     file.path === 'app.js' ? { ...file, content: js } : file,
   )
@@ -487,26 +255,39 @@ function parseAndValidate(
   return { ok: true, value }
 }
 
+function safeKind(
+  kind: 'provider_busy' | 'rate_limited' | 'timeout' | 'model_not_found' | 'invalid_output',
+): SafeErrorCode {
+  if (kind === 'rate_limited') return 'rate_limited'
+  if (kind === 'timeout') return 'timeout'
+  return 'provider_busy'
+}
+
+function finalize(
+  kind: SafeErrorCode,
+  model: string,
+  attempt: number,
+  security = false,
+): PreviewGenerationOutcome {
+  return { ok: false, kind, model, attempt, ...(security ? { security: true } : {}) }
+}
+
+/** Run providers in secret-configured order; expose only one of three safe codes on failure. */
 export async function generatePreviewProject(
   input: PreviewGenerationInput,
 ): Promise<PreviewGenerationOutcome> {
-  const configured = resolveModelChain(input.model, input.fallbackModels)
-  if (configured.length === 0) {
-    console.warn('[project-builder] generation', { code: 'provider_busy', model: 'none', attempt: 0 })
+  const env = input.env ?? (typeof Deno !== 'undefined' ? Deno.env : undefined)
+  const providers = input.providers ?? resolveProviderConfig(env)
+  if (providers.length === 0) {
+    console.warn('[project-builder] generation', { code: 'provider_busy', attempt: 0 })
     return finalize('provider_busy', 'none', 0)
   }
 
   const locale = normalizeLocale(input.locale)
-  const fallbackConfig: FallbackConfig | null =
-    input.fallbackApiKey &&
-    (input.fallbackProvider === 'openai' || input.fallbackProvider === 'anthropic')
-      ? {
-          provider: input.fallbackProvider,
-          apiKey: input.fallbackApiKey,
-          model: input.fallbackModel,
-        }
-      : null
-  let fallbackUsed = false
+  const systemPrompt = buildSystemPrompt(locale)
+  const temperature = input.base ? 0.45 : 0.7
+  const maxOutputTokens = parseIntSecret(env?.get('GEMINI_MAX_OUTPUT_TOKENS'), DEFAULT_MAX_OUTPUT_TOKENS, 512, MAX_OUTPUT_TOKENS_LIMIT)
+  const thinkingBudget = parseIntSecret(env?.get('GEMINI_THINKING_BUDGET'), 0, 0, 8192)
   const deadlineMs = input.deadlineMs ?? TOTAL_DEADLINE_MS
   const deadlineController = new AbortController()
   let deadlineReached = false
@@ -514,138 +295,108 @@ export async function generatePreviewProject(
     deadlineReached = true
     deadlineController.abort()
   }, deadlineMs)
-  const startedAt = Date.now()
 
   let attempt = 0
   let repairUsed = false
-  let repairNote = ''
-  let previousOutput = ''
   let saw429Only = true
-  let transientCount = 0
-  let lastModel = configured[0]
-  let lastCode: 'provider_busy' | 'rate_limited' | 'invalid_output' | 'timeout' = 'provider_busy'
+  let sawTransient = false
+  let lastCode: SafeErrorCode = 'provider_busy'
+  const discoveryCache = new Map<PreviewProviderName, string[]>()
 
   try {
-    while (attempt < MAX_ATTEMPTS && !deadlineController.signal.aborted) {
-      const remainingMs = deadlineMs - (Date.now() - startedAt)
-      if (remainingMs < 2_000) break
+    for (const config of providers) {
+      if (deadlineController.signal.aborted) break
+      const models = config.model
+        ? [config.model]
+        : (await discoverPreviewModels(config, deadlineController.signal, discoveryCache))
+            .slice(0, MAX_MODELS_PER_PROVIDER)
+      if (models.length === 0) continue
 
-      // Rotate so consecutive attempts never reuse the same overloaded model.
-      let model = configured[attempt % configured.length]
-      if (attempt >= configured.length) {
-        const discovered = await discoverModels(input.apiKey, deadlineController.signal)
-        const rotated = [...configured, ...discovered.filter((item) => !configured.includes(item))]
-        model = rotated[attempt % rotated.length] ?? model
-      }
-      lastModel = model
-      attempt += 1
+      for (const model of models) {
+        if (deadlineController.signal.aborted) break
+        const userPrompt = buildUserPrompt(input)
+        attempt += 1
+        const response = await callPreviewProvider({
+          config,
+          model,
+          systemPrompt,
+          userPrompt,
+          responseSchema: RESPONSE_SCHEMA,
+          temperature,
+          maxOutputTokens,
+          thinkingBudget,
+          parentSignal: deadlineController.signal,
+        })
 
-      const response = await callGemini(
-        input,
-        model,
-        buildUserPrompt(input, repairNote || undefined, previousOutput || undefined),
-        deadlineController.signal,
-      )
-
-      if (!response.ok) {
-        const safeCode =
-          response.kind === 'rate_limited'
-            ? 'rate_limited'
-            : response.kind === 'timeout'
-              ? 'timeout'
-              : response.kind === 'invalid_output' || response.kind === 'blocked'
-                ? 'invalid_output'
-                : 'provider_busy'
-        console.warn('[project-builder] generation', { code: safeCode, model, attempt })
-        lastCode = safeCode
-        if (response.kind !== 'rate_limited') saw429Only = false
-        if (response.kind === 'provider_busy' || response.kind === 'rate_limited' || response.kind === 'timeout') {
-          if (fallbackConfig && !fallbackUsed) {
-            fallbackUsed = true
-            const userPrompt = buildUserPrompt(input, repairNote || undefined, previousOutput || undefined)
-            const fallbackOutcome = await callFallbackProvider({
-              config: fallbackConfig,
-              systemPrompt: buildSystemPrompt(locale),
-              userPrompt,
-              responseSchema: RESPONSE_SCHEMA,
-              temperature: input.base ? 0.45 : 0.7,
-              maxOutputTokens: parseMaxOutputTokens(),
-              parentSignal: deadlineController.signal,
-            })
-            const fallbackModel = fallbackOutcome.ok ? fallbackOutcome.model : fallbackConfig.provider
-            if (!fallbackOutcome.ok) {
-              console.warn('[project-builder] generation fallback', {
-                code: fallbackOutcome.kind,
-                provider: fallbackConfig.provider,
-                model: fallbackModel,
-                attempt,
-              })
-              return finalize(fallbackOutcome.kind, fallbackModel, attempt)
-            }
-            const validatedFallback = parseAndValidate(fallbackOutcome.text, locale)
-            if (validatedFallback.ok) {
-              console.warn('[project-builder] generation', {
-                code: 'ok',
-                model: fallbackModel,
-                attempt,
-                provider: fallbackConfig.provider,
-              })
-              return { ok: true, value: validatedFallback.value, model: fallbackModel, attempt }
-            }
-            console.warn('[project-builder] generation fallback', {
-              code: 'invalid_output',
-              provider: fallbackConfig.provider,
-              model: fallbackModel,
-              attempt,
-            })
-            return finalize('invalid_output', fallbackModel, attempt, validatedFallback.security)
-          }
-          transientCount += 1
-          if (attempt < MAX_ATTEMPTS) {
-            await wait(
-              backoffDelay(attempt, response.retryAfterMs ?? 0, deadlineMs - (Date.now() - startedAt)),
-              deadlineController.signal,
-            )
-          }
-          continue
+        if (!response.ok) {
+          const code = safeKind(response.kind)
+          console.warn('[project-builder] generation', { code, attempt })
+          lastCode = code
+          if (code !== 'rate_limited') saw429Only = false
+          sawTransient = true
+          if (response.kind === 'model_not_found') continue
+          break
         }
-        if (response.kind === 'model_not_found') continue
+
+        let validated = parseAndValidate(response.text, locale)
+        if (validated.ok) {
+          console.warn('[project-builder] generation', { code: 'ok', attempt })
+          return { ok: true, value: validated.value, model, attempt }
+        }
+        if (validated.security) {
+          console.warn('[project-builder] generation', { code: 'provider_busy', attempt })
+          return finalize('provider_busy', model, attempt, true)
+        }
+
+        saw429Only = false
+        lastCode = 'provider_busy'
+        console.warn('[project-builder] generation', { code: 'provider_busy', attempt })
+
+        if (!repairUsed && !deadlineController.signal.aborted) {
+          repairUsed = true
+          attempt += 1
+          const repair = await callPreviewProvider({
+            config,
+            model,
+            systemPrompt,
+            userPrompt: buildUserPrompt(input, validated.error, response.text),
+            responseSchema: RESPONSE_SCHEMA,
+            temperature,
+            maxOutputTokens,
+            thinkingBudget,
+            parentSignal: deadlineController.signal,
+          })
+          if (repair.ok) {
+            validated = parseAndValidate(repair.text, locale)
+            if (validated.ok) {
+              console.warn('[project-builder] generation', { code: 'ok', attempt })
+              return { ok: true, value: validated.value, model, attempt }
+            }
+            if (validated.security) {
+              console.warn('[project-builder] generation', { code: 'provider_busy', attempt })
+              return finalize('provider_busy', model, attempt, true)
+            }
+          } else {
+            const repairCode = safeKind(repair.kind)
+            console.warn('[project-builder] generation', { code: repairCode, attempt })
+            lastCode = repairCode
+            if (repairCode !== 'rate_limited') saw429Only = false
+            if (repair.kind === 'model_not_found') continue
+          }
+        }
         break
       }
-
-      const validated = parseAndValidate(response.text, locale)
-      if (validated.ok) {
-        console.warn('[project-builder] generation', { code: 'ok', model, attempt })
-        return { ok: true, value: validated.value, model, attempt }
-      }
-
-      console.warn('[project-builder] generation', { code: 'invalid_output', model, attempt })
-      lastCode = 'invalid_output'
-      saw429Only = false
-      if (validated.security) {
-        return finalize('invalid_output', model, attempt, true)
-      }
-      if (!repairUsed && attempt < MAX_ATTEMPTS) {
-        repairUsed = true
-        repairNote = validated.error
-        previousOutput = response.text
-        continue
-      }
-      break
     }
   } finally {
     clearTimeout(deadlineTimer)
     deadlineController.abort()
   }
 
-  if (deadlineReached && lastCode !== 'invalid_output') {
-    return finalize('timeout', lastModel, attempt)
+  if (deadlineReached && lastCode !== 'rate_limited') {
+    return finalize('timeout', 'none', attempt)
   }
-  if (lastCode === 'invalid_output') {
-    return finalize('invalid_output', lastModel, attempt)
+  if (saw429Only && sawTransient) {
+    return finalize('rate_limited', 'none', attempt)
   }
-  if (transientCount > 0 && saw429Only) {
-    return finalize('rate_limited', lastModel, attempt)
-  }
-  return finalize('provider_busy', lastModel, attempt)
+  return finalize(lastCode, 'none', attempt)
 }

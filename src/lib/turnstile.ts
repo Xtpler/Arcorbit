@@ -11,23 +11,12 @@ export const isLocalDev = (): boolean =>
   import.meta.env.DEV &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
 
-/** One source of truth for every Turnstile message across the app. */
+/** Exactly one displayed message per environment: dev hostname fix, prod friendly retry. */
 export function turnstileErrorMessage(
-  reason: TurnstileErrorReason,
+  _reason: TurnstileErrorReason,
   t: (key: string) => string,
 ): string {
-  if (!isLocalDev()) return t('security.turnstileFriendly')
-  switch (reason) {
-    case 'missing':
-    case 'invalid-key':
-      return t('security.turnstileInvalidKeyDev')
-    case 'domain':
-      return t('security.turnstileMissingDev')
-    case 'load':
-      return t('security.turnstileLoadDev')
-    default:
-      return t('security.turnstileUnavailable')
-  }
+  return isLocalDev() ? t('security.turnstileMissingDev') : t('security.turnstileFriendly')
 }
 
 export function classifyTurnstileError(

@@ -125,9 +125,7 @@
   },
   "security": {
     "turnstileLabel": "Human verification",
-    "turnstileMissingDev": "Domain not allowed by Turnstile. Add localhost to the site hostnames and retry.",
-    "turnstileInvalidKeyDev": "Turnstile site key is missing or invalid. Set a valid VITE_TURNSTILE_SITE_KEY and retry.",
-    "turnstileLoadDev": "Turnstile script failed to load. Check access to challenges.cloudflare.com and retry.",
+    "turnstileMissingDev": "أضف localhost و127.0.0.1 إلى أسماء المضيفات في Turnstile",
     "turnstileUnavailable": "Verification is temporarily unavailable. Please try again.",
     "turnstileFailed": "Verification failed. Please try again.",
     "retryVerification": "Try again",

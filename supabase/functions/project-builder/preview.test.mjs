@@ -11,7 +11,7 @@ registerHooks({
   },
 })
 
-const { generatePreviewProject } = await import('../_shared/gemini-preview.ts')
+const { generatePreviewProject, resolveProviderConfig } = await import('../_shared/gemini-preview.ts')
 const {
   findCachedPreview,
   previewCacheId,
@@ -24,8 +24,6 @@ const {
 const { PREVIEW_RUNTIME_HTML } = await import('../_shared/preview-runtime-document.ts')
 
 const originalFetch = globalThis.fetch
-const API_KEY = 'test-api-key'
-const MODELS = ['gemini-2.5-flash', 'gemini-2.5-pro']
 
 const VALID_PROJECT = {
   language: 'en',
@@ -60,7 +58,21 @@ const VALID_PROJECT = {
 
 assert.equal(parseGeneratedProject(JSON.stringify(VALID_PROJECT)).ok, true)
 
-function geminiResponse(payload, status = 200, headers = {}) {
+function makeEnv(vars = {}) {
+  const defaults = {
+    PREVIEW_PROVIDER_ORDER: 'gemini,groq,openrouter',
+    GEMINI_API_KEY: 'test-gemini-key',
+    GROQ_API_KEY: 'test-groq-key',
+    OPENROUTER_API_KEY: 'test-openrouter-key',
+    GEMINI_MODEL: 'gemini-test-flash',
+    GROQ_MODEL: 'groq-test-instruct',
+    OPENROUTER_MODEL: 'openrouter-test/free',
+  }
+  const merged = { ...defaults, ...vars }
+  return { get: (name) => merged[name] }
+}
+
+function jsonResponse(payload, status = 200, headers = {}) {
   return {
     ok: status >= 200 && status < 300,
     status,
@@ -70,13 +82,30 @@ function geminiResponse(payload, status = 200, headers = {}) {
 }
 
 function successResponse(project = VALID_PROJECT) {
-  return geminiResponse({
+  return jsonResponse({
     candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(project) }] } }],
   })
 }
 
-function modelFromUrl(url) {
-  return String(url).match(/\/models\/([^:]+):generateContent/)?.[1] ?? ''
+function chatResponse(project = VALID_PROJECT, status = 200) {
+  return jsonResponse(
+    status >= 200 && status < 300
+      ? { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(project) } }] }
+      : { error: { message: 'provider error details' } },
+    status,
+  )
+}
+
+function discoveryResponse(provider, ids) {
+  if (provider === 'gemini') {
+    return jsonResponse({
+      models: ids.map((id) => ({ name: `models/${id}`, supportedGenerationMethods: ['generateContent'] })),
+    })
+  }
+  if (provider === 'groq') {
+    return jsonResponse({ data: ids.map((id) => ({ id, active: true })) })
+  }
+  return jsonResponse({ data: ids.map((id) => ({ id, name: id })) })
 }
 
 function installFetch(handler) {
@@ -92,32 +121,6 @@ function installFetch(handler) {
     return handler(call, calls.length, init)
   }
   return calls
-}
-
-function openAiResponse(project = VALID_PROJECT, status = 200) {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    headers: new Headers(),
-    text: async () => JSON.stringify(
-      status >= 200 && status < 300
-        ? { choices: [{ message: { content: JSON.stringify(project) } }] }
-        : { error: { message: 'provider unavailable' } },
-    ),
-  }
-}
-
-function anthropicResponse(project = VALID_PROJECT, status = 200) {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    headers: new Headers(),
-    text: async () => JSON.stringify(
-      status >= 200 && status < 300
-        ? { content: [{ type: 'text', text: JSON.stringify(project) }] }
-        : { error: { type: 'api_error' } },
-    ),
-  }
 }
 
 function memorySupabaseClient() {
@@ -157,37 +160,73 @@ afterEach(() => {
   globalThis.fetch = originalFetch
 })
 
-test('retries a 503 with backoff and rotates to the next model', async () => {
-  const calls = installFetch((call) => {
-    if (modelFromUrl(call.url) === MODELS[0]) return geminiResponse({}, 503)
-    return successResponse()
-  })
+test('provider order defaults to gemini,groq,openrouter and reads keys only from secrets', () => {
+  assert.deepEqual(
+    resolveProviderConfig(makeEnv()).map((p) => p.provider),
+    ['gemini', 'groq', 'openrouter'],
+  )
+  assert.deepEqual(
+    resolveProviderConfig(makeEnv({ PREVIEW_PROVIDER_ORDER: 'groq,openrouter,gemini', GEMINI_API_KEY: '' }))
+      .map((p) => p.provider),
+    ['groq', 'openrouter'],
+  )
+  assert.equal(resolveProviderConfig({ get: () => undefined }).length, 0)
+})
+
+test('Gemini OK returns validated strict JSON without calling Groq or OpenRouter', async () => {
+  const calls = installFetch(() => successResponse())
 
   const outcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
-    fallbackModels: MODELS.slice(1),
+    env: makeEnv(),
     idea: 'A neighborhood restaurant for seasonal Levantine plates',
     locale: 'en',
     deadlineMs: 20_000,
   })
 
   assert.equal(outcome.ok, true)
-  assert.equal(outcome.attempt, 2)
-  assert.equal(outcome.model, MODELS[1])
-  assert.deepEqual(calls.map((c) => modelFromUrl(c.url)), [MODELS[0], MODELS[1]])
+  assert.equal(outcome.model, 'gemini-test-flash')
+  assert.equal(calls.length, 1)
+  assert.ok(calls[0].url.includes('generativelanguage.googleapis.com'))
+  assert.equal(calls[0].body.generationConfig.responseMimeType, 'application/json')
+  assert.equal(calls[0].body.generationConfig.responseSchema.properties.files.type, 'OBJECT')
+  assert.equal(calls[0].headers['x-goog-api-key'], 'test-gemini-key')
 })
 
-test('returns safe provider_busy after all models fail with 503', async () => {
+test('Gemini 503 then Groq OK returns the same validated JSON output', async () => {
   const calls = installFetch((call) => {
-    if (call.url.includes('/v1beta/models?')) return geminiResponse({ models: [] }, 503)
-    return geminiResponse({}, 503)
+    if (call.url.includes('generativelanguage.googleapis.com')) return jsonResponse({}, 503)
+    if (call.url === 'https://api.groq.com/openai/v1/chat/completions') return chatResponse()
+    return jsonResponse({}, 503)
   })
 
   const outcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
-    fallbackModels: MODELS.slice(1),
+    env: makeEnv(),
+    idea: 'A neighborhood restaurant for seasonal Levantine plates',
+    locale: 'en',
+    deadlineMs: 20_000,
+  })
+
+  assert.equal(outcome.ok, true)
+  assert.equal(outcome.model, 'groq-test-instruct')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].url, 'https://api.groq.com/openai/v1/chat/completions')
+  assert.equal(calls[1].headers.Authorization, 'Bearer test-groq-key')
+  assert.equal(calls[1].body.response_format.type, 'json_object')
+  assert.ok(calls[1].body.messages[0].content.includes('"required":["language"'))
+  assert.equal(outcome.value.analysis.language, 'en')
+  const js = outcome.value.files.find((file) => file.path === 'app.js')?.content ?? ''
+  assert.ok(js.startsWith('window.alert=window.confirm=window.prompt=function(){return false};'))
+})
+
+test('all providers fail and only one safe code is returned with no provider names or raw errors', async () => {
+  const calls = installFetch((call) => {
+    if (call.url.includes('generativelanguage.googleapis.com')) return jsonResponse({}, 503)
+    if (call.url.includes('api.groq.com')) return jsonResponse({}, 503)
+    return jsonResponse({}, 503)
+  })
+
+  const outcome = await generatePreviewProject({
+    env: makeEnv(),
     idea: 'A booking app for local art workshops',
     locale: 'en',
     deadlineMs: 20_000,
@@ -195,16 +234,135 @@ test('returns safe provider_busy after all models fail with 503', async () => {
 
   assert.equal(outcome.ok, false)
   assert.equal(outcome.kind, 'provider_busy')
-  assert.equal(outcome.attempt, 4)
-  assert.equal(calls.filter((c) => c.url.includes(':generateContent')).length, 4)
+  assert.equal(calls.length, 3)
+  assert.equal(outcome.model, 'none')
+  assert.equal(JSON.stringify(outcome).toLowerCase().includes('groq'), false)
+  assert.equal(JSON.stringify(outcome).includes('provider error details'), false)
+
+  const rateCalls = installFetch(() => jsonResponse({}, 429))
+  const rateOutcome = await generatePreviewProject({
+    env: makeEnv(),
+    idea: 'A booking app for local art workshops',
+    locale: 'en',
+    deadlineMs: 20_000,
+  })
+  assert.equal(rateCalls.length, 3)
+  assert.equal(rateOutcome.ok, false)
+  assert.equal(rateOutcome.kind, 'rate_limited')
+
+  const timeoutCalls = installFetch((_call, _index, init) => new Promise((_resolve, reject) => {
+    const signal = init?.signal
+    if (signal?.aborted) {
+      reject(new Error('aborted'))
+      return
+    }
+    signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
+  }))
+  const timeoutOutcome = await generatePreviewProject({
+    env: makeEnv(),
+    idea: 'A booking app for local art workshops',
+    locale: 'en',
+    deadlineMs: 2_000,
+  })
+  assert.ok(timeoutCalls.length >= 1)
+  assert.equal(timeoutOutcome.ok, false)
+  assert.equal(timeoutOutcome.kind, 'timeout')
+})
+
+test('OpenRouter free model is discovered when Gemini and Groq are disabled', async () => {
+  const env = makeEnv({
+    GEMINI_API_KEY: '',
+    GROQ_API_KEY: '',
+    OPENROUTER_MODEL: '',
+  })
+  const freeModel = 'example-org/flash-9b:free'
+  const calls = installFetch((call) => {
+    if (call.url === 'https://openrouter.ai/api/v1/models') {
+      return discoveryResponse('openrouter', [
+        'example-org/paid-70b',
+        'example-org/another-paid-v1',
+        freeModel,
+        'example-org/ultrafree-8b:free',
+      ])
+    }
+    if (call.url === 'https://openrouter.ai/api/v1/chat/completions') {
+      return call.body.model === freeModel ? chatResponse() : jsonResponse({}, 503)
+    }
+    return jsonResponse({}, 503)
+  })
+
+  const outcome = await generatePreviewProject({
+    env,
+    idea: 'A neighborhood restaurant for seasonal Levantine plates',
+    locale: 'en',
+    deadlineMs: 20_000,
+  })
+
+  assert.equal(outcome.ok, true)
+  assert.equal(outcome.model, freeModel)
+  assert.ok(calls.some((c) => c.url === 'https://openrouter.ai/api/v1/models'))
+  const completions = calls.filter((c) => c.url === 'https://openrouter.ai/api/v1/chat/completions')
+  assert.equal(completions[0].body.model, freeModel)
+  assert.equal(completions[0].headers.Authorization, 'Bearer test-openrouter-key')
+})
+
+test('Groq discovers the fastest instruct model when GROQ_MODEL is missing', async () => {
+  const env = makeEnv({
+    GEMINI_API_KEY: '',
+    OPENROUTER_API_KEY: '',
+    GROQ_MODEL: '',
+  })
+  const calls = installFetch((call) => {
+    if (call.url === 'https://api.groq.com/openai/v1/models') {
+      return discoveryResponse('groq', [
+        'meta-llama/llama-3.3-70b-versatile',
+        'llama-3.1-8b-instant',
+        'whisper-large-v3',
+        'deepseek-r1-distill-llama-70b',
+      ])
+    }
+    if (call.url === 'https://api.groq.com/openai/v1/chat/completions') return chatResponse()
+    return jsonResponse({}, 503)
+  })
+
+  const outcome = await generatePreviewProject({
+    env,
+    idea: 'A booking app for local art workshops',
+    locale: 'en',
+    deadlineMs: 20_000,
+  })
+
+  assert.equal(outcome.ok, true)
+  assert.equal(outcome.model, 'llama-3.1-8b-instant')
+  assert.ok(calls.some((c) => c.url === 'https://api.groq.com/openai/v1/models'))
+})
+
+test('invalid output fails over to the next provider', async () => {
+  const invalid = structuredClone(VALID_PROJECT)
+  invalid.files.html = invalid.files.html.replace(/<svg[\s\S]*?<\/svg>/, '')
+  const calls = installFetch((call) => {
+    if (call.url.includes('generativelanguage.googleapis.com')) return successResponse(invalid)
+    return chatResponse()
+  })
+
+  const outcome = await generatePreviewProject({
+    env: makeEnv(),
+    idea: 'A neighborhood restaurant for seasonal Levantine plates',
+    locale: 'en',
+    deadlineMs: 20_000,
+  })
+
+  assert.equal(outcome.ok, true)
+  assert.equal(outcome.model, 'groq-test-instruct')
+  assert.ok(calls.some((c) => c.url.includes('generativelanguage.googleapis.com')))
+  assert.ok(calls.some((c) => c.url.includes('api.groq.com')))
 })
 
 test('neutralizes alert() calls and injects a non-blocking toast helper', async () => {
   installFetch(() => successResponse())
 
   const outcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
+    env: makeEnv(),
     idea: 'A neighborhood restaurant for seasonal Levantine plates',
     locale: 'en',
   })
@@ -234,14 +392,13 @@ test('rejects security violations immediately without a repair retry', async () 
   const calls = installFetch(() => successResponse(unsafe))
 
   const outcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
+    env: makeEnv(),
     idea: 'A neighborhood restaurant for seasonal Levantine plates',
     locale: 'en',
   })
 
   assert.equal(outcome.ok, false)
-  assert.equal(outcome.kind, 'invalid_output')
+  assert.equal(outcome.kind, 'provider_busy')
   assert.equal(outcome.security, true)
   assert.equal(outcome.attempt, 1)
   assert.equal(calls.length, 1)
@@ -250,29 +407,26 @@ test('rejects security violations immediately without a repair retry', async () 
 test('performs one repair retry for a non-security validation failure', async () => {
   const lowQuality = structuredClone(VALID_PROJECT)
   lowQuality.files.html = lowQuality.files.html.replace(/<svg[\s\S]*?<\/svg>/, '')
-  const calls = installFetch((call, index) =>
+  const calls = installFetch((_call, index) =>
     index === 1 ? successResponse(lowQuality) : successResponse(),
   )
 
   const outcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
+    env: makeEnv(),
     idea: 'A neighborhood restaurant for seasonal Levantine plates',
     locale: 'en',
   })
 
   assert.equal(outcome.ok, true)
-  const generateCalls = calls.filter((c) => c.url.includes(':generateContent'))
-  assert.equal(generateCalls.length, 2)
-  assert.ok(generateCalls[1].body.contents[0].parts[0].text.includes('single targeted repair'))
+  assert.equal(calls.length, 2)
+  assert.ok(calls[1].body.contents[0].parts[0].text.includes('single targeted repair'))
 })
 
 test('caches successful previews for 24h and serves an identical idea from cache', async () => {
   const calls = installFetch(() => successResponse())
   const client = memorySupabaseClient()
   const firstOutcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
+    env: makeEnv(),
     idea: 'A   neighborhood Restaurant for seasonal Levantine plates ',
     locale: 'en',
   })
@@ -300,120 +454,4 @@ test('caches successful previews for 24h and serves an identical idea from cache
   assert.equal(cached.files.length, 3)
   assert.equal(calls.length, 1)
   assert.deepEqual(cached.analysis, firstOutcome.value.analysis)
-})
-
-test('Gemini OK returns a validated project without calling the fallback', async () => {
-  const calls = installFetch(() => successResponse())
-
-  const outcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
-    fallbackProvider: 'openai',
-    fallbackApiKey: 'test-openai-key',
-    idea: 'A neighborhood restaurant for seasonal Levantine plates',
-    locale: 'en',
-    deadlineMs: 20_000,
-  })
-
-  assert.equal(outcome.ok, true)
-  assert.equal(outcome.model, MODELS[0])
-  assert.equal(calls.length, 1)
-  assert.ok(calls[0].url.includes('generativelanguage.googleapis.com'))
-})
-
-test('Gemini 503 then OpenAI fallback OK returns the same validated JSON output', async () => {
-  const calls = installFetch((call) => {
-    if (call.url.includes('generativelanguage.googleapis.com')) return geminiResponse({}, 503)
-    return openAiResponse()
-  })
-
-  const outcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
-    fallbackProvider: 'openai',
-    fallbackApiKey: 'test-openai-key',
-    idea: 'A neighborhood restaurant for seasonal Levantine plates',
-    locale: 'en',
-    deadlineMs: 20_000,
-  })
-
-  assert.equal(outcome.ok, true)
-  assert.equal(outcome.model, 'gpt-4o-mini')
-  assert.equal(calls.length, 2)
-  assert.ok(calls[0].url.includes('generativelanguage.googleapis.com'))
-  assert.equal(calls[1].url, 'https://api.openai.com/v1/chat/completions')
-  assert.equal(calls[1].headers.Authorization, 'Bearer test-openai-key')
-  assert.equal(calls[1].body.response_format.type, 'json_schema')
-  assert.equal(calls[1].body.response_format.json_schema.strict, true)
-  assert.equal(calls[1].body.response_format.json_schema.schema.properties.files.type, 'object')
-  assert.equal(calls[1].body.response_format.json_schema.schema.additionalProperties, false)
-  const js = outcome.value.files.find((file) => file.path === 'app.js')?.content ?? ''
-  assert.ok(js.startsWith('window.alert=window.confirm=window.prompt=function(){return false};'))
-})
-
-test('Gemini 429 then Anthropic fallback OK requests strict JSON', async () => {
-  const calls = installFetch((call) => {
-    if (call.url.includes('generativelanguage.googleapis.com')) return geminiResponse({}, 429)
-    return anthropicResponse()
-  })
-
-  const outcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
-    fallbackProvider: 'anthropic',
-    fallbackApiKey: 'test-anthropic-key',
-    idea: 'A booking app for local art workshops',
-    locale: 'ar',
-    deadlineMs: 20_000,
-  })
-
-  assert.equal(outcome.ok, true)
-  assert.equal(outcome.model, 'claude-sonnet-4-5-20250929')
-  assert.equal(outcome.value.analysis.language, 'ar')
-  assert.equal(calls.length, 2)
-  assert.equal(calls[1].url, 'https://api.anthropic.com/v1/messages')
-  assert.equal(calls[1].headers['x-api-key'], 'test-anthropic-key')
-  assert.equal(calls[1].body.output_format.type, 'json_schema')
-  assert.equal(calls[1].body.output_format.schema.required.includes('files'), true)
-})
-
-test('returns one safe error code when Gemini and the fallback both fail', async () => {
-  for (const [status, expected] of [[503, 'provider_busy'], [429, 'rate_limited']]) {
-    const calls = installFetch(() => (status === 503 ? geminiResponse({}, 503) : geminiResponse({}, 429)))
-    const outcome = await generatePreviewProject({
-      apiKey: API_KEY,
-      model: MODELS[0],
-      fallbackProvider: 'openai',
-      fallbackApiKey: 'test-openai-key',
-      idea: 'A booking app for local art workshops',
-      locale: 'en',
-      deadlineMs: 20_000,
-    })
-    assert.equal(outcome.ok, false)
-    assert.equal(outcome.kind, expected)
-    assert.equal(calls.length, 2)
-    assert.ok(calls[0].url.includes('generativelanguage.googleapis.com'))
-    assert.equal(calls[1].url, 'https://api.openai.com/v1/chat/completions')
-  }
-
-  const timeoutCalls = installFetch((_call, _index, init) => new Promise((_resolve, reject) => {
-    const signal = init?.signal
-    if (signal?.aborted) {
-      reject(new Error('aborted'))
-      return
-    }
-    signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
-  }))
-  const timeoutOutcome = await generatePreviewProject({
-    apiKey: API_KEY,
-    model: MODELS[0],
-    fallbackProvider: 'openai',
-    fallbackApiKey: 'test-openai-key',
-    idea: 'A booking app for local art workshops',
-    locale: 'en',
-    deadlineMs: 2_500,
-  })
-  assert.equal(timeoutOutcome.ok, false)
-  assert.equal(timeoutOutcome.kind, 'timeout')
-  assert.ok(timeoutCalls.length >= 1)
 })

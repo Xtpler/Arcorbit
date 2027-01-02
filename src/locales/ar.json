@@ -125,9 +125,7 @@
   },
   "security": {
     "turnstileLabel": "التحقق من الطلب",
-    "turnstileMissingDev": "النطاق غير مسموح به في Turnstile. أضف localhost إلى أسماء مضيفات الموقع ثم أعد المحاولة.",
-    "turnstileInvalidKeyDev": "مفتاح Turnstile مفقود أو غير صالح. عيّن VITE_TURNSTILE_SITE_KEY صالحًا ثم أعد المحاولة.",
-    "turnstileLoadDev": "تعذّر تحميل سكربت Turnstile. تحقق من الاتصال بـ challenges.cloudflare.com ثم أعد المحاولة.",
+    "turnstileMissingDev": "أضف localhost و127.0.0.1 إلى أسماء المضيفات في Turnstile",
     "turnstileUnavailable": "التحقق غير متاح مؤقتًا. يرجى المحاولة مرة أخرى.",
     "turnstileFailed": "فشل التحقق. يرجى المحاولة مرة أخرى.",
     "retryVerification": "حاول مرة أخرى",

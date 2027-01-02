@@ -1,5 +1,5 @@
 import { MessageCircle, Send } from 'lucide-react'
-import type { ComponentType } from 'react'
+import { useEffect, useRef, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
@@ -19,30 +19,26 @@ import {
   useSiteContactSettings,
   type SocialKey,
 } from '@/lib/supabase/site-settings'
+import './site-footer.css'
 
 function FooterLinkGroup({
   title,
   items,
+  className,
 }: {
   title: string
   items: NavItem[]
+  className?: string
 }) {
   const { t } = useTranslation()
 
   return (
-    <div>
-      <h2 className="mb-5 text-[13px] font-semibold uppercase tracking-[0.08em] text-accent dark:text-accent rtl:normal-case rtl:tracking-normal">
-        {title}
-      </h2>
-      <ul className="flex flex-col gap-3">
+    <div className={className ? `site-footer-group ${className}` : 'site-footer-group'}>
+      <h2 className="site-footer-group-title">{title}</h2>
+      <ul>
         {items.map((item) => (
           <li key={item.to}>
-            <Link
-              to={item.to}
-              className="inline-flex min-h-6 items-center text-[15px] leading-[1.6] text-muted-foreground underline decoration-transparent underline-offset-4 transition-[color,text-decoration-color] duration-150 hover:text-accent hover:decoration-current focus-visible:text-accent focus-visible:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:hover:text-accent dark:focus-visible:text-accent"
-            >
-              {t(item.labelKey)}
-            </Link>
+            <Link to={item.to}>{t(item.labelKey)}</Link>
           </li>
         ))}
       </ul>
@@ -57,7 +53,7 @@ function SocialIconLink({
 }: {
   href: string
   label: string
-  children: React.ReactNode
+  children: ReactNode
 }) {
   return (
     <a
@@ -66,7 +62,6 @@ function SocialIconLink({
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className="inline-flex size-10 items-center justify-center rounded-full border border-line text-muted-foreground transition-[color,border-color] duration-150 hover:border-accent hover:text-accent focus-visible:border-accent focus-visible:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:hover:border-accent dark:hover:text-accent dark:focus-visible:border-accent dark:focus-visible:text-accent"
     >
       {children}
     </a>
@@ -94,7 +89,21 @@ const COPYRIGHT_YEAR = Math.max(2027, new Date().getFullYear())
 export function SiteFooter() {
   const { t } = useTranslation()
   const { data: settings } = useSiteContactSettings()
+  const footerRef = useRef<HTMLElement>(null)
   const year = COPYRIGHT_YEAR
+
+  useEffect(() => {
+    const footer = footerRef.current
+    if (!footer || typeof IntersectionObserver === 'undefined') return undefined
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        footer.classList.toggle('is-in-view', entry.isIntersecting)
+      },
+      { threshold: 0.05 },
+    )
+    observer.observe(footer)
+    return () => observer.disconnect()
+  }, [])
 
   const email = (settings?.email?.trim() || CONTACT_EMAIL_FALLBACK).toLowerCase()
 
@@ -105,51 +114,56 @@ export function SiteFooter() {
   })
 
   return (
-    <footer className="border-t border-line bg-card-strong">
-      <Container className="pb-8 pt-16">
-        <div className="grid grid-cols-1 items-start gap-8 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-x-12">
-          <div>
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              <Logo className="size-9" />
-              <span className="text-lg font-bold tracking-[-0.05em] text-foreground rtl:font-semibold rtl:tracking-normal">
-                {t('brand.name')}
-              </span>
-            </Link>
+    <footer ref={footerRef} className="site-footer border-t border-line bg-card-strong">
+      <Container className="site-footer-inner">
+        <div className="site-footer-grid">
+          <div className="site-footer-brand">
+            <div className="site-footer-scene" aria-hidden="true">
+              <div className="site-footer-arch site-footer-arch--back" />
+              <div className="site-footer-arch site-footer-arch--mid" />
+              <div className="site-footer-arch site-footer-arch--front" />
+              <div className="site-footer-orbit" />
+              <div className="site-footer-floor" />
+            </div>
+            <div className="site-footer-brand-content">
+              <Link
+                to="/"
+                className="site-footer-brand-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <Logo className="size-8" />
+                <span className="text-base font-bold tracking-[-0.05em] text-foreground rtl:font-semibold rtl:tracking-normal">
+                  {t('brand.name')}
+                </span>
+              </Link>
 
-            <p className="mt-4 max-w-[280px] text-[15px] leading-[1.6] text-muted-foreground">
-              {t('footer.description')}
-            </p>
+              <p className="site-footer-description">{t('footer.description')}</p>
 
-            <a
-              href={`mailto:${email}`}
-              className="mt-4 inline-flex min-h-6 items-center text-[15px] leading-[1.6] text-muted-foreground underline decoration-transparent underline-offset-4 transition-[color,text-decoration-color] duration-150 hover:text-accent hover:decoration-current focus-visible:text-accent focus-visible:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:hover:text-accent dark:focus-visible:text-accent"
-            >
-              {email}
-            </a>
-
-            {socials.length > 0 ? (
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                {socials.map(({ key, href, label, Icon }) => (
-                  <SocialIconLink key={key} href={href} label={label}>
-                    <Icon aria-hidden="true" className="size-4" />
-                  </SocialIconLink>
-                ))}
+              <div className="site-footer-contact">
+                <a href={`mailto:${email}`}>{email}</a>
+                {socials.length > 0 ? (
+                  <div className="site-footer-socials">
+                    {socials.map(({ key, href, label, Icon }) => (
+                      <SocialIconLink key={key} href={href} label={label}>
+                        <Icon aria-hidden="true" className="size-4" />
+                      </SocialIconLink>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+            </div>
           </div>
 
           <FooterLinkGroup title={t('footer.explore')} items={footerExploreItems} />
           <FooterLinkGroup title={t('footer.studio')} items={footerStudioItems} />
-          <FooterLinkGroup title={t('footer.legal')} items={footerLegalItems} />
+          <FooterLinkGroup
+            title={t('footer.legal')}
+            items={footerLegalItems}
+            className="site-footer-group--legal"
+          />
         </div>
 
-        <div className="mt-10 border-t border-line pt-6">
-          <p className="text-center text-[14px] text-muted-foreground">
-            {t('footer.copyright', { year, brand: t('brand.name') })}
-          </p>
+        <div className="site-footer-bottom">
+          <p>{t('footer.copyright', { year, brand: t('brand.name') })}</p>
         </div>
       </Container>
     </footer>

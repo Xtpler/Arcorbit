@@ -210,6 +210,13 @@ test.describe('visual regression', () => {
           const label = `${route.name} ${theme} ${language} ${testInfo.project.name}`
           const consoleErrors = await openRoute(page, route.path, language, theme)
 
+          if (route.name === 'portal-login') {
+            await expect(page.locator('.orbit-auth-card-shell'), `login card visible on ${label}`).toBeVisible()
+            await expect(page.locator('.orbit-auth-legal-note'), `login footer links visible on ${label}`).toBeVisible()
+          } else if (route.name !== 'admin-login') {
+            await expect(page.locator('.site-footer'), `footer visible on ${label}`).toBeVisible()
+          }
+
           await assertNoHorizontalOverflow(page, label)
           await assertControls(page, label)
 
